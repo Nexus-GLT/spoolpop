@@ -1,0 +1,8 @@
+# Hält die GitHub-Actions-Bausteine aktuell. Weitere Einträge (npm, cargo)
+# kommen dazu, sobald Programmcode im Repository liegt.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"

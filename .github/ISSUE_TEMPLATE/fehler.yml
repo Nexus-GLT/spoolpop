@@ -1,0 +1,60 @@
+name: 🐞 Fehler melden / Bug report
+description: Etwas funktioniert nicht wie erwartet. / Something does not work as expected.
+labels: ["fehler"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Danke fürs Melden! Bitte keine privaten Daten (Pfade mit Namen, Passwörter) einfügen.
+        Thanks for reporting! Please do not paste private data (paths with your name, passwords).
+  - type: textarea
+    id: was
+    attributes:
+      label: Was ist passiert? / What happened?
+      placeholder: z. B. Beim Öffnen der Datei friert das Programm ein.
+    validations:
+      required: true
+  - type: textarea
+    id: schritte
+    attributes:
+      label: Wie kann ich das nachstellen? / Steps to reproduce
+      placeholder: |
+        1. Programm öffnen
+        2. Datei … laden
+        3. Auf … klicken
+    validations:
+      required: true
+  - type: textarea
+    id: erwartet
+    attributes:
+      label: Was hast du erwartet? / What did you expect?
+  - type: input
+    id: version
+    attributes:
+      label: Spoolpop-Version
+      description: Steht im Fenster „Über“. / Shown in the "About" window.
+      placeholder: z. B. 0.9.4
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: Betriebssystem / Operating system
+      options:
+        - Windows 11
+        - Windows 10
+        - Linux
+        - macOS
+        - Anderes / Other
+    validations:
+      required: true
+  - type: input
+    id: drucker
+    attributes:
+      label: Drucker / Printer (optional)
+      placeholder: z. B. Bambu Lab A1 mit AMS lite
+  - type: textarea
+    id: anhang
+    attributes:
+      label: Bildschirmfoto oder Datei / Screenshot or file (optional)
+      description: Hier hineinziehen. Nur Dateien teilen, die du weitergeben darfst. / Drag here. Only share files you are allowed to share.

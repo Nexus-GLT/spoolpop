@@ -1,0 +1,19 @@
+name: 💡 Rückmeldung oder Idee / Feedback or idea
+description: Lob, Kritik, Wünsche oder etwas war schwer zu verstehen. / Praise, criticism, wishes, or something was hard to understand.
+labels: ["rueckmeldung"]
+body:
+  - type: textarea
+    id: rueckmeldung
+    attributes:
+      label: Deine Rückmeldung / Your feedback
+      placeholder: z. B. Ich habe den Knopf zum Trennen nicht gefunden.
+    validations:
+      required: true
+  - type: textarea
+    id: wozu
+    attributes:
+      label: Wofür wolltest du Spoolpop gerade nutzen? / What were you trying to do?
+  - type: input
+    id: version
+    attributes:
+      label: Spoolpop-Version (optional)
