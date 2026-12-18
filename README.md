@@ -44,7 +44,7 @@ Everything runs on your computer. Spoolpop needs no account, no internet connect
 
 ## Download and install
 
-1. Go to [Releases](https://github.com/Nexus-GLT/spoolpop/releases/latest).
+1. Go to [Releases](https://github.com/Nexus-GLT/spoolpop/releases).
 2. Download `Spoolpop_0.9.15_x64-setup.exe` (about 7 MB).
 3. Run it. Spoolpop installs for your user account only; no administrator rights needed.
 
@@ -78,13 +78,14 @@ Please include your Spoolpop version (shown in "About Spoolpop"), your printer a
 Spoolpop is built with [Tauri 2](https://tauri.app) (Rust core, TypeScript UI with three.js).
 
 ```bash
+cd app
 # Requirements: Rust (stable), Node.js (LTS), Tauri prerequisites for Windows
 npm install
 npm run tauri dev      # try it out
 npm run tauri build    # build the installer
 ```
 
-Tests: `cargo test` (core) and `npm test` (UI). Both run automatically on every build.
+Tests: `cargo test -p farb-kern` (core) and `npm test` (UI). Both run automatically on every build.
 
 ## Code signing policy
 

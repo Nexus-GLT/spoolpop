@@ -1,0 +1,2873 @@
+:root {
+  --grund: #16181d;
+  --leiste: #1f2229;
+  --flaeche: #1b1e24;
+  --karte: #22262e;
+  --linie: #2c3039;
+  --rand: #3a3f4a;
+  --text: #e7e9ee;
+  --leise: #8b92a0;
+  --gruen: #3fbf7f;
+  --gruen-dunkel: #2f9e6a;
+  --rot: #e0483a;
+  /* Knöpfe, Felder und Hinweise (Hell überschreibt sie unten) */
+  --knopf: #2b2f38;
+  --knopf-hell: #353a45;
+  --karte2: #262a33;
+  --feld: #15171c;
+  --rand-stark: #545b68;
+  --text-2: #c9ced8;
+  --hauch: #ffffff10;
+  --hauch-rand: #ffffff22;
+  --leiste-glas: #1f2229e6;
+  --buehne: #2a2e37;
+  --ok-grund: #1d3127;
+  --ok-rand: #2f6b4c;
+  --ok-text: #d8f3e5;
+  --fehler-grund: #3a1f1f;
+  --fehler-rand: #7a3a34;
+  --fehler-text: #ffd9d4;
+  color-scheme: dark;
+}
+
+/* Helles Aussehen (Umschalter unten rechts oder „Wie Windows“) */
+:root[data-thema='hell'] {
+  --grund: #e9ecf1;
+  --leiste: #ffffff;
+  --flaeche: #f4f5f8;
+  --karte: #ffffff;
+  --linie: #dde1e8;
+  --rand: #c5cbd4;
+  --text: #1c2028;
+  --leise: #5d6472;
+  --gruen: #23955f;
+  --gruen-dunkel: #23955f;
+  --rot: #d23a2c;
+  --knopf: #eef0f4;
+  --knopf-hell: #e1e5eb;
+  --karte2: #f3f5f8;
+  --feld: #ffffff;
+  --rand-stark: #a3abb7;
+  --text-2: #2c313b;
+  --hauch: #0000000a;
+  --hauch-rand: #00000026;
+  --leiste-glas: #ffffffeb;
+  --buehne: #f7f8fa;
+  --ok-grund: #e4f5ec;
+  --ok-rand: #9fd3b6;
+  --ok-text: #1b5236;
+  --fehler-grund: #fdeceb;
+  --fehler-rand: #eda39b;
+  --fehler-text: #7a1f17;
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font: 14px/1.4 'Segoe UI', -apple-system, Roboto, sans-serif;
+  background: var(--grund);
+  color: var(--text);
+  display: grid;
+  grid-template-rows: 52px 1fr 30px;
+  --links: 230px;
+  --rechts: 280px;
+  grid-template-columns: 64px var(--links) 1fr var(--rechts);
+  overflow: hidden;
+  user-select: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+header {
+  grid-column: 1 / 5;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  background: var(--leiste);
+  border-bottom: 1px solid var(--linie);
+}
+
+.logo {
+  white-space: nowrap;
+}
+
+.datei {
+  color: var(--leise);
+  margin-left: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.marke {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--gruen) 20%, transparent);
+  color: var(--gruen);
+  white-space: nowrap;
+}
+
+.luecke {
+  flex: 1;
+}
+
+.knopf {
+  background: var(--knopf);
+  border: 1px solid var(--rand);
+  padding: 7px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.knopf:hover {
+  border-color: var(--rand-stark);
+}
+
+.knopf.p {
+  background: var(--gruen-dunkel);
+  border-color: var(--gruen-dunkel);
+  color: #fff;
+  font-weight: 600;
+}
+
+.knopf.breit {
+  width: 100%;
+  margin: 4px 0 16px;
+}
+
+.plattenwahl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--leise);
+}
+
+.plattenwahl select {
+  background: var(--knopf);
+  color: var(--text);
+  border: 1px solid var(--rand);
+  border-radius: 8px;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 13px;
+  max-width: 260px;
+}
+
+.leiste {
+  background: var(--leiste);
+  border-right: 1px solid var(--linie);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding-top: 12px;
+}
+
+.werkzeug {
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  color: var(--text-2);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.werkzeug small {
+  font-size: 9px;
+  margin-top: 2px;
+}
+
+.werkzeug.an {
+  background: color-mix(in srgb, var(--gruen) 20%, transparent);
+  outline: 2px solid var(--gruen);
+  color: var(--text);
+}
+
+.leiste .luecke {
+  flex: 1;
+}
+.leiste {
+  padding-bottom: 10px;
+}
+/* Werkstatt: Werkzeuge der gewählten Gruppe oben in der Optionsleiste */
+.werkzeug-kopf {
+  margin-bottom: 10px;
+}
+.werkzeug-reihe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.werkzeug-reihe .werkzeug {
+  width: auto;
+  min-width: 58px;
+  height: 52px;
+  padding: 0 8px;
+  background: var(--karte);
+  border: 1px solid var(--rand);
+}
+.werkzeug-reihe .werkzeug small {
+  font-size: 11px;
+  margin-top: 3px;
+}
+.werkzeug-reihe .werkzeug.an {
+  outline: none;
+  border-color: var(--gruen);
+}
+.werkzeug:disabled {
+  opacity: 0.32;
+  cursor: not-allowed;
+}
+
+.optionen {
+  background: var(--flaeche);
+  border-right: 1px solid var(--linie);
+  padding: 16px;
+  overflow: auto;
+}
+
+h3 {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--leise);
+  margin: 0 0 10px;
+  font-weight: 600;
+}
+
+h3.abstand {
+  margin-top: 18px;
+}
+
+.knopfreihe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.chip {
+  padding: 5px 9px;
+  border-radius: 7px;
+  background: var(--knopf);
+  font-size: 12px;
+  border: none;
+  cursor: pointer;
+}
+
+.chip:hover {
+  background: var(--knopf-hell);
+}
+
+.schalter {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+  font-size: 13px;
+}
+
+.schalter input {
+  accent-color: var(--gruen);
+  margin-right: 6px;
+}
+
+.hinweis {
+  font-size: 12px;
+  color: var(--leise);
+  background: var(--karte);
+  border-radius: 8px;
+  padding: 10px;
+  margin-bottom: 10px;
+}
+
+.hinweis b {
+  color: var(--text-2);
+  font-weight: 600;
+}
+
+.hinweis.warnung {
+  border-left: 3px solid #e0a23a;
+}
+
+.hinweis.gut {
+  border-left: 3px solid var(--gruen);
+}
+
+.hinweis p {
+  margin: 0 0 6px;
+}
+
+.hinweis .knopf.breit {
+  margin: 0;
+  white-space: normal;
+  color: var(--text-2);
+}
+
+.inselliste {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 8px 0;
+}
+
+.insel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  padding: 4px 6px;
+  color: var(--text-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.insel:hover {
+  background: var(--hauch);
+}
+
+.insel .punkt {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid #0008;
+  flex: none;
+}
+
+#teilen-ergebnis .punkt {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid #0008;
+  vertical-align: -1px;
+  margin-right: 3px;
+}
+
+#teilen-ergebnis .stuecke {
+  margin-top: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+.insel small,
+.inselliste .mehr {
+  color: var(--leise);
+}
+
+main {
+  position: relative;
+  background: radial-gradient(circle at 50% 40%, var(--buehne), var(--grund) 75%);
+  overflow: hidden;
+  min-width: 0;
+}
+
+#leinwand,
+#leinwand canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.start {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.einfach-mass {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 4px;
+  font-size: 13px;
+}
+
+.einfach-mass input {
+  width: 80px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--rand);
+  background: var(--feld);
+  color: inherit;
+  font-size: 14px;
+  text-align: right;
+}
+
+/* ------------------------------------------------------------ Zuletzt geöffnet */
+
+.oeffnen-gruppe {
+  display: flex;
+}
+
+.oeffnen-gruppe #oeffnen:not(:last-child) {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+header .knopf.zuletzt-pfeil {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  border-left: 1px solid var(--hauch-rand);
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+.zuletzt {
+  pointer-events: auto;
+  width: min(600px, 90%);
+  background: var(--leiste-glas);
+  border: 1px solid var(--rand);
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+
+.zuletzt h3,
+.zuletzt-menue h3 {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--leise);
+}
+
+.zuletzt-liste {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.zuletzt-eintrag {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.zuletzt-eintrag:hover {
+  background: color-mix(in srgb, var(--gruen) 13%, transparent);
+}
+
+.zuletzt-eintrag b {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.zuletzt-eintrag small {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--leise);
+  font-size: 12px;
+  direction: rtl;
+  text-align: left;
+}
+
+.zuletzt-eintrag em {
+  font-style: normal;
+  color: var(--leise);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.zuletzt-menue {
+  position: fixed;
+  z-index: 60;
+  width: 460px;
+  max-width: 90vw;
+  background: var(--leiste);
+  border: 1px solid var(--rand);
+  border-radius: 12px;
+  padding: 12px 10px;
+  box-shadow: 0 12px 32px #0008;
+}
+
+.start-karte {
+  pointer-events: auto;
+  text-align: center;
+  background: var(--leiste-glas);
+  border: 1px dashed var(--rand-stark);
+  border-radius: 16px;
+  padding: 28px 40px;
+}
+
+.start-symbol {
+  width: 56px;
+  height: 56px;
+  display: block;
+  margin: 0 auto;
+}
+
+.start-karte h2 {
+  margin: 10px 0 4px;
+  font-size: 19px;
+}
+
+.start-karte p {
+  color: var(--leise);
+  margin: 0 0 14px;
+}
+
+.start-karte p.klein {
+  font-size: 12px;
+  margin: 14px 0 0;
+}
+
+.ablage {
+  position: absolute;
+  inset: 12px;
+  border: 3px dashed var(--gruen);
+  border-radius: 16px;
+  background: #3fbf7f1a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.laden {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--grund) 80%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  color: var(--leise);
+}
+
+.kreisel {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 3px solid var(--rand);
+  border-top-color: var(--gruen);
+  animation: drehen 0.9s linear infinite;
+}
+
+@keyframes drehen {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.meldung.ok {
+  background: var(--ok-grund);
+  border-color: var(--ok-rand);
+  color: var(--ok-text);
+  cursor: default;
+}
+
+.meldung .zeile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.meldung .zeile b {
+  font-weight: 600;
+}
+
+.meldung .klein {
+  margin: 6px 0 0;
+  font-size: 12px;
+  opacity: 0.85;
+}
+
+.meldung .link {
+  white-space: nowrap;
+  background: none;
+  border: none;
+  color: var(--gruen);
+  cursor: pointer;
+  padding: 0;
+  font: inherit;
+  text-decoration: underline;
+}
+
+.meldung .zu {
+  margin-left: auto;
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  font-size: 16px;
+  opacity: 0.7;
+}
+
+.knopf:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.feld {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--leise);
+  margin-bottom: 10px;
+}
+
+.feld select {
+  background: var(--knopf);
+  color: var(--text);
+  border: 1px solid var(--rand);
+  border-radius: 8px;
+  padding: 7px 8px;
+  font: inherit;
+  font-size: 13px;
+}
+
+.meldung {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  background: var(--fehler-grund);
+  border: 1px solid var(--fehler-rand);
+  color: var(--fehler-text);
+  padding: 10px 16px;
+  border-radius: 10px;
+  max-width: 80%;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.filamente {
+  background: var(--flaeche);
+  border-left: 1px solid var(--linie);
+  padding: 16px;
+  overflow: auto;
+}
+
+.ams-kopf {
+  font-size: 11px;
+  color: var(--leise);
+  margin: 8px 0 6px;
+}
+
+.slot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--karte);
+  margin-bottom: 6px;
+  border: 2px solid transparent;
+}
+
+.slot.unbenutzt {
+  opacity: 0.55;
+}
+
+.farbfeld {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 2px solid #0006;
+  flex: none;
+}
+
+.slot .name {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.slot .unter {
+  font-size: 12px;
+  color: var(--leise);
+}
+
+.slot .anteil {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.nummer {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--rand);
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.objektliste {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.objekt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: none;
+  border: 1px solid transparent;
+  text-align: left;
+  cursor: pointer;
+  font-size: 13px;
+  width: 100%;
+}
+
+.objekt:hover {
+  background: var(--karte);
+  border-color: var(--linie);
+}
+
+.objekt .punkte {
+  display: flex;
+  gap: 3px;
+  margin-left: auto;
+}
+
+.objekt .punkte i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid #0008;
+}
+
+.objekt .objname {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+footer {
+  grid-column: 1 / 5;
+  background: var(--leiste);
+  border-top: 1px solid var(--linie);
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  padding: 0 16px;
+  font-size: 12px;
+  color: var(--leise);
+  white-space: nowrap;
+}
+
+.slot {
+  cursor: pointer;
+}
+.slot:hover {
+  border-color: var(--rand-stark);
+}
+.slot.gewaehlt {
+  border-color: var(--gruen);
+  background: color-mix(in srgb, var(--gruen) 13%, transparent);
+}
+.gewaehlt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--karte);
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+.gewaehlt .farbfeld {
+  width: 24px;
+  height: 24px;
+}
+.gewaehlt small {
+  display: block;
+  color: var(--leise);
+  font-size: 11px;
+}
+.regler {
+  display: grid;
+  grid-template-columns: 70px 1fr 56px;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--leise);
+  margin-bottom: 10px;
+}
+.regler input {
+  accent-color: var(--gruen);
+  width: 100%;
+}
+.regler b {
+  color: var(--text);
+  font-weight: 600;
+  text-align: right;
+  white-space: nowrap;
+}
+.regler.tiefe {
+  grid-template-columns: 1fr 70px 22px;
+  column-gap: 6px;
+  row-gap: 4px;
+}
+.regler.tiefe input[type='range'] {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+.regler.tiefe input[type='text'] {
+  padding: 4px 6px;
+  border-radius: 7px;
+  border: 1px solid var(--rand);
+  background: var(--flaeche);
+  color: var(--text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.regler.tiefe input[type='text']:focus {
+  outline: 1px solid var(--gruen);
+  border-color: var(--gruen);
+}
+.regler i {
+  font-style: normal;
+  font-size: 12px;
+}
+.chip.an {
+  background: color-mix(in srgb, var(--gruen) 33%, transparent);
+  outline: 1px solid var(--gruen);
+}
+#malen .hinweis {
+  margin-bottom: 12px;
+}
+#auseinander-regler {
+  grid-template-columns: 84px 1fr 42px;
+}
+
+.schnitt-hoehe {
+  font-size: 13px;
+  font-weight: 600;
+  color: #ff8a8d;
+  min-height: 18px;
+  margin-bottom: 8px;
+}
+
+#schnittweisen {
+  margin-bottom: 10px;
+}
+.entwurf {
+  border: 1px solid #ff5a5f88;
+  background: #ff5a5f14;
+  border-radius: 8px;
+  padding: 10px 10px 4px;
+  margin-bottom: 12px;
+}
+.entwurf-titel {
+  font-size: 13px;
+  color: #ff8a8d;
+  margin-bottom: 10px;
+}
+.entwurf-titel b {
+  color: #ffb0b2;
+}
+.entwurf .regler {
+  grid-template-columns: 1fr auto;
+  row-gap: 2px;
+  margin-bottom: 6px;
+}
+.entwurf .regler input {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  accent-color: #ff5a5f;
+}
+.entwurf .knopfreihe {
+  margin: 4px 0 8px;
+  flex-wrap: nowrap;
+}
+.entwurf .knopf {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.entwurf-kopf {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.entwurf-kopf .entwurf-titel {
+  flex: 1;
+  margin-bottom: 0;
+}
+.entwurf-zurueck {
+  flex: none;
+  background: none;
+  border: 1px solid #ff5a5f66;
+  border-radius: 6px;
+  color: #ff8a8d;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1;
+  padding: 3px 6px;
+  cursor: pointer;
+}
+.entwurf-zurueck:hover {
+  background: #ff5a5f22;
+}
+
+/* Scanfarben verteilen */
+.scan {
+  border: 1px solid #2fbf7188;
+  background: #2fbf7112;
+  border-radius: 8px;
+  padding: 10px 10px 4px;
+  margin-bottom: 12px;
+}
+.scan h3 {
+  margin-top: 0;
+}
+.scan .regler {
+  grid-template-columns: 1fr auto;
+  row-gap: 2px;
+  margin-bottom: 6px;
+}
+.scan .regler input {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+#scan-liste {
+  margin: 6px 0 8px;
+}
+.scan-farbe {
+  display: grid;
+  grid-template-columns: 16px 30px 16px 1fr;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  margin-bottom: 5px;
+}
+.scan-farbe i {
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  border: 1px solid #0008;
+}
+.scan-farbe .anteil {
+  color: var(--leise);
+  text-align: right;
+}
+.scan-farbe select {
+  min-width: 0;
+  font: inherit;
+  font-size: 11px;
+  background: var(--feld);
+  color: inherit;
+  border: 1px solid var(--rand);
+  border-radius: 5px;
+  padding: 2px 3px;
+}
+.scan .knopfreihe {
+  flex-wrap: nowrap;
+}
+.scan .knopfreihe .knopf {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-left: 6px;
+  padding-right: 6px;
+}
+
+/* Scan aufräumen */
+.putzen-wahl {
+  margin: 10px 0 8px;
+}
+.putzen-wahl label:has(input:disabled) {
+  color: var(--leise);
+}
+#putzen-hoehe-zeile[hidden] {
+  display: none;
+}
+
+/* Werkzeug „Bereich“ */
+.bereich-aktionen .regler input {
+  accent-color: #3d8bff;
+}
+.bereich-aktiv {
+  border: 1px solid #2c4a7a;
+  background: rgba(61, 139, 255, 0.08);
+  border-radius: 8px;
+  padding: 8px 10px 6px;
+  margin-bottom: 12px;
+}
+.bereich-aktiv .schalter {
+  margin-bottom: 6px;
+}
+
+.bereich-fuellen {
+  border: 1px solid #2c4a7a;
+  background: rgba(61, 139, 255, 0.06);
+  border-radius: 8px;
+  padding: 8px 10px 2px;
+  margin: 4px 0 12px;
+}
+.bereich-fuellen .fuell-titel {
+  font-size: 12px;
+  color: var(--leise);
+  margin-bottom: 6px;
+}
+.bereich-fuellen .knopfreihe {
+  margin-bottom: 8px;
+}
+#bereich-spannung-regler[hidden] {
+  display: none;
+}
+
+/* Werkzeug „Körper“: Maße */
+.masse {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 12px;
+}
+.masse label {
+  display: grid;
+  grid-template-columns: 92px 1fr 26px;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--leise);
+}
+.masse input {
+  width: 100%;
+  padding: 5px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--rand);
+  background: var(--flaeche);
+  color: var(--text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.masse input:focus {
+  outline: 1px solid var(--gruen);
+  border-color: var(--gruen);
+}
+.masse i {
+  font-style: normal;
+  font-size: 12px;
+}
+.textfeld {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--leise);
+  margin: 10px 0 0;
+}
+.textfeld input {
+  width: 100%;
+  padding: 5px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--rand);
+  background: var(--flaeche);
+  color: var(--text);
+  font: inherit;
+}
+.textfeld input:focus {
+  outline: 1px solid var(--gruen);
+  border-color: var(--gruen);
+}
+#koerper-fest {
+  margin-top: 4px;
+}
+#koerper-fest .knopfreihe {
+  margin-bottom: 10px;
+}
+.warnen {
+  color: #f0a35a;
+}
+
+/* ------------------------------------------------------------ Seitenleisten ein- und ausblenden */
+
+.leiste {
+  grid-column: 1;
+  grid-row: 2;
+  position: relative;
+  z-index: 31;
+}
+.optionen {
+  grid-column: 2;
+  grid-row: 2;
+  position: relative;
+}
+main {
+  grid-column: 3;
+  grid-row: 2;
+}
+.filamente {
+  grid-column: 4;
+  grid-row: 2;
+  position: relative;
+}
+
+/* Nadel oben rechts in der Leiste: festhalten oder von selbst ausblenden */
+.nadel {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--linie);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--leise);
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1;
+  padding: 0;
+  z-index: 2;
+}
+.nadel:hover {
+  color: var(--text);
+  border-color: var(--leise);
+}
+.nadel.fest {
+  color: var(--gruen);
+  border-color: var(--gruen);
+}
+
+/* Von selbst ausblenden: die Leiste liegt über der Ansicht und gleitet herein */
+body.links-auto {
+  --links: 0px;
+}
+body.rechts-auto {
+  --rechts: 0px;
+}
+body.links-auto .optionen,
+body.rechts-auto .filamente {
+  position: fixed;
+  top: 52px;
+  bottom: 30px;
+  z-index: 30;
+  transition: transform 0.16s ease;
+  box-shadow: 0 0 24px rgba(0, 0, 0, 0.45);
+}
+body.links-auto .optionen {
+  left: 64px;
+  width: 230px;
+  transform: translateX(calc(-100% - 2px));
+}
+body.rechts-auto .filamente {
+  right: 0;
+  width: 280px;
+  transform: translateX(calc(100% + 2px));
+}
+body.links-auto.links-offen .optionen,
+body.rechts-auto.rechts-offen .filamente {
+  transform: none;
+}
+/* Kante, an der die rechte Leiste wieder herauskommt */
+.rand-griff {
+  position: fixed;
+  top: 52px;
+  bottom: 30px;
+  right: 0;
+  width: 6px;
+  z-index: 29;
+  display: none;
+  background: linear-gradient(to left, rgba(61, 139, 255, 0.35), transparent);
+}
+body.rechts-auto:not(.rechts-offen) .rand-griff {
+  display: block;
+}
+/* lose Nadel grau, festgesteckte Nadel farbig */
+.nadel:not(.fest) {
+  filter: grayscale(1);
+  opacity: 0.7;
+}
+
+/* ------------------------------------------------------------ Objekt drehen und kippen */
+.drehen-winkel,
+.drehen-zeile {
+  font-size: 13px;
+  color: var(--leise);
+  margin-bottom: 8px;
+}
+.drehen-winkel {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.drehen-winkel span {
+  margin-right: auto;
+}
+.drehen-winkel .chip {
+  padding: 5px 6px;
+}
+.drehen-winkel input {
+  width: 40px;
+  padding: 4px 5px;
+  border-radius: 7px;
+  border: 1px solid var(--rand);
+  background: var(--flaeche);
+  color: var(--text);
+  font: inherit;
+  text-align: right;
+}
+.drehen-winkel input:focus {
+  outline: 1px solid var(--gruen);
+  border-color: var(--gruen);
+}
+.drehen-winkel i {
+  font-style: normal;
+  font-size: 12px;
+}
+.hoehe-zeile span {
+  white-space: nowrap;
+}
+.hoehe-zeile input {
+  width: 56px;
+}
+.drehen-zeile {
+  display: grid;
+  grid-template-columns: 62px 1fr 1fr;
+  gap: 6px;
+  align-items: center;
+}
+.drehen-zeile .chip {
+  padding: 5px 4px;
+  text-align: center;
+  white-space: nowrap;
+}
+.drehen-zeile .chip:disabled,
+#flach-legen:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+#flach-legen.an {
+  outline: 1px solid var(--gruen);
+  background: color-mix(in srgb, var(--gruen) 33%, transparent);
+}
+/* Werkzeug Objekt: Verschieben | Drehen | Größe, Maßfelder, Kopieren/Löschen */
+.objekt-arten {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin-bottom: 10px;
+}
+.objekt-arten .chip {
+  padding: 6px 2px;
+  font-size: 12px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.objekt-arten .chip.an {
+  outline: 1px solid var(--gruen);
+  background: color-mix(in srgb, var(--gruen) 33%, transparent);
+  color: var(--text);
+}
+.mass-tabelle {
+  display: grid;
+  grid-template-columns: 34px repeat(3, 1fr);
+  gap: 4px 5px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--leise);
+  margin-bottom: 8px;
+}
+.mass-tabelle.zwei {
+  grid-template-columns: 40px repeat(2, 1fr);
+}
+.mass-tabelle b {
+  text-align: center;
+  font-weight: 600;
+}
+.mass-tabelle input {
+  width: 100%;
+  min-width: 0;
+  padding: 4px 5px;
+  border-radius: 7px;
+  border: 1px solid var(--rand);
+  background: var(--flaeche);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  text-align: right;
+}
+.mass-tabelle input:focus {
+  outline: 1px solid var(--gruen);
+  border-color: var(--gruen);
+}
+.mass-tabelle input:disabled {
+  opacity: 0.45;
+}
+.drehen-zeile.drei {
+  grid-template-columns: repeat(3, 1fr);
+}
+.drehen-zeile.drei span {
+  grid-column: 1 / -1;
+}
+.drehen-zeile.drei {
+  gap: 4px;
+}
+.drehen-zeile.drei .chip {
+  font-size: 10.5px;
+  padding: 5px 0;
+  min-width: 0;
+  overflow: hidden;
+}
+.objekt-taten {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px;
+  margin-top: 10px;
+}
+.objekt-taten .knopf {
+  padding: 7px 2px;
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.objekt-taten .knopf.an {
+  outline: 1px solid var(--rot);
+}
+.objekt.gewaehlt {
+  border-color: var(--gruen);
+}
+/* Kurze Anleitung oben in der Ansicht (z. B. „Fläche anklicken“) */
+.anleitung {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  border-radius: 8px;
+  background: var(--ok-grund);
+  border: 1px solid var(--ok-rand);
+  color: var(--ok-text);
+  font-size: 13px;
+  pointer-events: none;
+  z-index: 5;
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------ Ansichtswürfel, 2D/3D, Fang */
+
+.ansicht-werkzeuge {
+  position: absolute;
+  top: 14px;
+  right: 18px;
+  width: 112px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  z-index: 5;
+}
+
+#wuerfel-platz {
+  width: 112px;
+  height: 134px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.wuerfel-rahmen {
+  width: 76px;
+  height: 76px;
+}
+
+.wuerfel {
+  position: relative;
+  width: 76px;
+  height: 76px;
+
+}
+
+.wuerfel-seite {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 22% 56% 22%;
+  grid-template-rows: 22% 56% 22%;
+  background: var(--knopf);
+  border: 1px solid var(--rand-stark);
+  backface-visibility: hidden;
+}
+
+.wuerfel-feld {
+  border: none;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.wuerfel-feld:hover,
+.wuerfel-feld.an {
+  background: rgba(61, 139, 255, 0.75);
+}
+
+.wuerfel-name {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-2);
+  pointer-events: none;
+}
+
+.ansicht-knoepfe {
+  display: flex;
+  gap: 4px;
+}
+
+.ak {
+  min-width: 28px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 7px;
+  border: 1px solid var(--rand);
+  background: var(--leiste-glas);
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.ak:hover {
+  background: var(--knopf-hell);
+}
+
+.ak.an {
+  background: #24456f;
+  border-color: #3d8bff;
+}
+
+.fang-menue {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 4px;
+  width: 230px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--rand);
+  background: var(--leiste);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.fang-menue .hinweis {
+  margin-top: 4px;
+}
+
+.fang-marke {
+  position: fixed;
+  z-index: 40;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+.fang-marke i {
+  display: block;
+  width: 12px;
+  height: 12px;
+  border: 2px solid #ffd60a;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.fang-marke.kante i {
+  transform: rotate(45deg) scale(0.85);
+}
+
+.fang-marke.flaeche i {
+  border-radius: 50%;
+}
+
+.fang-marke.umriss i {
+  border-radius: 50%;
+  border-style: dashed;
+}
+
+.fang-marke span {
+  position: absolute;
+  left: 14px;
+  top: -18px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(20, 22, 27, 0.88);
+  color: #ffd60a;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.mess-schild {
+  position: fixed;
+  z-index: 40;
+  pointer-events: none;
+  transform: translate(-50%, -140%);
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: rgba(20, 22, 27, 0.92);
+  border: 1px solid #ffd60a;
+  color: #ffd60a;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.mess-werte {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 6px 0 10px;
+  font-size: 13px;
+}
+
+.mess-werte b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.mess-werte .gross {
+  font-size: 18px;
+  color: var(--gruen);
+}
+
+/* ------------------------------------------------------------ Einfach-Modus */
+/* Fachkram nur in der Werkstatt, Einfach-Teile nur im Einfach-Modus */
+body.einfach [data-nw] {
+  display: none !important;
+}
+body:not(.einfach) [data-ne],
+body:not(.einfach) .aufgabe,
+body:not(.einfach) .einfach-feld {
+  display: none !important;
+}
+body.einfach .leiste .werkzeug[data-werkzeug],
+body.einfach .leiste #zurueck,
+body.einfach .leiste #vor {
+  display: none;
+}
+/* Werkstatt-Gruppe „Reparieren“: das Feld wie im Einfach-Modus statt Werkzeugreihe und Werkzeug-Einstellungen */
+body.reparieren-feld .optionen .einfach-feld {
+  display: block !important;
+}
+body.reparieren-feld .optionen .werkzeug-kopf,
+body.reparieren-feld .optionen #malen [data-nw],
+body.reparieren-feld .optionen #opt-ansicht {
+  display: none !important;
+}
+
+.symbol {
+  display: block;
+  flex: none;
+}
+
+.modus {
+  display: flex;
+  background: var(--knopf);
+  border: 1px solid var(--rand);
+  border-radius: 9px;
+  padding: 2px;
+  margin-left: 6px;
+}
+.modus button {
+  border: none;
+  background: none;
+  padding: 5px 12px;
+  border-radius: 7px;
+  font-size: 13px;
+  color: var(--leise);
+  cursor: pointer;
+}
+.modus button.an {
+  background: var(--gruen-dunkel);
+  color: #fff;
+  font-weight: 600;
+}
+
+header .knopf {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+header .knopf.gross {
+  padding: 7px 14px;
+  font-size: 14px;
+}
+header .knopf:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+/* Prüfen und Fehler melden oben (0.9.15): Funde in Koralle, bei schmalem Fenster nur das Symbol */
+header #check-knopf.achtung {
+  border-color: #ff5a5f;
+  color: #ff5a5f;
+}
+@media (max-width: 1280px) {
+  header #check-knopf b,
+  header #bericht-knopf b {
+    display: none;
+  }
+}
+body:not(.einfach) #bambu-symbol {
+  display: none;
+}
+body.einfach #bambu {
+  padding: 8px 18px;
+  font-size: 15px;
+}
+
+/* Aufgaben links: etwas größer als die Werkzeuge */
+.aufgabe {
+  width: 56px;
+  height: 56px;
+}
+.aufgabe small {
+  font-size: 10px;
+}
+
+.einfach-feld {
+  margin-bottom: 14px;
+}
+.einfach-feld h3 {
+  font-size: 13px;
+  color: var(--text);
+}
+.wahlen {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.wahl {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--rand);
+  background: var(--karte2);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.wahl:hover {
+  border-color: var(--rand-stark);
+}
+.wahl.an {
+  border-color: var(--gruen);
+  background: color-mix(in srgb, var(--gruen) 20%, transparent);
+}
+.wahl:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.einfach-feld .satz,
+.optionen .satz {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-2);
+  background: var(--karte);
+  border-left: 3px solid var(--gruen);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+}
+.einfach-feld .knopfreihe .knopf {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.einfach-feld .knopf.an {
+  border-color: var(--gruen);
+  background: color-mix(in srgb, var(--gruen) 20%, transparent);
+}
+.einfach-feld .knopf:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.einfach-feld .knopf.halb {
+  flex: 1 1 0;
+  min-width: 0;
+  justify-content: center;
+}
+.einfach-feld .trenner {
+  flex-basis: 100%;
+  height: 0;
+}
+.einfach-feld .chip.gross {
+  padding: 8px 12px;
+  font-size: 13px;
+}
+.groesse {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--leise);
+}
+.groesse span {
+  flex: 1;
+  text-align: center;
+}
+.knopf.rund {
+  width: 40px;
+  height: 36px;
+  padding: 0;
+  justify-content: center;
+}
+.farben {
+  flex-basis: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.farbe {
+  height: 40px;
+  border-radius: 10px;
+  border: 2px solid var(--hauch-rand);
+  cursor: pointer;
+}
+.farbe.an {
+  border: 3px solid var(--text);
+  box-shadow: 0 0 0 2px var(--gruen);
+}
+.vorschlaege {
+  flex-basis: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.vorschlag {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 10px;
+  border: 2px solid var(--rand);
+  background: var(--karte2);
+  font-size: 12px;
+  cursor: pointer;
+}
+.vorschlag img {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 6px;
+  display: block;
+}
+.vorschlag.an {
+  border-color: var(--gruen);
+}
+.vorschlag {
+  position: relative;
+  justify-content: flex-start;
+  color: var(--text);
+  text-align: center;
+}
+.vorschlag small {
+  color: var(--leise);
+  font-size: 11px;
+  line-height: 1.3;
+}
+.vorschlag .marke {
+  position: absolute;
+  top: 9px;
+  left: 9px;
+  padding: 1px 7px;
+  border-radius: 8px;
+  background: var(--gruen-dunkel);
+  color: #fff;
+  font-size: 10.5px;
+  font-style: normal;
+  font-weight: 600;
+}
+.erkannt {
+  flex-basis: 100%;
+  font-weight: 600;
+}
+/* Übernehmen/Verwerfen bleiben unten in der Leiste stehen, auch wenn die Bildchen darüber nicht ganz passen.
+   Der Schatten deckt den Innenabstand der Leiste darunter ab. */
+.fest-unten {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  flex-basis: 100%;
+  margin-bottom: 0;
+  padding-top: 8px;
+  background: var(--flaeche);
+  box-shadow: 0 16px 0 var(--flaeche);
+}
+.rep-fortschritt {
+  flex-basis: 100%;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--karte2);
+  overflow: hidden;
+}
+.rep-fortschritt i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--gruen);
+}
+#sr-flach .knopf {
+  margin-top: 8px;
+}
+
+/* Im Einfach-Modus: „Auf die Platte legen“ leuchtet, sobald etwas getrennt ist */
+.einfach-feld .knopf.leuchtet:not(:disabled) {
+  background: var(--gruen-dunkel);
+  border-color: var(--gruen);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 0 0 0 3px #3fbf7f44;
+}
+
+/* Start: drei Karten */
+.start-einfach {
+  pointer-events: auto;
+  text-align: center;
+  background: var(--leiste-glas);
+  border: 1px solid var(--rand);
+  border-radius: 18px;
+  padding: 26px 30px;
+}
+.start-einfach h2 {
+  margin: 0 0 18px;
+  font-size: 21px;
+}
+.start-karten {
+  display: flex;
+  gap: 14px;
+}
+.start-wahl {
+  width: 190px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 20px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--rand);
+  background: var(--karte2);
+  cursor: pointer;
+}
+.start-wahl:hover {
+  border-color: var(--gruen);
+  background: color-mix(in srgb, var(--gruen) 13%, transparent);
+}
+.start-wahl span {
+  color: var(--gruen);
+}
+.start-wahl b {
+  font-size: 16px;
+}
+.start-wahl small {
+  color: var(--leise);
+  font-size: 12px;
+  line-height: 1.35;
+}
+.start-einfach p.klein {
+  font-size: 12px;
+  color: var(--leise);
+  margin: 16px 0 0;
+}
+
+/* 0.9.1 Werkstatt: ein Satz unter den Werkzeugen, Knöpfe für Tastenfunktionen */
+.werkzeug-kopf .satz {
+  margin: 10px 0 0;
+}
+.chip span:empty {
+  display: none;
+}
+.chip:has(> span > svg),
+.knopf:has(> span > svg) {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.chip > span,
+.knopf > span {
+  display: inline-flex;
+}
+.chip b {
+  font-weight: 500;
+}
+.knopfreihe.umkehr .chip {
+  flex: 1 1 0;
+  justify-content: center;
+  padding: 7px 9px;
+  font-size: 13px;
+}
+.stempel-knoepfe {
+  background: var(--karte);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.stempel-knoepfe .pfeile {
+  display: grid;
+  grid-template-columns: repeat(3, 34px) 12px repeat(2, 34px);
+  grid-template-rows: 30px 30px;
+  gap: 4px;
+}
+.stempel-knoepfe .pfeile .chip {
+  justify-content: center;
+  padding: 0;
+}
+.stempel-knoepfe [data-stempel='hoch'] {
+  grid-column: 2;
+  grid-row: 1;
+}
+.stempel-knoepfe [data-stempel='links'] {
+  grid-column: 1;
+  grid-row: 2;
+}
+.stempel-knoepfe [data-stempel='runter'] {
+  grid-column: 2;
+  grid-row: 2;
+}
+.stempel-knoepfe [data-stempel='rechts'] {
+  grid-column: 3;
+  grid-row: 2;
+}
+.stempel-knoepfe [data-stempel='drehlinks'] {
+  grid-column: 5;
+  grid-row: 2;
+}
+.stempel-knoepfe [data-stempel='drehrechts'] {
+  grid-column: 6;
+  grid-row: 2;
+}
+.schalter-zeile {
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#drehpunkt-waehlen {
+  margin-top: 4px;
+}
+#aufschneiden-regler {
+  grid-template-columns: 96px 1fr 42px;
+}
+.nadel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+/* Der nächste Schritt leuchtet (Werkstatt wie Einfach) */
+.knopf.leuchtet:not(:disabled) {
+  background: var(--gruen-dunkel);
+  border-color: var(--gruen);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 0 0 0 3px #3fbf7f44;
+}
+
+/* 0.9.1: Fenster für Fragen, Palette und Drucker */
+.fenster-huelle {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: #0009;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.fenster-huelle[hidden] {
+  display: none;
+}
+.fenster {
+  background: var(--leiste);
+  border: 1px solid var(--rand);
+  border-radius: 16px;
+  padding: 22px 24px 18px;
+  width: min(620px, calc(100vw - 40px));
+  max-height: calc(100vh - 60px);
+  overflow: auto;
+  box-shadow: 0 20px 60px #0008;
+}
+.fenster h2 {
+  margin: 0 0 14px;
+  font-size: 19px;
+}
+.fenster .satz {
+  margin: 12px 0 0;
+  /* Platz zum Rand, sonst sitzt die Spitze der Sprechblase auf dem ersten Buchstaben */
+  padding: 12px 16px;
+}
+.fenster-knoepfe {
+  justify-content: flex-end;
+  margin-top: 18px;
+  gap: 8px;
+}
+.fenster-knoepfe .knopf {
+  padding: 9px 16px;
+}
+.palette-arten {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.palette-arten .chip {
+  font-size: 13px;
+  padding: 7px 12px;
+}
+.palette-farben {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 6px;
+}
+.palette-farbe {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 4px 6px;
+  border-radius: 10px;
+  border: 2px solid transparent;
+  background: var(--karte);
+  cursor: pointer;
+  color: inherit;
+}
+.palette-farbe:hover {
+  border-color: var(--rand);
+}
+.palette-farbe.an {
+  border-color: var(--gruen);
+}
+.palette-farbe i {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid #0007;
+  box-shadow: inset 0 0 0 1px #fff2;
+}
+.palette-farbe small {
+  font-size: 11px;
+  text-align: center;
+  line-height: 1.2;
+}
+.druckerwahl-frage {
+  font-weight: 600;
+  margin: 6px 0 10px;
+}
+.druckerwahl-karten {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.druckerwahl-karten .start-wahl {
+  width: auto;
+  flex: 1 1 0;
+  padding: 14px 10px;
+}
+.start-wahl.an {
+  border-color: var(--gruen);
+  background: color-mix(in srgb, var(--gruen) 13%, transparent);
+}
+.druckerwahl .klein {
+  font-size: 12px;
+  color: var(--leise);
+  margin-bottom: 16px;
+}
+.filament-kopf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-right: 34px;
+}
+.filament-kopf .chip {
+  text-transform: none;
+  letter-spacing: 0;
+}
+.slot {
+  position: relative;
+}
+.slot-aendern {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  border: none;
+  background: var(--knopf);
+  color: var(--leise);
+  cursor: pointer;
+  flex: none;
+}
+.slot-aendern:hover {
+  color: var(--text);
+  background: var(--knopf-hell);
+}
+.scan-zahl {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.scan-wahl {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--rand);
+  background: var(--karte);
+  cursor: pointer;
+  color: inherit;
+}
+.scan-wahl b {
+  font-size: 14px;
+}
+.scan-wahl small {
+  font-size: 11px;
+  color: var(--leise);
+}
+.scan-wahl.an {
+  border-color: var(--gruen);
+  background: color-mix(in srgb, var(--gruen) 13%, transparent);
+}
+.scan-filament {
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Tooltips der Werkzeuge mit Vorher-Nachher-Bild */
+.tipp {
+  position: fixed;
+  z-index: 40;
+  width: 270px;
+  background: var(--leiste);
+  border: 1px solid var(--rand);
+  border-radius: 12px;
+  padding: 10px 12px 8px;
+  box-shadow: 0 10px 30px #0008;
+  pointer-events: none;
+  font-size: 13px;
+}
+.tipp[hidden] {
+  display: none;
+}
+.tipp-kopf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+.tipp kbd {
+  font: 600 11px system-ui, sans-serif;
+  border: 1px solid var(--rand);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  padding: 1px 6px;
+  color: var(--leise);
+}
+.tipp-text {
+  color: var(--text-2);
+  line-height: 1.4;
+  margin-bottom: 6px;
+}
+.tipp-bild {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--feld);
+  border-radius: 8px;
+  padding: 4px 6px;
+}
+.tipp-unter {
+  display: flex;
+  justify-content: space-between;
+  padding: 2px 24px 0;
+  font-size: 11px;
+  color: var(--leise);
+}
+
+/* 0.9.2 Werkstatt „Bereich“: erst die Aktion wählen, dann nur deren Einstellungen */
+#bereich-wahl .wahl {
+  min-height: 44px;
+  padding: 6px 12px;
+}
+#bereich-wahl .wahl > span:first-child {
+  display: inline-flex;
+  color: var(--gruen);
+}
+.wahl-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.wahl-text small {
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--leise);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.feld-zurueck {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 4px 8px;
+  margin-bottom: 10px;
+  border: none;
+  border-bottom: 1px solid var(--rand);
+  background: none;
+  color: var(--text);
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.feld-zurueck > span {
+  display: inline-flex;
+  color: var(--leise);
+}
+.feld-zurueck:hover,
+.feld-zurueck:hover > span {
+  color: var(--gruen);
+}
+.bereich-feld .knopfreihe {
+  margin-bottom: 8px;
+}
+#bereich-feld-fuellen .stempel-knoepfe .fuell-titel {
+  font-size: 12px;
+  color: var(--leise);
+  margin-bottom: 6px;
+}
+details.mehr {
+  margin: 4px 0 10px;
+}
+details.mehr > summary {
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--leise);
+  padding: 4px 0;
+  user-select: none;
+}
+details.mehr[open] > summary {
+  margin-bottom: 6px;
+}
+.bereich-unten {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--rand);
+}
+
+/* 0.9.2 Rechte Leiste: nur die Bambu-Palette (PLA und PETG), keine Druckerplätze */
+.palette-kreise {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(30px, 1fr));
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.palette-kreis {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  background: none;
+  cursor: pointer;
+}
+.palette-kreis i {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid #0008;
+  box-shadow: inset 0 0 0 1px #fff2;
+}
+.palette-kreis:hover {
+  border-color: var(--rand-stark);
+}
+.palette-kreis.gewaehlt {
+  border-color: var(--gruen);
+}
+/* Punkt: kommt im Modell vor */
+.palette-kreis.im-modell::after {
+  content: '';
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--gruen);
+  border: 2px solid var(--leiste, #1b1e25);
+}
+.palette-gewaehlt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 4px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--karte);
+  font-size: 12px;
+}
+.palette-gewaehlt > i {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1px solid #0008;
+  flex: none;
+}
+.palette-gewaehlt > span {
+  flex: 1;
+  min-width: 0;
+}
+#belegt.warnen {
+  color: #f0b44c;
+}
+.klein-hinweis {
+  flex-basis: 100%;
+  font-size: 12px;
+  color: var(--leise);
+  margin: 2px 0 8px;
+}
+
+/* 0.9.3 Palette: alle Bambu-Arten zum Aufklappen */
+.palette-art {
+  border-top: 1px solid var(--rand);
+}
+.palette-art > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 2px;
+  font-size: 12px;
+  color: var(--text, #dfe3ea);
+  cursor: pointer;
+  list-style: none;
+}
+.palette-art > summary::-webkit-details-marker {
+  display: none;
+}
+.palette-art > summary::before {
+  content: '▸';
+  color: var(--leise);
+  width: 10px;
+}
+.palette-art[open] > summary::before {
+  content: '▾';
+}
+.palette-art > summary small {
+  margin-left: auto;
+  color: var(--leise);
+}
+.palette-art > summary .punkt-im-modell {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--gruen);
+}
+/* 0.9.3 Druckerwahl: alle Bambu-Drucker, eine Reihe je Serie */
+.druckerwahl-reihe {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.druckerwahl-reihe .start-wahl {
+  width: auto;
+  padding: 10px 6px;
+  gap: 3px;
+  border-radius: 10px;
+}
+.druckerwahl-reihe .start-wahl small {
+  font-size: 11px;
+}
+
+/* ------------------------------------------------------------ Hell: was nicht über Farben-Variablen geht */
+:root[data-thema='hell'] .ak.an {
+  background: #dbe8ff;
+  border-color: #3d7be0;
+  color: #173a75;
+}
+:root[data-thema='hell'] .fenster-huelle {
+  background: #1c202866;
+}
+
+/* ------------------------------------------------------------ Hell/Dunkel-Umschalter (unten rechts) */
+.thema-knopf {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--leise);
+  font-size: 12px;
+  cursor: pointer;
+}
+.thema-knopf:hover {
+  border-color: var(--rand);
+  color: var(--text);
+}
+
+/* ------------------------------------------------------------ Spoolpop: Schrift, Logo, Über-Fenster (0.9.5) */
+@font-face {
+  font-family: 'Nunito';
+  src: url('./marke/Nunito-Variable.ttf') format('truetype');
+  font-weight: 200 1000;
+  font-display: block;
+}
+body,
+button,
+input,
+select,
+textarea {
+  font-family: 'Nunito', 'Segoe UI', system-ui, sans-serif;
+}
+.logo {
+  display: flex;
+  align-items: center;
+}
+/* Logo nie verzerren: nur die Höhe setzen */
+.logo img {
+  height: 40px;
+  width: auto;
+  display: block;
+  margin: -4px 0;
+}
+:root[data-thema='hell'] .nur-dunkel,
+:root:not([data-thema='hell']) .nur-hell {
+  display: none !important;
+}
+.start-logo img {
+  width: 300px;
+  height: auto;
+  display: block;
+  margin: -6px auto 14px;
+}
+.ueber-knopf {
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  padding: 2px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.ueber-knopf:hover {
+  background: var(--hauch);
+}
+.ueber {
+  text-align: center;
+}
+.ueber-logo {
+  width: 280px;
+  height: auto;
+  display: block;
+  margin: 4px auto 10px;
+}
+.ueber-version {
+  font-weight: 800;
+  font-size: 15px;
+}
+.ueber p {
+  margin: 6px 0;
+}
+.ueber .leise {
+  color: var(--leise);
+  font-size: 12px;
+}
+.lizenzen {
+  text-align: left;
+  margin-top: 16px;
+  border-top: 1px solid var(--linie);
+  padding-top: 12px;
+}
+.lizenzen h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.lizenzen ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.lizenzen details {
+  margin-top: 8px;
+  font-size: 13px;
+}
+.lizenzen summary {
+  cursor: pointer;
+}
+.lizenzen pre {
+  white-space: pre-wrap;
+  font-size: 11px;
+  max-height: 220px;
+  overflow: auto;
+  background: var(--feld);
+  border: 1px solid var(--linie);
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin: 6px 0 0;
+}
+
+.ueber .anbieter {
+  font-size: 13px;
+  line-height: 1.5;
+}
+/* Datenschutzerklärung im Über-Fenster: aufklappbar und scrollbar wie die Lizenzliste */
+.ueber details.datenschutz {
+  text-align: left;
+  margin-top: 12px;
+  font-size: 13px;
+}
+.ueber details.datenschutz summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.textseite {
+  max-height: 320px;
+  overflow: auto;
+  background: var(--feld);
+  border: 1px solid var(--linie);
+  border-radius: 8px;
+  padding: 6px 12px;
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.textseite h2 {
+  font-size: 15px;
+  margin: 8px 0 6px;
+}
+.textseite h3 {
+  font-size: 13.5px;
+  margin: 12px 0 4px;
+}
+.textseite ul {
+  padding-left: 18px;
+  margin: 4px 0;
+}
+.textseite table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 6px 0;
+}
+.textseite th,
+.textseite td {
+  border: 1px solid var(--linie);
+  padding: 3px 6px;
+  text-align: left;
+  vertical-align: top;
+}
+.textseite .link-text {
+  text-decoration: underline dotted;
+}
+
+/* Einfach hat eigene Farbknöpfe und Größe −/+: die Anzeigen aus der Werkstatt nicht doppelt zeigen (seit 0.9.1 doppelt) */
+body.einfach #gewaehlt,
+body.einfach #groesse-regler,
+body.einfach label.regler:has(#form-groesse) {
+  display: none;
+}
+
+/* Freier Schnitt: „Letzten Punkt weg“ unter Schneiden/Verwerfen */
+#frei-zurueck {
+  width: 100%;
+  margin-top: 6px;
+}
+.druckerwahl-karten.duesen {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-bottom: 16px;
+}
+.druckerwahl-karten.duesen .start-wahl {
+  padding: 6px 10px;
+  margin-bottom: 0;
+}
+.druckerwahl-karten.duesen .start-wahl b {
+  font-size: 13px;
+}
+.spar {
+  margin: 10px 0;
+  padding: 10px;
+  border-radius: 10px;
+  border: 2px solid var(--gruen);
+  background: color-mix(in srgb, var(--gruen) 10%, transparent);
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.spar-kopf {
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.spar-zeile {
+  display: grid;
+  grid-template-columns: 14px 1fr;
+  gap: 6px 8px;
+  align-items: center;
+}
+.spar-zeile button {
+  grid-column: 2;
+  justify-self: start;
+}
+.spar-zeile i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--tinte, #1f2937);
+}
+.spar-zeile .knopf.klein {
+  padding: 4px 8px;
+  font-size: 12px;
+}
+.spar-fuss {
+  color: var(--leise);
+  font-size: 11px;
+}
+/* Druckerfenster: Abstand vor der Düsenfrage, Sprechblase mit Innenabstand */
+.druckerwahl-karten + .druckerwahl-frage {
+  margin-top: 18px;
+}
+.druckerwahl .satz {
+  padding: 10px 14px;
+  margin-top: 20px !important;
+  font-size: 13px;
+}
+
+/* ------------------------------------------------------------ Fehlerbericht (0.9.12) */
+.bericht textarea {
+  width: 100%;
+  min-height: 84px;
+  box-sizing: border-box;
+  margin: 6px 0 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--rand);
+  border-radius: 8px;
+  background: var(--karte2);
+  color: var(--text);
+  font-size: 14px;
+  resize: vertical;
+}
+.bericht label.wahl {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+/* ------------------------------------------------------------ Modell-Check (0.9.12) */
+.check {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 5;
+  width: 300px;
+  max-width: calc(100% - 170px);
+  max-height: calc(100% - 110px);
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid var(--rand);
+  border-radius: 12px;
+  background: var(--leiste);
+  color: var(--text);
+  font-size: 13px;
+  box-shadow: 0 6px 24px #0003;
+}
+.check h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+.check .zu {
+  border: none;
+  background: none;
+  color: var(--leise);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.check p {
+  margin: 0 0 8px;
+}
+.check-liste {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0;
+}
+.check-zeile {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--rand);
+  border-radius: 8px;
+  background: var(--karte2);
+}
+.check-zeile.an {
+  border-color: var(--rot);
+}
+.check-zeile [data-stelle] {
+  flex: 1;
+  padding: 8px 0 8px 10px;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.check-zeile .knopf {
+  margin: 4px;
+  padding: 5px 10px;
+  font-size: 12.5px;
+}
+.check label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-top: 10px;
+  color: var(--leise);
+}
+
+/* ------------------------------------------------------------ Prüf-Ampel vor dem Drucken (0.9.12) */
+.ampel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ampel-zeile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 12px;
+  border: 1px solid var(--rand);
+  border-radius: 10px;
+  background: var(--karte2);
+}
+.ampel-zeile i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  color: #fff;
+  font-style: normal;
+  font-weight: 700;
+  font-size: 14px;
+}
+.ampel-zeile i.gruen {
+  background: var(--gruen-dunkel);
+}
+.ampel-zeile i.gelb {
+  background: #ffbe0b;
+  color: #222;
+}
+.ampel-zeile i.rot {
+  background: var(--rot);
+}
+.ampel-zeile span {
+  flex: 1;
+  min-width: 0;
+  color: var(--leise);
+  font-size: 13px;
+}
+.ampel-zeile b {
+  display: block;
+  color: var(--text);
+  font-size: 14px;
+}
+.ampel-zeile .knopf {
+  flex: none;
+}
+
+/* Rundgang (0.9.12) */
+#start-rundgang {
+  margin-top: 14px;
+}

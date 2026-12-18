@@ -44,7 +44,7 @@ Alles läuft auf deinem Rechner. Spoolpop braucht kein Konto, kein Internet und 
 
 ## Herunterladen und installieren
 
-1. Öffne die Seite [Releases](https://github.com/Nexus-GLT/spoolpop/releases/latest).
+1. Öffne die Seite [Releases](https://github.com/Nexus-GLT/spoolpop/releases).
 2. Lade die Datei `Spoolpop_0.9.15_x64-setup.exe` herunter (ca. 7 MB).
 3. Starte die Datei. Spoolpop installiert sich nur für dein Benutzerkonto, Administrator-Rechte sind nicht nötig.
 
@@ -78,13 +78,14 @@ Bitte nenne die Spoolpop-Version (steht im Fenster „Über Spoolpop“), deinen
 Spoolpop ist mit [Tauri 2](https://tauri.app) gebaut (Rechenkern in Rust, Oberfläche in TypeScript mit three.js).
 
 ```bash
+cd app
 # Voraussetzungen: Rust (stable), Node.js (LTS), Tauri-Voraussetzungen für Windows
 npm install
 npm run tauri dev      # zum Ausprobieren
 npm run tauri build    # Installer bauen
 ```
 
-Tests: `cargo test` (Rechenkern) und `npm test` (Oberfläche). Sie laufen bei jedem Bau automatisch mit.
+Tests: `cargo test -p farb-kern` (Rechenkern) und `npm test` (Oberfläche). Sie laufen bei jedem Bau automatisch mit.
 
 ## Code-Signatur (Code signing policy)
 

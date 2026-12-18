@@ -1,0 +1,20 @@
+[package]
+name = "farb-kern"
+version = "0.9.1"
+edition = "2021"
+publish = false
+license = "MIT"
+description = "Rechenkern von Spoolpop (früher Tintiq, davor Farb-Werkstatt): 3D-Modelle lesen, Farben und Filamente auswerten"
+
+[dependencies]
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+robust = "1"
+roxmltree = "0.21"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+spade = "2.15"
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+[[bin]]
+name = "fw-umwandeln"
+path = "src/bin/fw-umwandeln.rs"
