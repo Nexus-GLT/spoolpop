@@ -93,7 +93,7 @@ jobs:
             "$((Get-FileHash $_ -Algorithm SHA256).Hash.ToLower())  $($_.Name)" | Out-File -Encoding ascii "$($_.FullName).sha256"
           }
       - name: Installer bereitstellen
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: Spoolpop-Installer-${{ steps.version.outputs.nummer }}
           path: |
