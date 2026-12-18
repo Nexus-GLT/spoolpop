@@ -32,7 +32,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0   # ganze Geschichte: auch alte, „gelöschte“ Schlüssel wären noch im Repo
       - name: Vergessene Schlüssel (Gitleaks, ganze Git-Geschichte)
@@ -64,7 +64,7 @@ jobs:
     outputs:
       nummer: ${{ steps.version.outputs.nummer }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v5
         with:
           node-version: 22
@@ -111,7 +111,7 @@ jobs:
     permissions:
       contents: write   # nur dieser Schritt darf ein Release anlegen
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Passt der Tag zur Version im Programm?
         env:
           TAG: ${{ github.ref_name }}
