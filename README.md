@@ -1,43 +1,105 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/logo/spoolpop-logo-weiss.svg">
-    <img src="assets/logo/spoolpop-logo.svg" alt="Spoolpop" width="420">
-  </picture>
+  <img src="assets/logo/spoolpop-logo.svg" alt="Spoolpop" width="420">
 </p>
 
-<p align="center"><b>Färben, Reparieren und Teilen für Bambu-Mehrfarbdruck</b><br>
-<i>Paint, repair &amp; split for Bambu multicolor</i></p>
+<p align="center">
+  <b>Paint, repair & split for Bambu multicolor</b><br>
+  Fix broken models, split and paint them, no 3D skills needed.
+</p>
+
+<p align="center">
+  <b>English</b> · <a href="README.de.md">Deutsch</a>
+</p>
 
 ---
 
-> 🚧 **Noch in Arbeit.** Hier gibt es bald den ersten Test-Download (Windows).
-> 🚧 **Work in progress.** The first test download (Windows) will appear here soon.
+> **Hobby project, no warranty.** Spoolpop is a private spare-time project. It is built with care but comes without any warranty. Always check your models in the slicer before printing. No liability is accepted for failed prints, wasted filament or damage to printers (see [License](LICENSE)).
 
-## Deutsch
+> **Beta:** Spoolpop is at version 0.9.15. Expect some rough edges. Feedback is very welcome!
 
-**Spoolpop** ist ein kostenloses Programm für den 3D-Mehrfarbdruck: Modelle einfärben, kaputte Dateien reparieren und Teile trennen, damit sie auf Bambu-Lab-Druckern mit mehreren Farben gedruckt werden können. Ziel: Wer es zum ersten Mal öffnet, kommt ohne Anleitung zurecht.
+## What is Spoolpop?
 
-- **Download:** folgt, nur über [GitHub Releases](../../releases)
-- **Fehler gefunden?** Bitte [hier melden](../../issues/new/choose)
-- **Datenschutz:** Spoolpop läuft auf deinem Rechner. Deine Modelle bleiben bei dir.
+Spoolpop is a free Windows app for anyone printing in multiple colors on a Bambu Lab printer. Open a model (for example from MakerWorld or a 3D scan), repair broken areas, paint it in your filament colors, split it into printable parts and save it as a 3MF for Bambu Studio.
 
-**Hobbyprojekt, ohne Gewähr.** Spoolpop ist ein Freizeitprojekt einer Einzelperson. Es wird kostenlos und ohne jede Garantie bereitgestellt. Nutzung auf eigene Verantwortung; prüfe Druckdateien vor dem Druck.
+Everything runs on your computer. Spoolpop needs no account, no internet connection and no AI.
 
-Spoolpop ist kein offizielles Produkt von Bambu Lab und steht in keiner Verbindung zu Bambu Lab. „Bambu Lab“ ist eine Marke ihres jeweiligen Inhabers und wird hier nur beschreibend verwendet.
+<!-- Add a screenshot or short GIF here -->
+<!-- <p align="center"><img src="assets/screenshot.png" width="800" alt="Spoolpop screenshot"></p> -->
 
-## English
+## Features
 
-**Spoolpop** is a free tool for multicolor 3D printing: paint models, repair broken files and split parts so they can be printed in multiple colors on Bambu Lab printers. Goal: anyone opening it for the first time can use it without reading a manual.
+- **Open:** 3MF and STL (e.g. from MakerWorld), by drag and drop or "Open with" in Explorer.
+- **Import scans:** GLB, glTF, OBJ or a ZIP from a phone scanner app. Scan colors are mapped to your filaments, crumbs and holes are cleaned up, the base is flattened.
+- **Model check:** finds holes, spikes, crumbs, thin walls and floating parts on opening and offers a fix.
+- **Repair:** paint over a broken area and Spoolpop shows up to 4 suggestions with preview images.
+- **Paint:** brush, fill and erase with the full Bambu color palette; a tip to save color changes.
+- **Shape:** push, pull, bend, clone stamp; add cubes, cylinders, text and more.
+- **Split:** split along a color area (with pins and holes to plug parts together), cut along a plane or at the thinnest point.
+- **Pre-print check:** plate, loose pieces, holes, walls, overhangs, color changes.
+- **Print:** saves a Bambu Studio project (3MF) for 15 Bambu Lab printers and opens it in Bambu Studio. Your original file is never overwritten.
+- **Beginner friendly:** simple mode, a guided tour with a mascot on first start, "Show me" on every tool.
+- **Bug report** as a ZIP file at the press of a button (stays on your computer).
 
-- **Download:** coming soon, only via [GitHub Releases](../../releases)
-- **Found a bug?** Please [report it here](../../issues/new/choose)
-- **Privacy:** Spoolpop runs on your computer. Your models stay with you.
+**Good to know:** Spoolpop is not a slicer; you need [Bambu Studio](https://bambulab.com/en/download/studio) to print. **The app is currently available in German only** and for Windows only.
 
-**Hobby project, no warranty.** Spoolpop is a spare-time project by a single person. It is provided free of charge and without any warranty. Use at your own risk; check print files before printing.
+## Download and install
 
-Spoolpop is not an official Bambu Lab product and is not affiliated with Bambu Lab. "Bambu Lab" is a trademark of its respective owner and is used here for descriptive purposes only.
+1. Go to [Releases](https://github.com/Nexus-GLT/spoolpop/releases/latest).
+2. Download `Spoolpop_0.9.15_x64-setup.exe` (about 7 MB).
+3. Run it. Spoolpop installs for your user account only; no administrator rights needed.
 
-## Lizenz / License
+**Requirements:** Windows 10 or 11 (64-bit). Spoolpop uses Microsoft Edge WebView2, which ships with Windows 11; on Windows 10 the installer downloads it if needed.
 
-Der Programmcode steht unter der [MIT-Lizenz](LICENSE). Name und Logo „Spoolpop“ sind davon ausgenommen.
-The source code is licensed under the [MIT License](LICENSE). The name and logo "Spoolpop" are not covered by it.
+**Verify the download:** every file on the release page has a SHA-256 checksum. Compare it in PowerShell:
+
+```powershell
+Get-FileHash .\Spoolpop_0.9.15_x64-setup.exe -Algorithm SHA256
+```
+
+**Download warnings:** as long as the installer is not signed yet, Chrome may flag it and Windows SmartScreen shows "Windows protected your PC". Click **More info**, then **Run anyway**. Only download Spoolpop from this GitHub page.
+
+### Uninstall
+
+Windows Settings → **Apps** → **Installed apps** → **Spoolpop** → **⋯** → **Uninstall**. Tick "delete app data" to remove settings as well. The folder `Documents\Spoolpop` with your projects is kept; delete it by hand if you like.
+
+## Privacy
+
+Spoolpop makes no internet connections at all: no update check, no analytics, no sign-in. Your models stay on your computer. See the [privacy policy](PRIVACY.md).
+
+## Feedback and bug reports
+
+- **With a GitHub account:** [open an issue](https://github.com/Nexus-GLT/spoolpop/issues/new/choose).
+- **Without a GitHub account:** e-mail c@ht66.de. Ideally attach a bug report (in Spoolpop: **Fehlerbericht** button, creates a ZIP in `Documents\Spoolpop\Fehlerberichte`).
+
+Please include your Spoolpop version (shown in "About Spoolpop"), your printer and, if possible, the model file.
+
+## Build from source
+
+Spoolpop is built with [Tauri 2](https://tauri.app) (Rust core, TypeScript UI with three.js).
+
+```bash
+# Requirements: Rust (stable), Node.js (LTS), Tauri prerequisites for Windows
+npm install
+npm run tauri dev      # try it out
+npm run tauri build    # build the installer
+```
+
+Tests: `cargo test` (core) and `npm test` (UI). Both run automatically on every build.
+
+## Code signing policy
+
+Windows installers are built and signed by GitHub Actions directly from this repository.
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+Details and roles: [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md).
+
+## License
+
+Spoolpop is released under the [MIT License](LICENSE). Third-party components and their licenses: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). The logo font is Nunito (SIL Open Font License).
+
+## Trademarks
+
+Spoolpop is an independent project and is not affiliated with Bambu Lab. Bambu Lab, AMS, Bambu Studio and MakerWorld are trademarks of their respective owners.
+
+---
+
+A hobby project by [Nexus-GLT](https://github.com/Nexus-GLT), built for fun with the help of Claude Code.
