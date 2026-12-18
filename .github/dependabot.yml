@@ -1,4 +1,6 @@
 # Hält fremde Bausteine aktuell: GitHub-Actions, npm (Oberfläche) und cargo (Rechenkern).
+# Gebündelt: pro Bereich und Monat höchstens ein Sammel-PR für kleine Updates
+# und einer für große Sprünge (Hauptversionen). Sicherheits-Updates kommen weiterhin sofort.
 # Nach einem Update von npm- oder cargo-Paketen die Lizenzliste neu erzeugen:
 #   cd app && cargo fetch && node werkzeuge/drittlizenzen.mjs   (ein Test meldet, wenn sie nicht mehr passt)
 version: 2
@@ -6,12 +8,31 @@ updates:
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "weekly"
+      interval: "monthly"
+    groups:
+      actions:
+        patterns: ["*"]
   - package-ecosystem: "npm"
     directory: "/app"
     schedule:
-      interval: "weekly"
+      interval: "monthly"
+    open-pull-requests-limit: 3
+    groups:
+      npm-klein:
+        update-types: ["minor", "patch"]
+      npm-gross:
+        update-types: ["major"]
+    ignore:
+      # TypeScript 7 (neuer Compiler) wird bewusst von Hand umgestellt, nicht automatisch.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: "cargo"
     directory: "/app"
     schedule:
-      interval: "weekly"
+      interval: "monthly"
+    open-pull-requests-limit: 3
+    groups:
+      cargo-klein:
+        update-types: ["minor", "patch"]
+      cargo-gross:
+        update-types: ["major"]
