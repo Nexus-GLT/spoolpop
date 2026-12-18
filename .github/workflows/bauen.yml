@@ -121,7 +121,7 @@ jobs:
             "v$NUMMER"|"v$NUMMER"-*) echo "Tag $TAG passt zu Version $NUMMER." ;;
             *) echo "::error::Tag $TAG passt nicht zur Version $NUMMER in tauri.conf.json"; exit 1 ;;
           esac
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8
         with:
           name: Spoolpop-Installer-${{ needs.windows.outputs.nummer }}
           path: paket
