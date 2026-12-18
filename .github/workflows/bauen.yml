@@ -1,5 +1,6 @@
-# Baut und prüft Spoolpop bei jeder Änderung. Bei einem Versions-Tag (z. B. v0.9.15-beta.1)
-# kommt der Installer zusätzlich als Vorabversion (Pre-release) unter „Releases“.
+# Baut und prüft Spoolpop bei jeder Änderung. Eine Vorabversion (Pre-release) unter „Releases“ entsteht,
+# wenn man unter Actions → „Spoolpop bauen“ → „Run workflow“ (Branch main) ein Etikett wie v0.9.15-beta.1
+# einträgt, oder wenn jemand ein solches Etikett (Tag) hochlädt.
 #
 # Prüfstufen (wie in werkstatt-apps/CLAUDE.md):
 #   1 Syntax   cargo test -p farb-kern, npm run build (in „tauri build“ enthalten)
@@ -16,6 +17,11 @@ on:
     tags: ['v*']
   pull_request:
   workflow_dispatch:
+    inputs:
+      vorabversion:
+        description: 'Als Vorabversion veröffentlichen, Etikett z. B. v0.9.15-beta.1 (leer = nur bauen)'
+        required: false
+        default: ''
   schedule:
     - cron: '23 4 * * 1'   # montags früh: neue Lücken in alten Paketen fallen auch ohne Änderung auf
 
@@ -104,7 +110,7 @@ jobs:
 
   vorabversion:
     name: Vorabversion veröffentlichen
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || (github.ref == 'refs/heads/main' && inputs.vorabversion != '')
     needs: [sicherheit, windows]
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -114,7 +120,7 @@ jobs:
       - uses: actions/checkout@v5
       - name: Passt der Tag zur Version im Programm?
         env:
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ inputs.vorabversion || github.ref_name }}
           NUMMER: ${{ needs.windows.outputs.nummer }}
         run: |
           case "$TAG" in
@@ -128,8 +134,9 @@ jobs:
       - name: Release als Vorabversion anlegen
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ inputs.vorabversion || github.ref_name }}
         run: |
           ls -l paket
-          gh release create "$TAG" paket/* --prerelease --verify-tag \
+          # Gibt es das Etikett noch nicht, setzt gh es auf genau den Stand, der eben gebaut und geprüft wurde.
+          gh release create "$TAG" paket/* --prerelease --target "$GITHUB_SHA" \
             --title "Spoolpop ${TAG#v} (Beta)" --notes-file .github/release-hinweise.md
