@@ -42,7 +42,7 @@ jobs:
           gh release download -R gitleaks/gitleaks -p '*_linux_x64.tar.gz' -O /tmp/gitleaks.tgz
           tar -xzf /tmp/gitleaks.tgz -C /tmp gitleaks
           /tmp/gitleaks git --redact --verbose .
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Lücken in npm-Paketen (nur was ins Programm kommt)
@@ -65,7 +65,7 @@ jobs:
       nummer: ${{ steps.version.outputs.nummer }}
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
