@@ -38,7 +38,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0   # ganze Geschichte: auch alte, „gelöschte“ Schlüssel wären noch im Repo
       - name: Vergessene Schlüssel (Gitleaks, ganze Git-Geschichte)
@@ -48,7 +48,7 @@ jobs:
           gh release download -R gitleaks/gitleaks -p '*_linux_x64.tar.gz' -O /tmp/gitleaks.tgz
           tar -xzf /tmp/gitleaks.tgz -C /tmp gitleaks
           /tmp/gitleaks git --redact --verbose .
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Lücken in npm-Paketen (nur was ins Programm kommt)
@@ -70,8 +70,8 @@ jobs:
     outputs:
       nummer: ${{ steps.version.outputs.nummer }}
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -99,7 +99,7 @@ jobs:
             "$((Get-FileHash $_ -Algorithm SHA256).Hash.ToLower())  $($_.Name)" | Out-File -Encoding ascii "$($_.FullName).sha256"
           }
       - name: Installer bereitstellen
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: Spoolpop-Installer-${{ steps.version.outputs.nummer }}
           path: |
@@ -117,7 +117,7 @@ jobs:
     permissions:
       contents: write   # nur dieser Schritt darf ein Release anlegen
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Passt der Tag zur Version im Programm?
         env:
           TAG: ${{ inputs.vorabversion || github.ref_name }}
@@ -127,7 +127,7 @@ jobs:
             "v$NUMMER"|"v$NUMMER"-*) echo "Tag $TAG passt zu Version $NUMMER." ;;
             *) echo "::error::Tag $TAG passt nicht zur Version $NUMMER in tauri.conf.json"; exit 1 ;;
           esac
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8
         with:
           name: Spoolpop-Installer-${{ needs.windows.outputs.nummer }}
           path: paket
