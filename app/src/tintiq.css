@@ -1,0 +1,1176 @@
+/* ============================================================ Spoolpop-Aussehen „Comic-Klötze“ (ab 0.9.5)
+   Farben aus dem Logo, Tusche-Umrisse, Knöpfe als Klötze mit Seitenfläche nach rechts unten (wie das „n“
+   im Logo), eingeschaltet = eingedrückt, dicke Nunito-Schrift, Hinweise als Sprechblase, Rasterpunkte.
+   Einfach: groß und kräftig (für Kinder). Werkstatt: dieselbe Sprache, etwas kleiner.
+   Die Gruppenfarbe kommt aus body[data-farbe] (main.ts, farbeSetzen). Liegt NACH style.css. */
+
+:root {
+  --blau: #3a86ff;
+  --blau-d: #2364d2;
+  --mint: #1fc8a8;
+  --mint-d: #15977f;
+  --koralle: #ff5a5f;
+  --koralle-d: #c8454a;
+  --gelb: #ffbe0b;
+  --gelb-d: #e09a00;
+  --violett: #8338ec;
+  --violett-d: #5d22b0;
+  --strich: 2px;
+  --gruen: var(--blau);
+  --gruen-dunkel: var(--blau-d);
+  --rot: var(--koralle);
+  /* Dunkel bunt */
+  --tusche: #05080f;
+  --papier: #2c3b55;
+  --papier-seite: #141e31;
+  --grund: #16202f;
+  --flaeche: #1c283c;
+  --leiste: #212e45;
+  --karte: #2c3b55;
+  --karte2: #2c3b55;
+  --knopf: #2c3b55;
+  --knopf-hell: #364764;
+  --linie: #05080f;
+  --rand: #3b4b68;
+  --rand-stark: #5a6b89;
+  --text: #ffffff;
+  --text-2: #e2e8f0;
+  --leise: #cbd5e1;
+  --feld: #111a29;
+  --leiste-glas: #212e45f0;
+  --buehne: #22304a;
+  --punkte: #ffffff14;
+  --symbol: #ffffff;
+  --ok-grund: #12352f;
+  --ok-rand: var(--mint);
+  --ok-text: #d5fbf3;
+  --fehler-grund: #3d1c22;
+  --fehler-rand: var(--koralle);
+  --fehler-text: #ffe1e2;
+}
+/* Hell bunt */
+:root[data-thema='hell'] {
+  --tusche: #1f2937;
+  --papier: #ffffff;
+  --papier-seite: #cbd5e1;
+  --grund: #fff6e0;
+  --flaeche: #fffbf1;
+  --leiste: #ffffff;
+  --karte: #ffffff;
+  --karte2: #ffffff;
+  --knopf: #ffffff;
+  --knopf-hell: #f3f4f6;
+  --linie: #1f2937;
+  --rand: #cbd5e1;
+  --rand-stark: #6b7280;
+  --text: #1f2937;
+  --text-2: #1f2937;
+  --leise: #4b5563;
+  --feld: #ffffff;
+  --leiste-glas: #fffffff2;
+  --buehne: #ffffff;
+  --punkte: #1f293722;
+  --symbol: #1f2937;
+  --ok-grund: #ddf8f2;
+  --ok-rand: var(--mint);
+  --ok-text: #0b4d40;
+  --fehler-grund: #ffe8e9;
+  --fehler-rand: var(--koralle);
+  --fehler-text: #7a1d21;
+}
+body.einfach {
+  --strich: 3px;
+}
+
+/* Gruppenfarbe: Ansehen/Öffnen Blau, Reparieren Mint, Färben Koralle, Formen Gelb, Trennen Violett */
+body {
+  --gruppe: var(--blau);
+  --gruppe-seite: var(--blau-d);
+  --gruppe-text: #1f2937;
+}
+body[data-farbe='reparieren'] {
+  --gruppe: var(--mint);
+  --gruppe-seite: var(--mint-d);
+}
+body[data-farbe='faerben'] {
+  --gruppe: var(--koralle);
+  --gruppe-seite: var(--koralle-d);
+}
+body[data-farbe='formen'] {
+  --gruppe: var(--gelb);
+  --gruppe-seite: var(--gelb-d);
+}
+body[data-farbe='trennen'] {
+  --gruppe: var(--violett);
+  --gruppe-seite: var(--violett-d);
+  --gruppe-text: #ffffff;
+}
+.leiste [data-gruppe='ansehen'],
+.leiste [data-aufgabe='oeffnen'] {
+  --farbe: var(--blau);
+  --farbe-seite: var(--blau-d);
+  --farbe-text: #1f2937;
+}
+.leiste [data-gruppe='reparieren'],
+.leiste [data-aufgabe='reparieren'] {
+  --farbe: var(--mint);
+  --farbe-seite: var(--mint-d);
+  --farbe-text: #1f2937;
+}
+.leiste [data-gruppe='faerben'],
+.leiste [data-aufgabe='faerben'] {
+  --farbe: var(--koralle);
+  --farbe-seite: var(--koralle-d);
+  --farbe-text: #1f2937;
+}
+.leiste [data-gruppe='formen'],
+.leiste [data-aufgabe='formen'] {
+  --farbe: var(--gelb);
+  --farbe-seite: var(--gelb-d);
+  --farbe-text: #1f2937;
+}
+.leiste [data-gruppe='trennen'],
+.leiste [data-aufgabe='trennen'] {
+  --farbe: var(--violett);
+  --farbe-seite: var(--violett-d);
+  --farbe-text: #ffffff;
+}
+
+/* ---------- Schrift wie im Logo: Nunito, dick */
+body {
+  font-weight: 700;
+}
+h2,
+h3,
+#gruppe-titel,
+#einfach-titel,
+.knopf,
+.wahl,
+.chip,
+.ak,
+.werkzeug,
+.modus button,
+.start-wahl b,
+.filamente summary,
+.datei,
+footer {
+  font-weight: 900;
+}
+
+/* ---------- Flächen mit Tusche-Kanten, Bühne mit Rasterpunkten */
+header {
+  background: var(--leiste);
+  border-bottom: var(--strich) solid var(--tusche);
+}
+.leiste {
+  background: var(--leiste);
+  border-right: var(--strich) solid var(--tusche);
+}
+.optionen {
+  background: var(--flaeche);
+  border-right: var(--strich) solid var(--tusche);
+}
+.filamente {
+  background: var(--leiste);
+  border-left: var(--strich) solid var(--tusche);
+}
+footer {
+  background: var(--leiste);
+  border-top: var(--strich) solid var(--tusche);
+}
+main {
+  background-color: var(--grund);
+  background-image: radial-gradient(circle, var(--punkte) 1.4px, transparent 1.6px);
+  background-size: 16px 16px;
+}
+.datei {
+  color: var(--text);
+}
+.logo img {
+  height: 44px;
+}
+
+/* ---------- Klötze: Seitenfläche nach rechts unten, Tusche-Umriss */
+.knopf,
+.chip,
+.wahl,
+.ak,
+.werkzeug-reihe .werkzeug,
+.farbe,
+.start-wahl,
+.leiste .werkzeug.gruppe,
+.leiste .werkzeug.aufgabe,
+#gruppe-titel,
+#einfach-titel {
+  --seite: var(--papier-seite);
+  --klotz: 1px 1px 0 var(--seite), 2px 2px 0 var(--seite), 3px 3px 0 var(--seite), 4px 4px 0 var(--seite),
+    1px 1px 0 var(--strich) var(--tusche), 2px 2px 0 var(--strich) var(--tusche), 3px 3px 0 var(--strich) var(--tusche),
+    4px 4px 0 var(--strich) var(--tusche);
+  --gedrueckt: 1px 1px 0 var(--seite), 1px 1px 0 var(--strich) var(--tusche);
+  border: var(--strich) solid var(--tusche) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--klotz) !important;
+  transition:
+    transform 0.08s,
+    box-shadow 0.08s;
+}
+body.einfach :is(.wahl, .farbe, .knopf, .start-wahl, .leiste .werkzeug.aufgabe, #einfach-titel) {
+  --klotz: 1px 1px 0 var(--seite), 2px 2px 0 var(--seite), 3px 3px 0 var(--seite), 4px 4px 0 var(--seite), 5px 5px 0 var(--seite),
+    6px 6px 0 var(--seite), 1px 1px 0 var(--strich) var(--tusche), 2px 2px 0 var(--strich) var(--tusche),
+    3px 3px 0 var(--strich) var(--tusche), 4px 4px 0 var(--strich) var(--tusche), 5px 5px 0 var(--strich) var(--tusche),
+    6px 6px 0 var(--strich) var(--tusche);
+  border-radius: 16px !important;
+}
+/* Platz für die Seitenfläche */
+.chip,
+.ak,
+.werkzeug-reihe .werkzeug,
+.knopfreihe .knopf {
+  margin-right: 3px;
+  margin-bottom: 3px;
+}
+body.einfach :is(.wahl, .farbe) {
+  margin-right: 6px;
+  margin-bottom: 5px;
+}
+.knopf:not(.p),
+.chip,
+.wahl,
+.ak,
+.start-wahl,
+.werkzeug-reihe .werkzeug {
+  background: var(--papier) !important;
+  color: var(--text) !important;
+}
+:is(.knopf, .chip, .wahl, .ak, .start-wahl, .werkzeug-reihe .werkzeug, .leiste .werkzeug):hover:not(:disabled):not(.an) {
+  transform: translate(-1px, -1px);
+}
+/* Eingeschaltet: der Klotz ist eingedrückt und trägt die Gruppenfarbe */
+:is(.chip, .wahl, .ak, .farbe, .start-wahl, .werkzeug-reihe .werkzeug, .leiste .werkzeug.gruppe, .leiste .werkzeug.aufgabe).an,
+:is(.knopf, .chip, .wahl, .ak, .start-wahl, .werkzeug-reihe .werkzeug):active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: var(--gedrueckt) !important;
+}
+body.einfach :is(.wahl, .farbe, .leiste .werkzeug.aufgabe).an {
+  transform: translate(5px, 5px);
+}
+:is(.chip, .wahl, .ak, .start-wahl, .werkzeug-reihe .werkzeug).an {
+  --seite: var(--gruppe-seite);
+  background: var(--gruppe) !important;
+  border-color: var(--tusche) !important;
+  color: var(--gruppe-text) !important;
+}
+.knopf.p {
+  --seite: var(--blau-d);
+  background: var(--blau) !important;
+  border-color: var(--tusche) !important;
+  color: #1f2937 !important;
+}
+.knopf.p:hover:not(:disabled) {
+  background: #5a9bff !important;
+}
+.knopf:disabled {
+  opacity: 0.45;
+}
+
+/* ---------- Modus-Schalter als Pille */
+.modus {
+  padding: 3px;
+  background: var(--papier);
+  border: var(--strich) solid var(--tusche);
+  border-radius: 999px;
+  box-shadow:
+    1px 1px 0 var(--papier-seite),
+    2px 2px 0 var(--papier-seite),
+    3px 3px 0 var(--papier-seite),
+    3px 3px 0 var(--strich) var(--tusche);
+}
+.modus button {
+  border-radius: 999px;
+  color: var(--text);
+}
+.modus button.an {
+  background: var(--gelb);
+  color: #1f2937;
+  box-shadow: inset 0 0 0 2px var(--tusche);
+}
+
+/* ---------- Linke Leiste: Gruppen als bunte Klötze */
+.leiste .werkzeug.gruppe,
+.leiste .werkzeug.aufgabe {
+  width: 50px;
+  margin: 0 0 6px 3px;
+  padding-left: 2px;
+  padding-right: 2px;
+  font-size: 9.5px;
+  letter-spacing: -0.2px;
+  background: var(--papier) !important;
+  color: var(--text) !important;
+  border-radius: 14px !important;
+  outline: none !important;
+}
+.leiste .werkzeug.gruppe.an,
+.leiste .werkzeug.aufgabe.an,
+body.einfach .leiste .werkzeug.aufgabe {
+  --seite: var(--farbe-seite);
+  background: var(--farbe) !important;
+  color: var(--farbe-text) !important;
+}
+body.einfach .leiste .werkzeug.aufgabe {
+  width: 54px;
+  height: 60px;
+}
+body.einfach .leiste .werkzeug.aufgabe small {
+  font-size: 9.5px;
+  letter-spacing: -0.3px;
+}
+body.einfach .leiste .werkzeug.aufgabe.an {
+  outline: 3px solid var(--gelb) !important;
+  outline-offset: 3px;
+}
+
+/* ---------- Symbole: Lucide dicker und Tusche; eigene Aufkleber-Symbole mit Kante */
+svg.symbol {
+  stroke-width: 2.5;
+}
+body.einfach svg.symbol {
+  stroke-width: 2.75;
+}
+svg.symbol:not(.tintiq) {
+  color: var(--symbol);
+}
+:is(.an, .knopf.p, .leiste .werkzeug.aufgabe) > svg.symbol:not(.tintiq),
+:is(.an, .knopf.p, .leiste .werkzeug.aufgabe) > span > svg.symbol:not(.tintiq) {
+  color: #1f2937;
+}
+body[data-farbe='trennen'] .an > svg.symbol:not(.tintiq),
+body[data-farbe='trennen'] .an > span > svg.symbol:not(.tintiq),
+.leiste [data-aufgabe='trennen'] svg.symbol:not(.tintiq) {
+  color: #fff;
+}
+svg.tintiq {
+  overflow: visible;
+  filter: drop-shadow(1.5px 1.5px 0 #1f2937);
+}
+body.einfach svg.tintiq {
+  filter: drop-shadow(2px 2px 0 #1f2937);
+}
+.leiste .werkzeug svg.tintiq {
+  width: 25px;
+  height: 25px;
+}
+body.einfach .leiste .werkzeug svg.tintiq {
+  width: 29px;
+  height: 29px;
+}
+.werkzeug-reihe .werkzeug svg.tintiq {
+  width: 26px;
+  height: 26px;
+}
+body.einfach .wahl > svg.tintiq {
+  width: 36px;
+  height: 36px;
+  flex: none;
+}
+.start-wahl svg.tintiq {
+  width: 48px;
+  height: 48px;
+}
+
+/* ---------- Gruppentitel als schräger Aufkleber */
+#gruppe-titel,
+#einfach-titel {
+  --seite: var(--gruppe-seite);
+  display: inline-block;
+  background: var(--gruppe);
+  color: var(--gruppe-text) !important;
+  padding: 3px 14px;
+  border-radius: 999px !important;
+  transform: rotate(-2deg);
+  letter-spacing: 0.03em;
+}
+body:not(.einfach) #gruppe-titel {
+  font-size: 12.5px;
+  max-width: 170px;
+}
+body.einfach #einfach-titel {
+  font-size: 21px;
+  margin-bottom: 10px;
+}
+
+/* ---------- Hinweis als Sprechblase */
+.satz {
+  position: relative;
+  background: var(--papier) !important;
+  color: var(--text) !important;
+  border: var(--strich) solid var(--tusche) !important;
+  border-radius: 18px !important;
+  margin-top: 16px !important;
+}
+.satz::before {
+  content: '';
+  position: absolute;
+  left: 22px;
+  top: -12px;
+  width: 18px;
+  height: 18px;
+  background: var(--papier);
+  border-left: var(--strich) solid var(--tusche);
+  border-top: var(--strich) solid var(--tusche);
+  transform: rotate(45deg);
+  border-radius: 3px 0 0 0;
+}
+body.einfach .satz {
+  font-size: 15px;
+}
+
+/* ---------- Farben */
+.farbe {
+  --seite: #00000055;
+  border-radius: 50% !important;
+}
+.farbe.an {
+  outline: 3px solid var(--gelb);
+  outline-offset: 3px;
+}
+.palette-kreis i {
+  border: 2px solid var(--tusche);
+  box-shadow: 2px 2px 0 var(--tusche);
+}
+.palette-kreis.gewaehlt i {
+  outline: 3px solid var(--gelb);
+  outline-offset: 1px;
+}
+#gewaehlt {
+  background: var(--papier);
+  border: var(--strich) solid var(--tusche);
+  border-radius: 14px;
+  box-shadow:
+    3px 3px 0 var(--papier-seite),
+    3px 3px 0 var(--strich) var(--tusche);
+}
+#gewaehlt .farbfeld {
+  border: 2px solid var(--tusche);
+  border-radius: 50%;
+}
+input[type='range'] {
+  accent-color: var(--gruppe);
+}
+
+/* ---------- Fenster, Startkarten, Meldungen */
+.fenster,
+.start-einfach,
+.start-karte,
+.zuletzt,
+.zuletzt-menue {
+  border: var(--strich) solid var(--tusche) !important;
+  box-shadow:
+    5px 5px 0 var(--papier-seite),
+    5px 5px 0 var(--strich) var(--tusche) !important;
+  border-radius: 18px;
+}
+.fenster h2 {
+  font-size: 21px;
+}
+.meldung,
+.fehler {
+  border-width: var(--strich) !important;
+  font-weight: 800;
+}
+
+/* ---------- Längere Wörter in Nunito: nicht umbrechen, halbe Knöpfe etwas enger */
+.ak {
+  white-space: nowrap;
+}
+.einfach-feld .knopf.halb {
+  padding-left: 6px;
+  padding-right: 6px;
+  gap: 5px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.einfach-feld .knopf.halb > svg.symbol {
+  flex-shrink: 0;
+}
+.leiste .werkzeug.gruppe small {
+  letter-spacing: -0.3px;
+}
+
+/* ---------- Gruppe „Schichten“ (0.9.6): Tinte-Kachel mit buntem Stapel */
+:root {
+  --tinte-k: #46546e;
+  --tinte-k-d: #1b2436;
+}
+:root[data-thema='hell'] {
+  --tinte-k: #1f2937;
+  --tinte-k-d: #05080f;
+}
+body[data-farbe='schichten'] {
+  --gruppe: var(--tinte-k);
+  --gruppe-seite: var(--tinte-k-d);
+  --gruppe-text: #ffffff;
+}
+.leiste [data-gruppe='schichten'],
+.leiste [data-aufgabe='schichten'] {
+  --farbe: var(--tinte-k);
+  --farbe-seite: var(--tinte-k-d);
+  --farbe-text: #ffffff;
+}
+body[data-farbe='schichten'] .an.an > svg.symbol:not(.tintiq),
+body[data-farbe='schichten'] .an.an > span > svg.symbol:not(.tintiq),
+.leiste [data-aufgabe='schichten'] svg.symbol:not(.tintiq) {
+  color: #fff;
+}
+#opt-schichten {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+#opt-schichten[hidden] {
+  display: none;
+}
+.reihe-name {
+  font-size: 12px;
+  color: var(--leise);
+  align-self: center;
+  margin-right: 2px;
+}
+.knopfreihe .reihe-name {
+  flex-basis: 100%;
+}
+.duesen .chip {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+.schicht-info {
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+.schicht-maus {
+  font-size: 13px;
+  font-weight: 800;
+  min-height: 1.3em;
+  color: var(--text);
+}
+#farbwechsel-feld {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#farbwechsel-feld[hidden] {
+  display: none;
+}
+.wechselplan {
+  list-style: none;
+  margin: 6px 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12.5px;
+}
+.wechselplan li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+.wechselplan .leise,
+#farbwechsel-feld .leise {
+  color: var(--leise);
+}
+#farbwechsel-feld small {
+  display: block;
+  margin-top: 4px;
+}
+#farbwechsel-feld .knopf {
+  margin-top: 6px;
+}
+.ueberhang {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ueberhang[hidden] {
+  display: none;
+}
+.ueberhang .schalter-klein {
+  font-size: 12.5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.ueberhang-info {
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+.ueberhang-info[hidden] {
+  display: none;
+}
+.ueberhang-info .schicht-farbe i {
+  border-radius: 3px;
+}
+.schicht-maus.leise {
+  font-weight: 600;
+  color: var(--leise);
+}
+.schicht-waehlen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.schicht-waehlen[hidden] {
+  display: none;
+}
+.schicht-waehlen .reihe-name {
+  flex-basis: 100%;
+}
+.schicht-waehlen input[type='range'] {
+  flex: 1;
+  min-width: 80px;
+}
+.schicht-waehlen .schalter-klein {
+  font-size: 12.5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+#aufbau-abspielen {
+  font-weight: 800;
+}
+.schicht-waehlen .chip {
+  padding-left: 9px;
+  padding-right: 9px;
+}
+/* Schichtweise reparieren: Feld links und Aufsicht über der Ansicht */
+#schichtrep-feld {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#schichtrep-feld[hidden] {
+  display: none;
+}
+.sr-schicht {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sr-schicht .chip {
+  padding-left: 10px;
+  padding-right: 10px;
+}
+.sr-nr {
+  flex: 1;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.25;
+}
+.sr-nr small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--leise);
+  font-weight: 600;
+}
+.sr-weich {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+}
+.sr-weich input[type='range'] {
+  flex: 1;
+  min-width: 60px;
+}
+.sr-weich b {
+  min-width: 4.5em;
+  text-align: right;
+}
+.sr-befehle .chip {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+#schichtrep-feld .schalter-klein {
+  font-size: 12.5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+/* Schichten reparieren 0.9.11: Schritte 1 und 2, Farblegende der Umrisse */
+.sr-schritt {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.3;
+}
+.sr-schritt b {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--gelb, #ffbe0b);
+  color: #1d1d1f;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 900;
+}
+.sr-legende {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 11.5px;
+  color: var(--leise);
+}
+.sr-legende span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.sr-legende i {
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+.schicht-editor {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 6;
+  background: color-mix(in srgb, var(--grund) 97%, transparent);
+  touch-action: none;
+  user-select: none;
+}
+.schicht-editor path {
+  fill-rule: evenodd;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.schicht-editor .se-raster {
+  fill: none;
+  stroke: var(--punkte);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.schicht-editor .se-rahmen {
+  fill: none;
+  stroke: var(--mint);
+  stroke-opacity: 0.55;
+}
+.schicht-editor .se-unten {
+  fill: #8a94a6;
+  fill-opacity: 0.35;
+  stroke: #cbd5e1;
+  stroke-opacity: 0.7;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.schicht-editor .se-jetzt {
+  fill-opacity: 0.55;
+  stroke: none;
+}
+.schicht-editor .se-jetzt.geaendert {
+  fill-opacity: 0.75;
+}
+.schicht-editor .se-kante {
+  fill: none;
+  stroke-width: 3px;
+  vector-effect: non-scaling-stroke;
+}
+.schicht-editor .se-oben {
+  fill: none;
+  stroke: var(--text);
+  stroke-opacity: 0.75;
+  stroke-width: 1.5px;
+  stroke-dasharray: 6 4;
+  vector-effect: non-scaling-stroke;
+}
+.schicht-editor .se-weich {
+  fill: var(--blau);
+  fill-opacity: 0.12;
+  stroke: var(--blau);
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+.schicht-editor .se-weich.zieht {
+  fill-opacity: 0.2;
+}
+.schicht-editor .se-griff {
+  fill: #fff;
+  stroke: var(--blau);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+.schicht-editor .se-text {
+  fill: var(--text);
+  font-weight: 800;
+}
+/* Farben einer Schicht: Punkt in der Druckfarbe und Name */
+.schicht-farben {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: 4px;
+  font-weight: 700;
+  font-size: 12.5px;
+}
+.schnitt-hoehe .schicht-farben {
+  color: var(--text);
+}
+.schicht-farben .leise {
+  color: var(--leise);
+  font-weight: 600;
+}
+.schicht-farbe {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.schicht-farbe i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--linie);
+  box-sizing: border-box;
+  flex: none;
+}
+#optimieren-feld {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#optimieren-feld[hidden] {
+  display: none;
+}
+#optimieren-feld .hinweis .kreisel {
+  display: inline-block;
+  vertical-align: middle;
+  width: 14px;
+  height: 14px;
+  margin-right: 6px;
+}
+
+/* Optimieren: Fortschrittsbalken (große Modelle) */
+#optimieren-feld .balken {
+  height: 10px;
+  margin: 8px 0 6px;
+  border: 2px solid var(--rand-stark);
+  border-radius: 6px;
+  background: var(--grund);
+  overflow: hidden;
+}
+#optimieren-feld .balken i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: #1fc8a8;
+  transition: width 0.2s;
+}
+#optimieren-feld .hinweis small {
+  display: block;
+  opacity: 0.75;
+}
+/* Untertitel auf gewählten Karten in der Gruppenfarbe lesbar (Gelb!) */
+.start-wahl.an small {
+  color: var(--gruppe-text) !important;
+  opacity: 0.8;
+}
+
+/* ------------------------------------------------------------ Zeig's mir (runder (i)-Knopf, Vorführung) */
+.werkzeug-reihe .werkzeug,
+.wahl {
+  position: relative;
+}
+.zeig-info {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  z-index: 2;
+  width: 19px;
+  height: 19px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--blau);
+  color: #fff;
+  border: 2px solid var(--tusche);
+  font: 900 12px/1 Nunito, sans-serif;
+  font-style: normal;
+  cursor: help;
+  box-shadow: 1px 1px 0 var(--tusche);
+}
+.zeig-info:hover {
+  background: var(--gelb);
+  color: #1f2937;
+  transform: scale(1.15);
+}
+.wahl .zeig-info {
+  right: 8px;
+  bottom: auto;
+  top: 50%;
+  margin-top: -11px;
+  width: 22px;
+  height: 22px;
+  font-size: 13px;
+}
+.wahl:has(.zeig-info) {
+  padding-right: 38px !important;
+}
+button:disabled > .zeig-info {
+  display: none;
+}
+.ak.zeig-ak {
+  border-radius: 50%;
+  background: var(--blau) !important;
+  color: #fff !important;
+  font: 900 14px/1 Nunito, sans-serif;
+}
+.ak.zeig-ak:hover {
+  background: var(--gelb) !important;
+  color: #1f2937 !important;
+}
+
+/* Hand mit Maus über allem, Maskottchen mit Sprechblase und Stopp auf der Bühne */
+.zeig-hand {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 90;
+  pointer-events: none;
+  will-change: transform;
+  filter: drop-shadow(3px 3px 0 #05080f66);
+}
+.zeig-hand[hidden] {
+  display: none;
+}
+.zeig-hand-bild {
+  display: block;
+}
+.zeig-maus {
+  position: absolute;
+  left: 48px;
+  top: 44px;
+}
+.zeig-maus .m-links,
+.zeig-maus .m-rechts {
+  fill: #fff;
+  transition: fill 0.12s;
+}
+.zeig-maus .m-rad {
+  fill: #e5e7eb;
+  transition: transform 0.1s;
+}
+.zeig-hand[data-taste='links'] .m-links,
+.zeig-hand[data-taste='rechts'] .m-rechts,
+.zeig-hand[data-taste='rad'] .m-rad {
+  fill: var(--gelb);
+}
+.zeig-hand[data-rad='vor'] .m-rad {
+  transform: translateY(-1.6px);
+}
+.zeig-hand[data-rad='zurueck'] .m-rad {
+  transform: translateY(1.6px);
+}
+.zeig-welle {
+  position: absolute;
+  left: 3px;
+  top: -19px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 4px solid var(--gelb);
+  opacity: 0;
+}
+.zeig-welle.los {
+  animation: zeig-welle 0.6s ease-out;
+}
+@keyframes zeig-welle {
+  from {
+    opacity: 1;
+    transform: scale(0.25);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+/* Spoolpop unten links im 3D-Bereich, daneben sein Satz als Sprechblase (maskottchen.ts) */
+.maskottchen {
+  --breite: 116px;
+  width: var(--breite);
+  pointer-events: none;
+}
+main > .maskottchen {
+  position: absolute;
+  left: 14px;
+  bottom: 12px;
+  z-index: 47;
+}
+.maskottchen[hidden] {
+  display: none;
+}
+.maskottchen svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+/* Helle Karte mit Rand wie bei einem Aufkleber */
+.mk-rand {
+  fill: #fff;
+  stroke: #fff;
+  stroke-width: 7;
+  stroke-linejoin: round;
+}
+.maskottchen.kommt svg {
+  transform-origin: 50% 100%;
+  animation: mk-kommt 0.62s both;
+}
+.maskottchen.geht svg {
+  transform-origin: 50% 100%;
+  animation: mk-geht 1.25s both;
+}
+@keyframes mk-kommt {
+  0% {
+    transform: translateY(125%);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+  50% {
+    transform: translateY(-16%) scale(0.95, 1.06);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.6);
+  }
+  74% {
+    transform: scale(1.08, 0.9);
+  }
+  88% {
+    transform: translateY(-3%) scale(0.98, 1.03);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes mk-geht {
+  0%,
+  60% {
+    transform: none;
+  }
+  12%,
+  36% {
+    transform: rotate(-10deg);
+  }
+  24%,
+  48% {
+    transform: rotate(9deg);
+  }
+  72% {
+    transform: translateY(-10%) scale(0.97, 1.04);
+  }
+  100% {
+    transform: translateY(125%);
+  }
+}
+.zeig-untertitel {
+  position: absolute;
+  left: 152px;
+  bottom: 46px;
+  z-index: 47;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(620px, 100% - 172px);
+  padding: 12px 20px;
+  background: var(--papier);
+  color: var(--text);
+  border: 3px solid var(--tusche);
+  border-radius: 18px;
+  box-shadow: 4px 4px 0 var(--tusche);
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.4;
+  pointer-events: none;
+}
+/* Spitze zu seinem Mund */
+.zeig-untertitel::before {
+  content: '';
+  position: absolute;
+  left: -11px;
+  bottom: 14px;
+  width: 17px;
+  height: 17px;
+  background: var(--papier);
+  border-left: 3px solid var(--tusche);
+  border-bottom: 3px solid var(--tusche);
+  border-radius: 0 0 0 3px;
+  transform: rotate(45deg);
+}
+/* Schmales Fenster: etwas kleiner, damit der Satz noch daneben passt */
+@media (max-width: 1150px) {
+  main > .maskottchen {
+    --breite: 100px;
+    left: 8px;
+  }
+  .zeig-untertitel {
+    left: 126px;
+    bottom: 30px;
+    max-width: calc(100% - 138px);
+    padding: 9px 14px;
+    font-size: 15px;
+  }
+}
+/* Frage beim ersten Start: Spoolpop steht neben seiner Sprechblase */
+.mk-frage {
+  display: flex;
+  align-items: flex-end;
+  gap: 22px;
+}
+.mk-frage .maskottchen {
+  flex: none;
+}
+.mk-frage .satz {
+  flex: 1;
+  margin: 0 0 18px !important;
+  padding: 12px 18px;
+}
+.mk-frage .satz::before {
+  left: -11px;
+  top: auto;
+  bottom: 20px;
+  border-left: var(--strich) solid var(--tusche);
+  border-top: none;
+  border-bottom: var(--strich) solid var(--tusche);
+  border-radius: 0 0 0 3px;
+}
+.zeig-untertitel[hidden],
+.zeig-schild[hidden] {
+  display: none;
+}
+.zeig-schild {
+  position: absolute;
+  inset: 0;
+  z-index: 45;
+  cursor: default;
+}
+.zeig-schild .knopf {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 18px;
+  font-size: 15px;
+}
+.zeig-drueckt {
+  background: var(--gelb) !important;
+  color: #1f2937 !important;
+  transform: translate(2px, 2px);
+}
+/* Während der Vorführung bedient nur die Hand */
+body.zeigt header,
+body.zeigt .leiste,
+body.zeigt .optionen,
+body.zeigt .filamente {
+  pointer-events: none;
+}

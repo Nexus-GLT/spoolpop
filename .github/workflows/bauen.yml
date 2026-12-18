@@ -1,0 +1,135 @@
+# Baut und prüft Spoolpop bei jeder Änderung. Bei einem Versions-Tag (z. B. v0.9.15-beta.1)
+# kommt der Installer zusätzlich als Vorabversion (Pre-release) unter „Releases“.
+#
+# Prüfstufen (wie in werkstatt-apps/CLAUDE.md):
+#   1 Syntax   cargo test -p farb-kern, npm run build (in „tauri build“ enthalten)
+#   2–4        npm test (Oberfläche, Zahlen gegen bekannte Werte)
+#   Sicherheit Gitleaks, npm audit, cargo-deny (Lücken + Lizenzen ohne GPL/AGPL)
+#
+# Signieren: kommt hier als eigener Schritt dazu, sobald SignPath das Projekt aufgenommen hat.
+# Bis dahin ist der Installer unsigniert, Windows zeigt beim Start eine SmartScreen-Warnung.
+name: Spoolpop bauen
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 4 * * 1'   # montags früh: neue Lücken in alten Paketen fallen auch ohne Änderung auf
+
+concurrency:
+  group: bauen-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  sicherheit:
+    name: Sicherheit (Schlüssel, Lücken, Lizenzen)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0   # ganze Geschichte: auch alte, „gelöschte“ Schlüssel wären noch im Repo
+      - name: Vergessene Schlüssel (Gitleaks, ganze Git-Geschichte)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download -R gitleaks/gitleaks -p '*_linux_x64.tar.gz' -O /tmp/gitleaks.tgz
+          tar -xzf /tmp/gitleaks.tgz -C /tmp gitleaks
+          /tmp/gitleaks git --redact --verbose .
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Lücken in npm-Paketen (nur was ins Programm kommt)
+        working-directory: app
+        run: npm audit --omit=dev --audit-level=moderate
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deny
+      - name: Rust-Pakete – Lücken, Lizenzen, Herkunft (cargo-deny)
+        run: cargo deny --manifest-path app/Cargo.toml --config app/deny.toml check advisories licenses sources
+
+  windows:
+    name: Testen und Windows-Installer bauen
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: app
+    outputs:
+      nummer: ${{ steps.version.outputs.nummer }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app -> target
+      - name: Pakete installieren
+        run: npm ci
+      - name: Rechenkern testen
+        run: cargo test -p farb-kern
+      - name: Oberfläche testen
+        run: npm test
+      - name: Installer bauen
+        run: npm run tauri build
+      - name: Version lesen
+        id: version
+        shell: pwsh
+        run: echo "nummer=$((Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version)" >> $env:GITHUB_OUTPUT
+      - name: Prüfsumme (SHA-256) dazulegen
+        shell: pwsh
+        run: |
+          Get-ChildItem target/release/bundle/nsis/*.exe | ForEach-Object {
+            "$((Get-FileHash $_ -Algorithm SHA256).Hash.ToLower())  $($_.Name)" | Out-File -Encoding ascii "$($_.FullName).sha256"
+          }
+      - name: Installer bereitstellen
+        uses: actions/upload-artifact@v5
+        with:
+          name: Spoolpop-Installer-${{ steps.version.outputs.nummer }}
+          path: |
+            app/target/release/bundle/nsis/*.exe
+            app/target/release/bundle/nsis/*.sha256
+          if-no-files-found: error
+          retention-days: 30
+
+  vorabversion:
+    name: Vorabversion veröffentlichen
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [sicherheit, windows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write   # nur dieser Schritt darf ein Release anlegen
+    steps:
+      - uses: actions/checkout@v5
+      - name: Passt der Tag zur Version im Programm?
+        env:
+          TAG: ${{ github.ref_name }}
+          NUMMER: ${{ needs.windows.outputs.nummer }}
+        run: |
+          case "$TAG" in
+            "v$NUMMER"|"v$NUMMER"-*) echo "Tag $TAG passt zu Version $NUMMER." ;;
+            *) echo "::error::Tag $TAG passt nicht zur Version $NUMMER in tauri.conf.json"; exit 1 ;;
+          esac
+      - uses: actions/download-artifact@v5
+        with:
+          name: Spoolpop-Installer-${{ needs.windows.outputs.nummer }}
+          path: paket
+      - name: Release als Vorabversion anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          ls -l paket
+          gh release create "$TAG" paket/* --prerelease --verify-tag \
+            --title "Spoolpop ${TAG#v} (Beta)" --notes-file .github/release-hinweise.md

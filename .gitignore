@@ -1,6 +1,6 @@
 # Build-Ergebnisse / build output
-/target/
-/dist/
+target/
+dist/
 /build/
 node_modules/
 # Geheimnisse nie einchecken / never commit secrets

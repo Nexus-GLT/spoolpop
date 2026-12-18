@@ -1,0 +1,652 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Spoolpop</title>
+    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/tintiq.css" />
+  </head>
+  <body>
+    <header>
+      <div class="logo" title="Spoolpop"><img class="nur-hell" src="/src/marke/spoolpop-schriftzug.svg" alt="spoolpop" /><img class="nur-dunkel" src="/src/marke/spoolpop-schriftzug-weiss.svg" alt="spoolpop" /></div>
+      <div class="modus" id="modus" role="group" aria-label="Bedienung">
+        <button data-modus="einfach" title="Fünf Aufgaben mit wenigen großen Knöpfen">Einfach</button>
+        <button data-modus="werkstatt" title="Alle Werkzeuge und Einstellungen">Werkstatt</button>
+      </div>
+      <div class="datei" id="datei">kein Modell geöffnet</div>
+      <span class="marke" id="quelle" hidden></span>
+      <div class="luecke"></div>
+      <label class="plattenwahl" id="plattenwahl" hidden>
+        <span>Platte</span>
+        <select id="platte"></select>
+      </label>
+      <button class="knopf gross" data-ne id="zurueck-oben" title="Rückgängig: den letzten Schritt zurücknehmen" disabled><span></span>Zurück</button>
+      <button class="knopf gross" data-ne id="vor-oben" title="Wiederholen: den zurückgenommenen Schritt wieder machen" disabled><span></span>Vor</button>
+      <div class="oeffnen-gruppe">
+        <button class="knopf" id="oeffnen" title="Strg+O">Öffnen …</button>
+        <button class="knopf zuletzt-pfeil" id="zuletzt-knopf" title="Zuletzt geöffnet" hidden>▾</button>
+      </div>
+      <button class="knopf" id="speichern" title="Als H2C-Projekt speichern (Strg+S)" disabled>Speichern unter …</button>
+      <button class="knopf" id="check-knopf" title="Prüfen: sucht Löcher, Zacken, Krümel, dünne Wände und Stücke in der Luft" hidden><span></span><b>Prüfen</b></button>
+      <button class="knopf" id="bericht-knopf" title="Fehler melden: Etwas klappt nicht? Packt Modell, Bild und die letzten Schritte in eine Datei auf deinem Rechner. Verschickt wird nichts."><span></span><b>Fehler melden</b></button>
+      <button class="knopf p" id="bambu" title="Speichert in Dokumente\Spoolpop und öffnet die Datei in Bambu Studio" disabled>
+        <span id="bambu-symbol"></span><span id="bambu-text">In Bambu Studio öffnen</span>
+      </button>
+    </header>
+
+    <nav class="leiste" aria-label="Werkzeuge">
+      <button class="werkzeug aufgabe" data-aufgabe="oeffnen" title="Modell oder Scan öffnen"><span>📂</span><small>Öffnen</small></button>
+      <button class="werkzeug aufgabe" data-aufgabe="reparieren" title="Kaputte Stellen ausbessern" disabled><span>🩹</span><small>Reparieren</small></button>
+      <button class="werkzeug aufgabe" data-aufgabe="faerben" title="Anmalen" disabled><span>🎨</span><small>Färben</small></button>
+      <button class="werkzeug aufgabe" data-aufgabe="formen" title="Kneten, Formen dazusetzen, biegen" disabled><span>✋</span><small>Formen</small></button>
+      <button class="werkzeug aufgabe" data-aufgabe="trennen" title="In Stücke teilen, die einzeln gedruckt werden" disabled><span>✂</span><small>Trennen</small></button>
+      <button class="werkzeug aufgabe" data-aufgabe="schichten" title="Schichten: so baut der Drucker das Modell auf. Nach Schichten färben, an einer Schicht trennen, Farbränder optimieren" disabled><span></span><small>Schichten</small></button>
+      <button class="werkzeug gruppe an" data-nw data-gruppe="ansehen" title="Ansehen und Anordnen: Ansicht drehen, messen. Unter „Objekt“ Objekte bewegen, drehen, Größe ändern, kopieren, zusammenfassen, verschmelzen oder auseinandernehmen"><span></span><small>Ansehen</small></button>
+      <button class="werkzeug gruppe" data-nw data-gruppe="reparieren" title="Reparieren: kaputte Stelle anmalen und neu füllen lassen, glätten, ausbessern" disabled><span></span><small>Reparieren</small></button>
+      <button class="werkzeug gruppe" data-nw data-gruppe="faerben" title="Färben: Pinsel und Füllen" disabled><span></span><small>Färben</small></button>
+      <button class="werkzeug gruppe" data-nw data-gruppe="formen" title="Formen: Kneten, Körper dazusetzen, Biegen" disabled><span></span><small>Formen</small></button>
+      <button class="werkzeug gruppe" data-nw data-gruppe="trennen" title="Auswählen und Trennen: Bereich umranden, nach Farbe teilen, schneiden" disabled><span></span><small>Trennen</small></button>
+      <button class="werkzeug gruppe" data-nw data-gruppe="schichten" title="Schichten: so baut der Drucker das Modell auf. Ansehen, nach Schichten färben, an einer Schicht trennen, Farbränder optimieren" disabled><span></span><small>Schichten</small></button>
+      <div class="luecke"></div>
+      <button class="werkzeug" id="zurueck" title="Rückgängig (Strg+Z)" disabled><span>↶</span><small>Zurück</small></button>
+      <button class="werkzeug" id="vor" title="Wiederholen (Strg+Y)" disabled><span>↷</span><small>Vor</small></button>
+    </nav>
+
+    <aside class="optionen">
+      <button class="nadel" data-nw id="nadel-links" title="Leiste festhalten oder von selbst ausblenden (dann kommt sie, wenn die Maus über die Werkzeuge links fährt)">📌</button>
+      <div class="werkzeug-kopf" data-nw>
+        <h3 id="gruppe-titel">Ansehen</h3>
+        <div class="werkzeug-reihe" id="werkzeug-reihe">
+          <button class="werkzeug an" data-werkzeug="ansicht" title="Ansicht (Esc): das Modell von allen Seiten ansehen, drehen, verschieben und zoomen"><span></span><small>Ansicht</small></button>
+          <button class="werkzeug" data-werkzeug="objekt" title="Objekt (O): auswählen, über die Platte schieben, drehen, Größe ändern, spiegeln, kopieren, zusammenfassen, verschmelzen, auseinandernehmen oder löschen" disabled><span></span><small>Objekt</small></button>
+          <button class="werkzeug" data-werkzeug="messen" title="Messen (L): zwei Punkte am Modell anklicken, der Abstand steht in mm dazwischen" disabled><span></span><small>Messen</small></button>
+          <button class="werkzeug" data-werkzeug="pinsel" title="Pinsel (B): aufs Modell malen. Rechtsklick nimmt eine Farbe vom Modell auf" disabled><span></span><small>Pinsel</small></button>
+          <button class="werkzeug" data-werkzeug="fuellen" title="Füllen (G): eine ganze Fläche auf einmal färben. Rechtsklick nimmt eine Farbe vom Modell auf" disabled><span></span><small>Füllen</small></button>
+          <button class="werkzeug" data-werkzeug="formen" title="Kneten (M): Fläche herausziehen, hineindrücken, greifen oder glätten" disabled><span></span><small>Kneten</small></button>
+          <button class="werkzeug" data-werkzeug="koerper" title="Körper (K): Würfel, Zylinder, Kugel, Text und mehr aufs Modell oder auf die Platte setzen" disabled><span></span><small>Körper</small></button>
+          <button class="werkzeug" data-werkzeug="biegen" title="Biegen (N): Nadeln aufs Modell stecken und an einer ziehen, das Modell biegt sich mit" disabled><span></span><small>Biegen</small></button>
+          <button class="werkzeug" data-werkzeug="bereich" title="Bereich (A): eine Stelle mit Klicks umranden, dann färben, heben, neu füllen oder abtrennen" disabled><span></span><small>Bereich</small></button>
+          <button class="werkzeug" data-werkzeug="teilen" title="Nach Farbe (T): eine Farbfläche als eigenes Stück abtrennen" disabled><span></span><small>Nach Farbe</small></button>
+          <button class="werkzeug" data-werkzeug="schneiden" title="Schneiden (S): gerade, entlang einer Linie, an der dünnsten Stelle, frei mit Punkten oder mit einem Körper als Form" disabled><span></span><small>Schneiden</small></button>
+          <button class="werkzeug" data-werkzeug="schichtblick" title="Schichten ansehen: zeigt die Schicht unter der Maus mit Nummer, Höhe und ihren Druckfarben" disabled><span></span><small>Ansehen</small></button>
+          <button class="werkzeug" data-werkzeug="ring" title="Schichten färben (R): ganze Schichten rundherum in einer Farbe" disabled><span></span><small>Färben</small></button>
+          <button class="werkzeug" data-werkzeug="farbwechsel" title="Farbwechsel nach Höhe für Drucker ohne AMS: ab einer Schicht alles in einer Farbe, der Drucker hält zum Wechseln an" disabled><span></span><small>Ohne AMS</small></button>
+          <button class="werkzeug" data-werkzeug="schichtschnitt" title="An einer Schicht trennen: Klick aufs Modell schneidet genau zwischen zwei Schichten" disabled><span></span><small>Trennen</small></button>
+          <button class="werkzeug" data-werkzeug="optimieren" title="Optimieren: zackige Farbränder begradigen und Farbwechsel sparen" disabled><span></span><small>Optimieren</small></button>
+          <button class="werkzeug" data-werkzeug="schichtreparatur" title="Schichten reparieren: die Stelle mit dem Fehler anmalen, dann eine Schicht packen und dahin ziehen, wo sie hingehört. Die Schichten dazwischen gehen mit" disabled><span></span><small>Reparieren</small></button>
+        </div>
+        <div class="satz" id="werkzeug-satz"></div>
+      </div>
+      <section class="einfach-feld" id="einfach">
+        <h3 id="einfach-titel"></h3>
+        <div class="wahlen" id="einfach-wahlen"></div>
+        <div class="satz" id="einfach-satz"></div>
+        <div class="knopfreihe" id="einfach-unter"></div>
+      </section>
+      <section class="scan" id="putzen" hidden>
+        <h3 id="putzen-titel">Scan aufräumen</h3>
+        <div class="hinweis" id="putzen-text"></div>
+        <div class="schalter putzen-wahl">
+          <label title="Kleine lose Stücke neben dem Modell (Staub, Reste vom Hintergrund), im Modell rot"
+            ><input type="checkbox" id="putzen-kruemel" checked /> <span id="putzen-kruemel-text">Lose Krümel entfernen</span></label
+          >
+          <label title="Jedes Loch bekommt einen glatten Deckel, die Ränder sind rot eingezeichnet"
+            ><input type="checkbox" id="putzen-loecher" checked /> <span id="putzen-loecher-text">Löcher schließen</span></label
+          >
+          <label id="putzen-zacken-zeile" title="Einzelne spitze Zacken, die aus der Fläche ragen (Fehler im Netz oder im Scan), werden glatt gezogen; im Modell rot"
+            ><input type="checkbox" id="putzen-zacken" checked /> <span id="putzen-zacken-text">Zacken glätten</span></label
+          >
+          <label id="putzen-boden-zeile" title="Plan abschneiden, alles darunter fällt weg (auch ein mitgescannter Tisch). Danach steht das Modell flach auf der Platte."
+            ><input type="checkbox" id="putzen-boden" /> <span id="putzen-boden-text">Boden plan abschneiden</span></label
+          >
+        </div>
+        <label class="regler" id="putzen-hoehe-zeile" title="So hoch über dem Tisch oder dem tiefsten Punkt wird geschnitten (rote Fläche)"
+          ><span>Höhe</span><input type="range" id="putzen-hoehe" min="0.2" max="20" step="0.1" value="1" /><b id="putzen-hoehe-wert"></b
+        ></label>
+        <button class="knopf p breit" id="putzen-auto" hidden title="Aufräumen wie angehakt, dann gleich in passende Bambu-Farben färben. Danach nur noch „In Bambu Studio öffnen“.">Alles automatisch</button>
+        <div class="knopfreihe">
+          <button class="knopf p" id="putzen-los" title="Aufräumen (Strg+Z macht es rückgängig)">Aufräumen</button>
+          <button class="knopf" id="putzen-spaeter" title="So lassen und weiter zu den Farben (Esc)">Überspringen</button>
+        </div>
+      </section>
+      <button class="knopf breit" id="putzen-oeffnen" hidden>Scan aufräumen …</button>
+      <section class="scan" id="scan" hidden>
+        <h3>Scanfarben verteilen</h3>
+        <div class="hinweis" id="scan-text"></div>
+        <div class="scan-zahl" id="scan-zahl">
+          <button class="scan-wahl" data-scan-anzahl="1"><b>Einfarbig</b><small>ohne AMS</small></button>
+          <button class="scan-wahl" data-scan-anzahl="4"><b>4 Farben</b><small>1 AMS</small></button>
+          <button class="scan-wahl" data-scan-anzahl="8"><b>8 Farben</b><small>2 AMS</small></button>
+        </div>
+        <label class="regler" data-nw title="So viele Farben bleiben übrig (höchstens 8, so viele wie AMS-Plätze)"
+          ><span>Genau</span><input type="range" id="scan-anzahl" min="1" max="8" step="1" value="5" /><b id="scan-anzahl-wert"></b
+        ></label>
+        <label class="regler" title="Kleine Flecken bekommen die Farbe ihrer Umgebung"
+          ><span>Flecken weg</span><input type="range" id="scan-flecken" min="0" max="3" step="1" value="2" /><b id="scan-flecken-wert"></b
+        ></label>
+        <div class="knopfreihe">
+          <button class="chip" id="scan-original" title="Zwischen den Farben des Scans und dem Ergebnis umschalten">Original zeigen</button>
+        </div>
+        <div id="scan-liste"></div>
+        <div class="schalter">
+          <label title="Jede Farbe aus dem Scan bekommt das ähnlichste Bambu-Filament (PLA Basic oder Matte). Die Plätze 1, 2, … werden damit belegt."
+            ><input type="checkbox" id="scan-palette" checked /> Passende Bambu-Filamente wählen</label
+          >
+          <label data-nw id="scan-angleichen-zeile" title="Die gewählten Filamente bekommen genau die Farben aus dem Scan. Leg dann passende Filamente ins AMS."
+            ><input type="checkbox" id="scan-angleichen" /> Filamentfarben genau an den Scan angleichen</label
+          >
+        </div>
+        <div class="knopfreihe">
+          <button class="knopf p" id="scan-uebernehmen" title="Färbt das Modell so (Strg+Z holt die Scanfarben zurück)">Übernehmen</button>
+          <button class="knopf" id="scan-spaeter" title="Schließen, später über „Scanfarben verteilen …“ wieder öffnen (Esc)">Später</button>
+        </div>
+      </section>
+      <button class="knopf breit" id="scan-oeffnen" hidden>Scanfarben verteilen …</button>
+      <section id="malen" hidden>
+        <div class="gewaehlt" id="gewaehlt"></div>
+        <div class="knopfreihe umkehr" data-nw id="opt-umkehren">
+          <button class="chip" data-umkehren="0" id="umkehren-aus"><span></span><b>Malen</b></button>
+          <button class="chip" data-umkehren="1" id="umkehren-an"><span></span><b>Radieren</b></button>
+        </div>
+        <div id="opt-pinsel">
+          <div class="knopfreihe" data-nw id="lineal-reihe">
+            <button class="chip" id="lineal-knopf" title="Lineal: drücken, ziehen, loslassen malt einen geraden Strich. Fast waagerecht oder senkrecht rastet ein."><span></span>Lineal</button>
+          </div>
+          <label class="regler" id="groesse-regler"><span>Größe</span><input type="range" id="groesse" min="0" max="1000" /><b id="groesse-wert"></b></label>
+          <div class="knopfreihe" data-nw id="formen">
+            <button class="chip" data-form="kreis" title="Runde Spitze, malt nur die Seite, auf die du schaust">Kreis</button>
+            <button class="chip" data-form="quadrat" title="Eckige Spitze, zur Ansicht ausgerichtet">Quadrat</button>
+          </div>
+          <details class="mehr" data-nw id="pinsel-mehr">
+            <summary>Mehr Spitzen</summary>
+            <div class="knopfreihe">
+              <button class="chip" data-form="kugel" title="Malt alles in der Kugel, auch die Rückseite dünner Wände">Kugel</button>
+              <button class="chip" data-form="dreieck" title="Färbt ganze Dreiecke des Modells, ohne sie zu teilen">Dreieck</button>
+            </div>
+          </details>
+        </div>
+        <div id="opt-formen">
+          <div class="knopfreihe" data-nw id="formarten">
+            <button class="chip" data-formart="ziehen" title="Fläche herausziehen, mit Umschalt hineindrücken">Ziehen</button>
+            <button class="chip" data-formart="greifen" title="Fläche packen und mit der Maus verschieben">Greifen</button>
+            <button class="chip" data-formart="gummi" title="Wie Gummi: weit und weich mitziehen, für große, sanfte Änderungen">Gummi</button>
+            <button class="chip" data-formart="glaetten" title="Beulen, Rillen und Rauschen glätten">Glätten</button>
+          </div>
+          <label class="regler" title="Durchmesser des Pinsels (Strg+Rad)"
+            ><span>Größe</span><input type="range" id="form-groesse" min="0" max="1000" /><b id="form-groesse-wert"></b
+          ></label>
+          <label class="regler" id="form-staerke-regler" title="Wie viel ein Tupfer bewirkt"
+            ><span>Stärke</span><input type="range" id="form-staerke" min="0.05" max="1" step="0.05" /><b id="form-staerke-wert"></b
+          ></label>
+          <details class="mehr" data-nw id="spitzen-mehr">
+            <summary>Mehr</summary>
+            <div class="knopfreihe" id="spitzen">
+              <button class="chip" data-spitze="rund" title="Runde Spitze (Kugel)">Rund</button>
+              <button class="chip" data-spitze="eckig" title="Eckige Spitze: auf dem Bildschirm ein Quadrat, zur Ansicht ausgerichtet">Eckig</button>
+            </div>
+          </details>
+        </div>
+        <div id="opt-bereich">
+          <div class="hinweis" id="bereich-status"></div>
+          <div class="knopfreihe" data-nw id="bereich-entwurf-knoepfe" hidden>
+            <button class="knopf" id="bereich-punkt-zurueck" title="Den zuletzt gesetzten Punkt wegnehmen (Rücktaste oder Rechtsklick)"><span></span>Letzter Punkt weg</button>
+            <button class="knopf p" id="bereich-schliessen" title="Die Umrandung zum ersten Punkt schließen (Enter)"><span></span>Schließen</button>
+            <button class="knopf" id="bereich-abbrechen" title="Alle Punkte verwerfen (Esc)"><span></span>Abbrechen</button>
+          </div>
+          <div class="bereich-aktionen" id="bereich-aktionen">
+            <div class="wahlen" id="bereich-wahl">
+              <button class="wahl" id="bereich-faerben" title="Den ganzen Bereich mit dem Filament färben, das rechts gewählt ist"><span></span><span class="wahl-text"><b>Färben</b><small id="bereich-faerben-mit"></small></span></button>
+              <button class="wahl" id="bereich-glaetten" title="Beulen und Scan-Rauschen im Bereich ausgleichen, der Rand bleibt. Mehrmals drücken macht es glatter."><span></span><span class="wahl-text"><b>Glätten</b><small>Beulen ausgleichen</small></span></button>
+              <button class="wahl" data-bereich-aktion="fuellen" title="Die Dreiecke im Bereich kommen weg und die Lücke wird mit neuer, gleichmäßiger Fläche geschlossen"><span></span><span class="wahl-text"><b>Neu füllen</b><small>Kaputte Stelle ersetzen</small></span></button>
+              <button class="wahl" data-bereich-aktion="heben" title="Den Bereich herausziehen, hineindrücken oder ein Loch hindurch machen"><span></span><span class="wahl-text"><b>Heben oder senken</b><small>Heraus, hinein, Loch</small></span></button>
+              <button class="wahl" data-bereich-aktion="abtrennen" title="Den Bereich als eigenes Stück abtrennen, die Schnittflächen werden geschlossen"><span></span><span class="wahl-text"><b>Abtrennen</b><small>Wird ein eigenes Stück</small></span></button>
+              <button class="wahl" id="bereich-darin-malen" title="Zum Pinsel wechseln: Er malt nur innerhalb der Markierung, bis du ein anderes Werkzeug nimmst"><span></span><span class="wahl-text"><b>Darin malen</b><small>Pinsel bleibt in der Markierung</small></span></button>
+            </div>
+            <div class="bereich-feld" id="bereich-feld" hidden>
+              <button class="feld-zurueck" id="bereich-feld-zurueck" title="Zurück zur Auswahl. Was du gemacht hast, bleibt."><span></span><b id="bereich-feld-titel"></b></button>
+              <div id="bereich-feld-fuellen" hidden>
+                <div class="knopfreihe" id="bereich-fuellarten">
+                <button class="chip" data-fuellart="glatt" title="Die neue Fläche wölbt sich so weiter, wie die Fläche am Rand läuft (Bauch, Kopf, Baum, Scans)">Glatt</button>
+                <button class="chip" data-fuellart="flach" title="Wie eine gespannte Haut über dem Rand, ohne Wölbung">Flach</button>
+                <button class="chip" data-fuellart="kanten" title="Die ebenen Flächen rundherum werden verlängert, bis sie sich wieder treffen; Kanten und Ecken bekommen die Rundung von nebenan. Ist die Seite gebogen (Bogen vom S), läuft der Querschnitt von daneben einfach weiter (Buchstaben, Kästen, Leisten)">Kanten fortsetzen</button>
+                <button class="chip" data-fuellart="gegenstueck" title="Wie ein Kopierstempel: Auf eine heile Stelle klicken, die so aussieht, wie es hier aussehen soll (die andere Seite vom Baum, das andere Bein vom M). Das Programm dreht oder spiegelt sie passend und setzt sie ein.">Heile Stelle übertragen</button>
+              </div>
+              <label class="regler" id="bereich-spannung-regler" title="Wölbung: 100 % wölbt sich wie die Fläche am Rand, 0 % ist so straff wie „Flach“"
+                ><span>Wölbung</span><input type="range" id="bereich-spannung" min="0" max="100" step="5" value="100" /><b id="bereich-spannung-wert"></b
+              ></label>
+              <div class="stempel-knoepfe" data-nw id="stempel-knoepfe" hidden>
+                <div class="fuell-titel">Übertragene Stelle fein schieben</div>
+                <div class="pfeile">
+                  <button class="chip" data-stempel="hoch" title="1 mm nach oben (Pfeil hoch)"><span></span></button>
+                  <button class="chip" data-stempel="links" title="1 mm nach links (Pfeil links)"><span></span></button>
+                  <button class="chip" data-stempel="runter" title="1 mm nach unten (Pfeil runter)"><span></span></button>
+                  <button class="chip" data-stempel="rechts" title="1 mm nach rechts (Pfeil rechts)"><span></span></button>
+                  <button class="chip" data-stempel="drehlinks" title="5° drehen (Umschalt+Rad)"><span></span></button>
+                  <button class="chip" data-stempel="drehrechts" title="5° andersherum drehen (Umschalt+Rad)"><span></span></button>
+                </div>
+                <label class="schalter-zeile" title="Ist es mit „Fein“ an, schiebt jeder Klick nur 0,25 mm (wie Umschalt+Pfeil)"><input type="checkbox" id="stempel-fein" /> Fein (0,25 mm)</label>
+                <button class="chip" id="stempel-neu-suchen" title="Beim nächsten Klick auf eine heile Stelle wird Drehen und Spiegeln neu gesucht (Umschalt+Klick)">Beim nächsten Klick neu ausrichten</button>
+              </div>
+                <div class="knopfreihe">
+                  <button class="knopf p" id="bereich-neu-fuellen" title="Füllung behalten (Enter)">Übernehmen</button>
+                  <button class="knopf" id="bereich-fuell-zurueck" title="Füllung verwerfen, die alte Stelle kommt zurück (Esc)">Verwerfen</button>
+                </div>
+              </div>
+              <div id="bereich-feld-heben" hidden>
+                <label class="regler tiefe" title="Bereich herausziehen (nach rechts) oder hineindrücken (nach links), genau: Zahl eintippen"
+                ><span>Heben</span><input type="range" id="bereich-hoehe" min="-20" max="20" step="0.1" value="0" /><input
+                  type="text"
+                  inputmode="decimal"
+                  id="bereich-hoehe-zahl"
+                  title="Tiefe in mm: + zieht heraus, − drückt hinein (bis 100 mm), Enter übernimmt"
+                /><i>mm</i></label
+              >
+              <div class="knopfreihe" id="bereich-kanten">
+                <button class="chip" data-kante="hart" title="Senkrechte Wand am Rand: Sockel, Knopf, Vertiefung">Harte Kante</button>
+                <button class="chip" data-kante="weich" title="Läuft zum Rand hin sanft aus: Wange, Bauch, Delle füllen">Weich auslaufend</button>
+              </div>
+              <label class="regler" id="bereich-uebergang-regler" title="Wie breit der weiche Übergang am Rand ist"
+                ><span>Übergang</span><input type="range" id="bereich-uebergang" min="0.5" max="20" step="0.5" /><b id="bereich-uebergang-wert"></b
+              ></label>
+                <details class="mehr" id="bereich-heben-mehr">
+                  <summary>Mehr</summary>
+                  <div class="knopfreihe" id="bereich-richtungen">
+                  <button class="chip" data-hubrichtung="gerade" title="Alle Punkte wandern in dieselbe Richtung (senkrecht zur Fläche im Mittel): wie ein Stempel">Gerade</button>
+                  <button class="chip" data-hubrichtung="flaeche" title="Jeder Punkt wandert senkrecht zu seiner Stelle: folgt der Wölbung, wird außen größer">Entlang der Fläche</button>
+                </div>
+                </details>
+                <div class="knopfreihe">
+                  <button class="knopf" id="bereich-durch" title="Bereich gerade durch den ganzen Körper drücken: es entsteht ein Loch mit geraden Wänden („Zurück“ nimmt es zurück)">Ganz durch (Loch)</button>
+                </div>
+                <div class="knopfreihe" id="bereich-heben-knoepfe">
+                  <button class="knopf p" id="bereich-uebernehmen" title="Höhe behalten (Enter, geschieht auch von selbst bei der nächsten Aktion)">Übernehmen</button>
+                  <button class="knopf" id="bereich-null" title="Vorschau verwerfen (Esc)">Zurück auf 0</button>
+                </div>
+              </div>
+              <div id="bereich-feld-abtrennen" hidden>
+                <div class="knopfreihe umkehr">
+                  <button class="chip" data-verbindung="stecken" title="Stift und Loch an der Schnittfläche, die Stücke werden zusammengesteckt"><span></span><b>Stecken</b></button>
+                  <button class="chip" data-verbindung="kleben" title="Glatte Schnittfläche, die Stücke werden zusammengeklebt"><span></span><b>Kleben</b></button>
+                </div>
+                <div class="knopfreihe">
+                  <button class="knopf p leuchtet" id="bereich-abtrennen" title="Bereich jetzt als eigenes Stück abtrennen"><span></span>Jetzt abtrennen</button>
+                </div>
+              </div>
+            </div>
+            <div class="knopfreihe bereich-unten">
+              <button class="chip" id="bereich-umkehren" title="Innen und außen tauschen: markiert ist dann alles außer der Stelle"><span></span>Alles andere markieren</button>
+              <button class="chip" id="bereich-aufheben" title="Markierung weg („Zurück“ holt sie wieder)"><span></span>Markierung weg</button>
+            </div>
+          </div>
+          <button class="knopf breit stueck-loeschen" id="bereich-stueck-loeschen" data-nw hidden title="Danach das Stück anklicken, das weg soll. „Zurück“ holt es wieder."><span></span>Stück löschen</button>
+        </div>
+        <div id="opt-koerper">
+          <div class="knopfreihe" id="koerper-arten">
+            <button class="chip" data-koerper="quader" title="Quader, alle drei Maße frei">Würfel</button>
+            <button class="chip" data-koerper="zylinder">Zylinder</button>
+            <button class="chip" data-koerper="kugel">Kugel</button>
+            <button class="chip" data-koerper="kegel" title="Kegel oder Kegelstumpf">Kegel</button>
+            <button class="chip" data-koerper="ring" title="Ring oder Rohrstück: Außen- und Innendurchmesser">Ring</button>
+            <button class="chip" data-koerper="pyramide" title="Pyramide mit rechteckiger Grundfläche">Pyramide</button>
+            <button class="chip" data-koerper="text" title="Schriftzug, erhaben aufs Modell oder als Schild auf die Platte">Text</button>
+          </div>
+          <label class="textfeld" id="koerper-text-feld"
+            ><span>Text</span><input type="text" id="koerper-text" maxlength="60" spellcheck="false" placeholder="Schriftzug eingeben"
+          /></label>
+          <div class="masse" data-nw id="koerper-masse">
+            <label data-mass="breite"><span>Breite</span><input type="text" inputmode="decimal" /><i>mm</i></label>
+            <label data-mass="tiefe"><span>Tiefe</span><input type="text" inputmode="decimal" /><i>mm</i></label>
+            <label data-mass="durchmesser"><span id="koerper-durchmesser-name">Durchmesser</span><input type="text" inputmode="decimal" /><i>mm</i></label>
+            <label data-mass="innen" title="Durchmesser des Lochs"><span>Innen-Ø</span><input type="text" inputmode="decimal" /><i>mm</i></label>
+            <label data-mass="oben" title="Durchmesser oben, 0 = Spitze"><span>Oben</span><input type="text" inputmode="decimal" /><i>mm</i></label>
+            <label data-mass="schrift" title="Höhe der Großbuchstaben"><span>Schrifthöhe</span><input type="text" inputmode="decimal" /><i>mm</i></label>
+            <label data-mass="dicke" title="Wie weit die Schrift heraussteht"><span>Dicke</span><input type="text" inputmode="decimal" /><i>mm</i></label>
+            <label data-mass="hoehe"><span>Höhe</span><input type="text" inputmode="decimal" /><i>mm</i></label>
+          </div>
+          <div class="hinweis" data-nw id="koerper-status"></div>
+          <div id="koerper-fest">
+            <label class="regler" title="Um die eigene Achse drehen"
+              ><span>Drehen</span><input type="range" id="koerper-drehung" min="0" max="355" step="5" /><b id="koerper-drehung-wert"></b
+            ></label>
+            <details class="mehr" data-nw id="koerper-mehr">
+            <summary>Mehr</summary>
+            <div class="knopfreihe" id="koerper-richtungen">
+              <button class="chip" data-richtung="flaeche" title="Achse steht senkrecht auf der Fläche, auf die geklickt wurde">Wie die Fläche</button>
+              <button class="chip" data-richtung="senkrecht" title="Achse senkrecht nach oben, wie auf der Platte">Senkrecht</button>
+            </div>
+            <label class="regler" id="koerper-einsinken-regler" title="Wie tief der Körper ins Modell sinkt (damit er fest verbunden gedruckt wird)"
+              ><span>Einsinken</span><input type="range" id="koerper-einsinken" min="0" max="20" step="0.1" /><b id="koerper-einsinken-wert"></b
+            ></label>
+            <div class="schalter" id="koerper-anschmiegen-schalter">
+              <label title="Die Schrift folgt der Wölbung der Fläche und steht überall gleich weit heraus"
+                ><input type="checkbox" id="koerper-anschmiegen" checked /> Der Wölbung folgen</label
+              >
+            </div>
+            <div class="schalter" id="koerper-auto-schalter">
+              <label title="So tief, dass der Körper auch auf gewölbten Flächen überall aufliegt"><input type="checkbox" id="koerper-auto" checked /> Einsinken automatisch</label>
+            </div>
+            </details>
+            <div class="knopfreihe">
+              <button class="knopf p" id="koerper-hinzufuegen" title="Körper als neues Teil hinzufügen (Enter, Strg+Z nimmt es zurück)">Hinzufügen</button>
+              <button class="knopf" id="koerper-verwerfen" title="Vorschau weg (Esc)">Verwerfen</button>
+            </div>
+          </div>
+        </div>
+        <div id="opt-biegen" hidden>
+          <div class="hinweis" id="biegen-stand"></div>
+          <div class="knopfreihe">
+            <button class="knopf p" id="biegen-uebernehmen" title="Gebogene Form behalten (Enter, Strg+Z nimmt es danach zurück)">Übernehmen</button>
+            <button class="knopf" id="biegen-gerade" title="Alles zurück an seinen Platz, die Nadeln bleiben stecken">Gerade richten</button>
+            <button class="knopf" id="biegen-nadel-raus" title="Die zuletzt gesetzte Nadel herausziehen (oder Rechtsklick auf eine Nadel)"><span></span>Nadel raus</button>
+            <button class="knopf" id="biegen-verwerfen" title="Nadeln weg, das Modell wie vorher (Esc)">Verwerfen</button>
+          </div>
+        </div>
+        <div class="bereich-aktiv" data-nw id="bereich-aktiv" hidden>
+          <div class="schalter">
+            <label title="Pinsel, Ring, Füllen und Formen wirken nur im markierten Bereich"><input type="checkbox" id="nur-im-bereich" checked /> Nur im markierten Bereich</label>
+          </div>
+          <button class="chip" id="bereich-weg" title="Markierung weg (Strg+Z holt sie zurück)">Bereich aufheben</button>
+        </div>
+        <div id="opt-ring">
+          <label class="regler" id="schichten-regler"><span>Schichten</span><input type="range" id="schichten" min="1" max="10" step="1" /><b id="schichten-wert"></b></label>
+        </div>
+        <div id="opt-fuellen">
+          <div class="schalter" data-nw><label><input type="checkbox" id="kanten" /> An Kanten anhalten</label></div>
+          <label class="regler" data-nw id="winkel-regler"><span>Knick ab</span><input type="range" id="winkel" min="5" max="90" step="5" /><b id="winkel-wert"></b></label>
+        </div>
+        <div id="opt-teilen">
+          <div class="knopfreihe" data-nw id="schnittweisen">
+            <button class="chip" data-schnittweise="gerade" title="Klick aufs Modell schneidet waagerecht in dieser Höhe">Waagerecht</button>
+            <button class="chip" data-schnittweise="linie" title="Mit gedrückter Maus eine Linie übers Modell ziehen, entlang der Linie wird geschnitten (auch Umschalt+Ziehen)">Entlang einer Linie</button>
+            <button class="chip" data-schnittweise="engstelle" title="Klick auf ein Stück (Ohr, Kopf, Ast): geschnitten wird an der dünnsten Stelle zum Rest">Dünnste Stelle</button>
+            <button class="chip" data-schnittweise="frei" title="Punkte setzen, auch zackig: geschnitten wird gerade in Blickrichtung durchs ganze Modell. Klick auf den ersten Punkt macht eine Ausstechform.">Frei (Punkte)</button>
+            <button class="chip" data-schnittweise="koerper" title="Klick auf einen Körper (Würfel, Zylinder, Kugel, Kegel): was in ihm liegt, wird vom Rest getrennt">Mit Körper</button>
+          </div>
+          <div class="schnitt-hoehe" id="schnitt-hoehe"></div>
+          <div class="spar" id="spar-vorschlag" hidden></div>
+          <div class="entwurf" id="frei-schnitt" hidden>
+            <div class="entwurf-titel" id="frei-titel"></div>
+            <div class="hinweis" id="frei-hilfe"></div>
+            <div class="knopfreihe">
+              <button class="knopf p" id="frei-schneiden" title="Enter">Schneiden</button>
+              <button class="knopf" id="frei-verwerfen" title="Esc">Verwerfen</button>
+            </div>
+            <button class="knopf" id="frei-zurueck" title="Rücktaste oder Rechtsklick neben einen Punkt">Letzten Punkt weg</button>
+          </div>
+          <div class="entwurf" id="schnitt-entwurf" hidden>
+            <div class="entwurf-kopf">
+              <div class="entwurf-titel" id="entwurf-titel"></div>
+              <button class="entwurf-zurueck" id="entwurf-zuruecksetzen" title="Verschieben und Kippen zurück auf 0"><span></span></button>
+            </div>
+            <label class="regler" title="Ebene entlang ihrer Richtung verschieben (Strg+Rad)"
+              ><span>Verschieben</span><input type="range" id="entwurf-schieben" step="0.05" value="0" /><b id="entwurf-schieben-wert"></b
+            ></label>
+            <details class="mehr" data-nw id="entwurf-mehr">
+            <summary>Schräg schneiden</summary>
+            <label class="regler" title="Ebene kippen (um die erste Achse)"
+              ><span>Neigen</span><input type="range" id="entwurf-neigen" min="-45" max="45" step="1" value="0" /><b id="entwurf-neigen-wert"></b
+            ></label>
+            <label class="regler" title="Ebene kippen (um die zweite Achse)"
+              ><span>Drehen</span><input type="range" id="entwurf-drehen" min="-45" max="45" step="1" value="0" /><b id="entwurf-drehen-wert"></b
+            ></label>
+            </details>
+            <div class="hinweis warnung" id="entwurf-daneben" hidden>Hier trifft die Ebene nichts.</div>
+            <div class="knopfreihe">
+              <button class="knopf p" id="entwurf-schneiden" title="Enter">Schneiden</button>
+              <button class="knopf" id="entwurf-verwerfen" title="Esc">Verwerfen</button>
+            </div>
+          </div>
+          <div class="knopfreihe umkehr" data-nw id="verbindung-wahl">
+            <button class="chip" data-verbindung="stecken" title="Stecken: In beide Schnittflächen kommt ein Loch, dazu ein Stift (4 mm) als eigenes Teil"><span></span><b>Stecken</b></button>
+            <button class="chip" data-verbindung="kleben" title="Kleben: Glatte Schnittflächen, die Stücke werden zusammengeklebt"><span></span><b>Kleben</b></button>
+          </div>
+          <details class="mehr" data-nw id="trennen-mehr">
+            <summary>Mehr</summary>
+            <label class="regler" id="einlage-regler" title="Farbtiefe: Flach aufgemalte Flächen (Striche, Punkte) werden so tief ins Modell eingelassen"
+              ><span>Farbtiefe</span><input type="range" id="einlage-tiefe" min="0.4" max="3" step="0.2" /><b id="einlage-tiefe-wert"></b
+            ></label>
+            <label class="regler" id="spiel-regler" title="Luft am Stift: Abstand zwischen Stift und Loch je Seite. Kleiner sitzt fester. Wird gemerkt."
+              ><span>Luft am Stift</span><input type="range" id="stift-spiel" min="0" max="0.3" step="0.05" /><b id="stift-spiel-wert"></b
+            ></label>
+          </details>
+          <div id="teilen-ergebnis"></div>
+          <button class="knopf breit" id="auslegen" data-nw title="Jedes Teil wird ein eigenes Objekt, flach hingelegt und nebeneinander gestellt" disabled>
+            Zum Drucken auslegen
+          </button>
+          <button class="knopf breit stueck-loeschen" data-nw hidden title="Danach das Stück anklicken, das weg soll. „Zurück“ holt es wieder."><span></span>Stück löschen</button>
+        </div>
+        <div class="schalter" data-nw id="opt-symmetrie"><label><input type="checkbox" id="symmetrie" /> Symmetrisch (links wie rechts)</label></div>
+      </section>
+      <section id="opt-ansicht" data-nw>
+        <div class="schalter">
+          <label><input type="checkbox" id="zeige-platte" checked /> Druckplatte</label>
+          <label title="Zeigt die Dreiecke, aus denen das Modell besteht"><input type="checkbox" id="zeige-kanten" /> Dreiecke zeigen</label>
+          <label title="Zeigt die Schichten, wie der Drucker sie legt, in jeder Gruppe (Schichthöhe wie in der Gruppe Schichten eingestellt)"
+            ><input type="checkbox" id="zeige-schichtlinien" /> Schichtlinien zeigen</label
+          >
+        </div>
+        <label class="regler" id="aufschneiden-regler" title="Schneidet die Ansicht von vorne auf, um ins Innere zu sehen (auch Alt+Rad). Am Modell ändert sich nichts."
+          ><span>Aufschneiden</span><input type="range" id="aufschneiden" min="0" max="100" step="1" value="0" /><b id="aufschneiden-wert">aus</b></label
+        >
+        <button class="chip" id="drehpunkt-waehlen" title="Danach eine Stelle am Modell anklicken: um sie dreht sich die Ansicht (auch Doppelklick)"><span></span>Drehpunkt setzen</button>
+        <label class="regler" id="auseinander-regler" hidden title="Zieht die Teile eines Objekts auseinander (nur Ansicht)"
+          ><span>Auseinander</span><input type="range" id="auseinander" min="0" max="100" step="1" value="0" /><b id="auseinander-wert">0 %</b></label
+        >
+      </section>
+      <div id="modellhinweise"></div>
+
+      <section id="opt-schichten" hidden>
+        <div id="schichtrep-feld" hidden></div>
+        <div class="knopfreihe duesen" data-nw id="duesen" title="Düse am Drucker: Die Schichten sind halb so dick wie die Düse. Ändert nur die Ansicht und das Einrasten hier, nicht die Druckeinstellungen.">
+          <span class="reihe-name">Düse</span>
+          <button class="chip" data-duese="0" title="Schichthöhe aus den Druckeinstellungen">wie eingestellt</button>
+          <button class="chip" data-duese="0.2" title="Düse 0,2 mm: Schichten 0,1 mm">0,2</button>
+          <button class="chip" data-duese="0.4" title="Düse 0,4 mm: Schichten 0,2 mm (Standard)">0,4</button>
+          <button class="chip" data-duese="0.6" title="Düse 0,6 mm: Schichten 0,3 mm">0,6</button>
+          <button class="chip" data-duese="0.8" title="Düse 0,8 mm: Schichten 0,4 mm">0,8</button>
+        </div>
+        <div class="schicht-info" id="schicht-info"></div>
+        <div class="schicht-waehlen" id="schicht-waehlen" hidden>
+          <span class="reihe-name">Schicht für Schicht durchgehen</span>
+          <button class="chip" id="schicht-runter" title="Eine Schicht tiefer (Pfeil runter, Bild runter: 10 Schichten)">▼</button>
+          <input type="range" id="schicht-regler" min="1" max="2" step="1" value="1" title="Schicht wählen: Sie leuchtet in ihren Druckfarben" />
+          <button class="chip" id="schicht-hoch" title="Eine Schicht höher (Pfeil hoch, Bild hoch: 10 Schichten)">▲</button>
+          <button class="chip" id="aufbau-abspielen" title="Zeigt, wie der Drucker das Modell Schicht für Schicht aufbaut, mit den echten Farben">▶ Aufbau abspielen</button>
+          <label class="schalter-klein" title="Wie beim Drucken: Was über der gewählten Schicht liegt, ist noch nicht da"
+            ><input type="checkbox" id="schicht-bis-hier" /> Darüber ausblenden</label
+          >
+        </div>
+        <div class="schicht-maus" id="schicht-maus"></div>
+        <div class="ueberhang" id="ueberhang-feld">
+          <label class="schalter-klein" title="Färbt Stellen, die schräg nach unten zeigen: Dort druckt der Drucker in die Luft und braucht oft Stützen"
+            ><input type="checkbox" id="ueberhang-zeigen" /> Überhänge zeigen (Ampel)</label
+          >
+          <div class="ueberhang-info" id="ueberhang-info" hidden></div>
+        </div>
+        <div id="optimieren-feld" hidden></div>
+        <div id="farbwechsel-feld" hidden></div>
+      </section>
+      <section id="opt-messen" data-nw hidden>
+        <div class="mess-werte" id="mess-werte"></div>
+        <div class="knopfreihe">
+          <button class="chip" id="mess-neu" title="Messung weg, der nächste Klick setzt wieder den ersten Punkt"><span></span>Neu messen</button>
+        </div>
+      </section>
+      <section id="opt-drehen" data-nw hidden>
+        <div class="hinweis" id="drehen-objekt"></div>
+        <div class="knopfreihe objekt-arten" id="objekt-arten">
+          <button class="chip" data-objektart="schieben" title="Objekte über die Platte ziehen oder die Lage genau eintippen, alles ordentlich anordnen"><span></span>Verschieben</button>
+          <button class="chip" data-objektart="drehen" title="Drehen, kippen oder eine Fläche auf die Platte legen"><span></span>Drehen</button>
+          <button class="chip" data-objektart="groesse" title="Größe ändern (gleichmäßig oder je Richtung) und spiegeln"><span></span>Größe</button>
+        </div>
+        <div id="objekt-schieben">
+          <div class="mass-tabelle zwei" title="Lage der Mitte, gemessen von der vorderen linken Ecke der Platte">
+            <span></span><b>X</b><b>Y</b>
+            <span>Mitte</span><input type="text" inputmode="decimal" id="lage-0" /><input type="text" inputmode="decimal" id="lage-1" />
+          </div>
+          <div class="drehen-winkel hoehe-zeile" title="Wie hoch die Unterseite über der Platte schwebt (0 = steht auf der Platte). Oder am gelben Griff über dem Objekt ziehen.">
+            <span>Über der Platte</span>
+            <input type="text" inputmode="decimal" id="lage-hoch" /><i>mm</i>
+          </div>
+          <div class="hinweis warnung" id="hoehe-hinweis" hidden></div>
+          <div class="knopfreihe">
+            <button class="chip" id="objekt-absetzen" title="Die Auswahl wieder auf die Platte stellen">Auf die Platte</button>
+            <button class="chip" id="objekt-mitte" title="Die Auswahl in die Mitte der Platte stellen">Mitte der Platte</button>
+            <button class="chip" id="objekte-anordnen" title="Alle Objekte auf der Platte ordentlich nebeneinander stellen, ohne sie zu drehen"><span></span>Alles anordnen</button>
+          </div>
+        </div>
+        <div id="objekt-drehen">
+          <details class="mehr" id="drehen-mehr">
+          <summary>Winkel: <b id="drehen-winkel-text">90°</b></summary>
+          <div class="drehen-winkel" title="Um wie viel Grad gedreht oder gekippt wird">
+            <span>Winkel</span>
+            <button class="chip" data-winkel="15">15°</button>
+            <button class="chip" data-winkel="45">45°</button>
+            <button class="chip" data-winkel="90">90°</button>
+            <input type="text" inputmode="decimal" id="drehen-winkel" value="90" title="Winkel in Grad (1 bis 180) frei eintippen" /><i>°</i>
+          </div>
+          </details>
+          <div class="drehen-zeile">
+            <span>Drehen</span>
+            <button class="chip" data-drehen="links" title="Gegen den Uhrzeigersinn drehen (von oben gesehen)"><span></span>links</button>
+            <button class="chip" data-drehen="rechts" title="Im Uhrzeigersinn drehen (von oben gesehen)"><span></span>rechts</button>
+          </div>
+          <div class="drehen-zeile">
+            <span>Kippen nach</span>
+            <button class="chip" data-drehen="vorne" title="Oben kippt nach vorne (zu dir, wie in der Ansicht „Vorne“)">vorne</button>
+            <button class="chip" data-drehen="hinten" title="Oben kippt nach hinten (von dir weg)">hinten</button>
+            <span></span>
+            <button class="chip" data-drehen="kipplinks" title="Oben kippt nach links">links</button>
+            <button class="chip" data-drehen="kipprechts" title="Oben kippt nach rechts">rechts</button>
+          </div>
+          <button class="knopf breit" id="flach-legen" title="Danach eine Fläche des Objekts anklicken: das Objekt dreht sich so, dass diese Fläche unten auf der Platte liegt">
+            Fläche auf die Platte legen
+          </button>
+        </div>
+        <div id="objekt-groesse">
+          <div class="mass-tabelle" title="Größe der Auswahl. Eintippen und Enter, oder an den bunten Griffen am Rahmen ziehen.">
+            <span></span><b>X</b><b>Y</b><b>Z</b>
+            <span>mm</span><input type="text" inputmode="decimal" id="groesse-mm-0" /><input type="text" inputmode="decimal" id="groesse-mm-1" /><input type="text" inputmode="decimal" id="groesse-mm-2" />
+            <span>%</span><input type="text" inputmode="decimal" id="groesse-pz-0" /><input type="text" inputmode="decimal" id="groesse-pz-1" /><input type="text" inputmode="decimal" id="groesse-pz-2" />
+          </div>
+          <div class="schalter">
+            <label title="Alle Richtungen wachsen gleich mit, die Form bleibt (wie „einheitliche Skalierung“ in Bambu Studio)"><input type="checkbox" id="groesse-gleich" checked /> Gleichmäßig (Form bleibt)</label>
+          </div>
+          <div class="drehen-zeile drei">
+            <span>Spiegeln</span>
+            <button class="chip" data-spiegeln="0" title="Links und rechts tauschen">links/rechts</button>
+            <button class="chip" data-spiegeln="1" title="Vorne und hinten tauschen">vorn/hinten</button>
+            <button class="chip" data-spiegeln="2" title="Oben und unten tauschen">oben/unten</button>
+          </div>
+          <div class="hinweis warnung" id="groesse-hinweis" hidden></div>
+        </div>
+        <div class="knopfreihe objekt-taten">
+          <button class="knopf" id="objekt-alle" title="Alle Objekte auf der Platte auswählen (Strg+A)"><span></span>Alle wählen</button>
+          <button class="knopf" id="objekt-kopieren" title="Die Auswahl kopieren, die Kopie steht gleich daneben (Strg+C, dann Strg+V)"><span></span>Kopieren</button>
+          <button class="knopf" id="objekt-zusammen" title="Die gewählten Objekte (mindestens zwei, Strg+Klick) zu einem Objekt zusammenfassen. Sie bleiben, wo sie sind, und werden zusammen gedruckt und verschoben (Strg+G)"><span></span>Zusammenfassen</button>
+          <button class="knopf" id="objekt-auseinander" title="Das gewählte Objekt auseinandernehmen: jedes Teil (oder lose Stück) wird ein eigenes Objekt (Strg+Umschalt+G)"><span></span>Auseinander</button>
+          <button class="knopf" id="objekt-verschmelzen" title="Die gewählten Objekte zu einem Körper verschmelzen: wo sie ineinanderstecken, fallen die inneren Wände weg"><span></span>Verschmelzen</button>
+          <button class="knopf" id="objekt-loeschen" title="Die Auswahl löschen (Entf). Ist nichts gewählt: danach auf das Stück klicken, das weg soll"><span></span>Löschen</button>
+        </div>
+      </section>
+
+      <div id="inseln"></div>
+      <!-- Druckeinstellungen: gefragt wird beim ersten Speichern einer Bambu-Datei -->
+      <div hidden>
+      <button id="inseln-suchen" disabled></button>
+      <label class="feld">
+        <span>Druckeinstellungen</span>
+        <select id="einstellungen">
+          <option value="datei">Aus der Datei</option>
+          <option value="grund">Grundeinstellungen</option>
+        </select>
+      </label>
+      <div class="hinweis" id="einstellungen-hinweis"></div>
+      </div>
+    </aside>
+
+    <main id="haupt">
+      <div id="leinwand"></div>
+      <div class="ansicht-werkzeuge" id="ansicht-werkzeuge" hidden>
+        <div id="wuerfel-platz"></div>
+        <div class="ansicht-knoepfe">
+          <button class="ak" id="start-ansicht" title="Startansicht: schräg von vorne aufs ganze Modell">⌂</button>
+          <button class="ak zeig-ak" data-ne data-zeig="ansicht" title="Zeig's mir: drehen, verschieben, näher heran">i</button>
+          <button class="ak" data-nw id="zwei-d">3D</button>
+        </div>
+        <div class="ansicht-knoepfe" data-nw>
+          <button class="ak fang" id="fang-knopf" title="Einrasten an oder aus (Taste E): Punkte rasten beim Setzen und Ziehen an Ecken, Kanten, am Umriss und auf der Fläche ein. Gilt für Bereich und Schneiden.">Einrasten an</button>
+          <button class="ak" id="fang-menue-knopf" title="Einstellen, woran das Einrasten greift">▾</button>
+        </div>
+        <div class="fang-menue" id="fang-menue" hidden>
+          <label><input type="checkbox" id="fang-ecken" /> Ecken und Kreuzungen</label>
+          <label><input type="checkbox" id="fang-kanten" /> Kanten und Umriss</label>
+          <label><input type="checkbox" id="fang-flaeche" /> Auf der Fläche</label>
+          <div class="hinweis">Gilt für Bereich und Schneiden. Beim Zeichnen nimmt ein Rechtsklick den letzten Punkt zurück. Rechtsklick auf einen Punkt eines fertigen Bereichs (beim Zeichnen Strg + Rechtsklick) fixiert ihn (oranges Quadrat), noch einmal löst ihn.</div>
+        </div>
+      </div>
+      <div class="start" id="start">
+        <div class="start-einfach" data-ne>
+          <div class="start-logo"><img class="nur-hell" src="/src/marke/spoolpop-logo.svg" alt="spoolpop: Färben, Reparieren und Teilen für Bambu-Mehrfarbdruck" /><img class="nur-dunkel" src="/src/marke/spoolpop-logo-weiss.svg" alt="spoolpop: Färben, Reparieren und Teilen für Bambu-Mehrfarbdruck" /></div>
+          <h2>Was möchtest du machen?</h2>
+          <div class="start-karten">
+            <button class="start-wahl" id="start-modell"><span data-symbol="oeffnen"></span><b>Modell öffnen</b><small>Eine fertige Figur, zum Beispiel von MakerWorld (3MF oder STL)</small></button>
+            <button class="start-wahl" id="start-scan"><span data-symbol="scan"></span><b>Scan einlesen</b><small>Einen 3D-Scan vom Handy (GLB, OBJ oder ZIP)</small></button>
+            <button class="start-wahl" id="start-beispiel"><span data-symbol="beispiel"></span><b>Beispiel ausprobieren</b><small>Ein Pilz mit ein paar Fehlern zum Üben</small></button>
+          </div>
+          <p class="klein">Du kannst eine Datei auch einfach hierher ziehen.</p>
+          <button class="knopf klein" id="start-rundgang" title="Spoolpop führt dich in gut einer Minute durch das Programm">Zum ersten Mal hier? Rundgang ansehen</button>
+        </div>
+        <div class="start-karte" data-nw>
+          <img class="start-symbol" src="/src/marke/spoolpop-icon.svg" alt="" />
+          <h2>Modell öffnen</h2>
+          <p>3MF, STL oder Scan (GLB, OBJ, ZIP) hierher ziehen</p>
+          <button class="knopf p" id="oeffnen2">Datei auswählen …</button>
+          <p class="klein">Tipp: Rechtsklick auf eine Datei → Öffnen mit → Spoolpop</p>
+        </div>
+        <div class="zuletzt" id="start-zuletzt" hidden>
+          <h3>Zuletzt geöffnet</h3>
+          <div class="zuletzt-liste"></div>
+        </div>
+      </div>
+      <div class="zuletzt-menue" id="zuletzt-menue" hidden>
+        <h3>Zuletzt geöffnet</h3>
+        <div class="zuletzt-liste"></div>
+      </div>
+      <div class="check" id="check" role="region" aria-label="Modell-Check" hidden></div>
+      <div class="ablage" id="ablage" hidden><div>Loslassen zum Öffnen</div></div>
+      <div class="laden" id="laden" hidden><div class="kreisel"></div><span id="laden-text">Lade …</span></div>
+      <div class="meldung" id="meldung" hidden></div>
+      <div class="anleitung" id="anleitung" hidden>Fläche anklicken, die unten auf der Platte liegen soll · Esc bricht ab</div>
+    </main>
+
+    <aside class="filamente">
+      <button class="nadel" data-nw id="nadel-rechts" title="Leiste festhalten oder von selbst ausblenden (dann kommt sie, wenn die Maus ganz an den rechten Rand fährt)">📌</button>
+      <h3 class="filament-kopf"><span>Farben</span><button class="chip" id="drucker-knopf" title="Drucker und Zahl der Farben ändern"><span></span><b id="drucker-text">H2C</b></button></h3>
+      <div id="slots"></div>
+      <h3 class="abstand">Objekte <span id="objektzahl"></span></h3>
+      <div id="objekte" class="objektliste"></div>
+    </aside>
+
+    <div class="rand-griff" id="rand-griff"></div>
+    <footer>
+      <span id="mass">–</span>
+      <span id="belegt">–</span>
+      <span data-nw id="dreiecke">–</span>
+      <span class="luecke"></span>
+      <button class="thema-knopf" id="thema-knopf" title="Aussehen: Hell, Dunkel oder wie Windows"><span></span><b id="thema-text">Wie Windows</b></button>
+      <button class="ueber-knopf" id="ueber-knopf" title="Über Spoolpop: Version und Lizenzen">Spoolpop <span id="version">0.9.15</span></button>
+    </footer>
+
+    <div class="fenster-huelle" id="fenster" hidden>
+      <div class="fenster" role="dialog" aria-modal="true" aria-labelledby="fenster-titel">
+        <h2 id="fenster-titel"></h2>
+        <div id="fenster-inhalt"></div>
+        <div class="knopfreihe fenster-knoepfe" id="fenster-knoepfe"></div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

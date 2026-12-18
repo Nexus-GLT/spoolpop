@@ -1,0 +1,148 @@
+{
+  "ansicht": [
+    "Hallo! Ich zeige dir, wie du dir dein Modell von allen Seiten anschauen kannst.",
+    "Zum Drehen drückst du die linke Maustaste und hältst sie fest. Dann ziehst du die Maus zur Seite. Siehst du? Das Modell dreht sich, als würdest du drum herumlaufen.",
+    "Mit der rechten Maustaste schiebst du das Bild hin und her. So holst du dir jede Stelle in die Mitte.",
+    "Mit dem Rädchen an der Maus kommst du ganz nah heran. Dreh es andersherum, und du gehst wieder ein Stück zurück.",
+    "Hast du dich verlaufen? Kein Problem! Ein Klick auf das kleine Haus, und alles ist wieder wie am Anfang.",
+    "Probier es gleich einmal selbst aus."
+  ],
+  "objekt": [
+    "Mit Objekt packst du ein ganzes Teil an und stellst es woanders hin.",
+    "Klick einmal auf das Modell. Jetzt ist es ausgewählt.",
+    "Halt die linke Maustaste gedrückt und zieh es über die Platte. Wo du loslässt, bleibt es stehen.",
+    "Hier oben kannst du es auch drehen, oder größer und kleiner machen.",
+    "Und wenn etwas schiefgeht: Mit Zurück ist alles wieder wie vorher."
+  ],
+  "messen": [
+    "Mit Messen findest du heraus, wie groß etwas ist.",
+    "Klick auf einen Punkt am Modell.",
+    "Und jetzt auf einen zweiten Punkt. Schon steht der Abstand in Millimetern dazwischen.",
+    "Hier siehst du noch mehr: wie weit es nach links, nach hinten und nach oben geht.",
+    "Mit Neu messen fängst du von vorne an."
+  ],
+  "anmalen": [
+    "Hier reparierst du kaputte Stellen. Damit ich es dir zeigen kann, drücke ich erst mal eine Delle hinein.",
+    "Jetzt malst du die kaputte Stelle an. Ruhig ein bisschen größer als die Delle.",
+    "Dann klickst du auf Vorschläge zeigen. Ich rechne dir ein paar Möglichkeiten aus.",
+    "Klick auf das Bild, das dir am besten gefällt.",
+    "Mit Übernehmen ist die Stelle repariert."
+  ],
+  "glaetten": [
+    "Mit Glätten werden raue Stellen wieder schön glatt. Damit du es siehst, mache ich die Stelle hier erst mal rau.",
+    "Jetzt fährst du mit gedrückter Maus ein paar Mal darüber.",
+    "Siehst du? Die Stelle wird immer glatter. Mit Plus und Minus machst du den Pinsel größer oder kleiner."
+  ],
+  "ausbessern": [
+    "Ausbessern sucht im ganzen Modell nach Fehlern. Damit es etwas findet, mache ich hier erst mal einen spitzen Zacken hinein.",
+    "Jetzt klickst du auf Ausbessern. Ich suche nach losen Krümeln, Löchern und Zacken und zeige sie dir rot.",
+    "Hier steht, was ich gefunden habe. Was du nicht reparieren willst, wählst du einfach ab.",
+    "Mit einem Klick auf Ausbessern ist alles repariert."
+  ],
+  "pinsel": [
+    "Mit Malen färbst du dein Modell an. Zuerst suchst du dir rechts eine Farbe aus.",
+    "Dann malst du mit gedrückter Maus über das Modell.",
+    "Mit Plus und Minus machst du den Pinsel größer oder kleiner.",
+    "Verrutscht? Zurück nimmt den letzten Strich wieder weg."
+  ],
+  "fuellen": [
+    "Mit Füllen färbst du eine ganze Fläche auf einmal. Zuerst suchst du dir rechts eine Farbe aus.",
+    "Dann klickst du auf eine Fläche. Sie wird bis zur nächsten Kante gefärbt.",
+    "Gefällt es dir nicht, holt Zurück die alte Farbe wieder."
+  ],
+  "radieren": [
+    "Radieren nimmt Farbe wieder weg. Damit du es siehst, male ich erst mal etwas Farbe aufs Modell.",
+    "Jetzt klickst du auf Radieren und fährst mit gedrückter Maus über die Farbe.",
+    "Die Stelle hat wieder ihre Grundfarbe."
+  ],
+  "formen": [
+    "Mit Kneten formst du dein Modell wie Knete. Mit Ziehen und gedrückter Maus holst du die Fläche heraus.",
+    "Mit Drücken drückst du sie wieder hinein.",
+    "Mit der Größe stellst du ein, wie groß die Stelle ist, die du knetest.",
+    "Mit Hinein drückst du sie wieder hinein."
+  ],
+  "koerper": [
+    "Mit Form dazu setzt du eine Form an dein Modell, zum Beispiel eine Kugel, einen Würfel oder einen Text.",
+    "Dann klickst du aufs Modell oder auf die Platte. Dort erscheint die Form.",
+    "Hier machst du sie größer oder kleiner.",
+    "Passt alles, klickst du auf Hinzufügen."
+  ],
+  "groesse": [
+    "Mit Größe machst du dein Modell größer oder kleiner. Die Form bleibt dabei gleich.",
+    "Plus macht es größer.",
+    "Minus macht es wieder kleiner.",
+    "Du kannst auch die Höhe in Millimetern eintippen."
+  ],
+  "biegen": [
+    "Mit Biegen biegst du dein Modell, zum Beispiel einen Arm oder einen Hals. Ein Klick steckt unten eine Nadel hinein, die hält fest.",
+    "Noch eine Nadel oben.",
+    "Jetzt ziehst du an der oberen Nadel. Das Modell biegt sich mit.",
+    "Gefällt es dir, klickst du auf Übernehmen."
+  ],
+  "teilen": [
+    "Mit Nach Farbe trennst du eine Farbfläche ab. Sie wird ein eigenes Stück, das extra gedruckt wird. Damit du es siehst, male ich erst mal etwas Farbe auf.",
+    "Jetzt klickst du auf die Farbfläche.",
+    "Schon ist sie ein eigenes Stück."
+  ],
+  "schneiden": [
+    "Mit Schneiden teilst du dein Modell waagerecht in zwei Stücke. Klick aufs Modell, dort erscheint der Schnitt.",
+    "Mit dem Regler schiebst du ihn höher oder tiefer.",
+    "Passt die Höhe, klickst du auf Schneiden.",
+    "Jetzt sind es zwei Stücke, die getrennt gedruckt werden."
+  ],
+  "engstelle": [
+    "Hier trennst du ein Stück ab, zum Beispiel einen Kopf oder ein Ohr. Klick einfach auf das Stück, das ab soll. Ich suche die dünnste Stelle.",
+    "Dort zeige ich dir den Schnitt. Passt er, klickst du auf Schneiden.",
+    "Fertig, das Stück ist ab.",
+    "Bei diesem Modell finde ich keine dünne Stelle. Probier es mit einer Figur mit Kopf oder Ohren."
+  ],
+  "bereich": [
+    "Mit Bereich umrandest du eine Stelle. Klick Punkte rundherum aufs Modell und zum Schluss wieder auf den ersten.",
+    "Dann wählst du, was damit passieren soll: färben, glätten, neu füllen, heben oder abtrennen.",
+    "Probier es gleich einmal selbst aus."
+  ],
+  "schichtblick": [
+    "Hier siehst du, wie der Drucker dein Modell aufbaut, Schicht für Schicht. Fahr mit der Maus über das Modell, dann leuchtet die Schicht darunter.",
+    "Mit dem Regler gehst du Schicht für Schicht durch.",
+    "Und Aufbau abspielen zeigt dir, wie dein Modell gedruckt wird."
+  ],
+  "ring": [
+    "Hier färbst du ganze Schichten rundherum, zum Beispiel für Streifen. Zuerst suchst du dir rechts eine Farbe aus.",
+    "Dann klickst du aufs Modell. Die Schichten dort werden rundherum gefärbt.",
+    "Mit dem Regler stellst du ein, wie viele Schichten es auf einmal sind."
+  ],
+  "farbwechsel": [
+    "Das ist für Drucker ohne AMS. Hier wechselst du die Farbe ab einer bestimmten Höhe. Zuerst suchst du dir rechts eine Farbe aus.",
+    "Dann klickst du aufs Modell. Ab da wird alles bis oben in der neuen Farbe gedruckt.",
+    "Der Drucker hält dort an, und du wechselst die Rolle."
+  ],
+  "schichtschnitt": [
+    "Hier trennst du dein Modell genau zwischen zwei Schichten. Klick aufs Modell, dort erscheint der Schnitt.",
+    "Passt die Stelle, klickst du auf Schneiden.",
+    "Jetzt sind es zwei Stücke."
+  ],
+  "optimieren": [
+    "Optimieren macht zackige Farbränder gerade und spart Farbwechsel. Damit du es siehst, male ich erst mal Farbe mit zackigem Rand auf.",
+    "Dann klickst du auf Optimieren. Ich zeige dir vorher, was sich ändert.",
+    "Passt es, klickst du auf Übernehmen."
+  ],
+  "schichtreparatur": [
+    "Hier reparierst du eine Beule, die über viele Schichten geht. Damit du es siehst, drücke ich erst mal eine Beule heraus.",
+    "Male die Beule an, ruhig etwas größer. Dann klickst du auf Schichten zeigen.",
+    "Jetzt siehst du die Schichten der Stelle als Linien, der Rest wird grau. Blau sind die heilen Schichten darunter und darüber.",
+    "Ich packe die mittlere Schicht und ziehe sie zurück. Sie rastet genau zwischen den heilen Schichten ein, und die anderen gehen mit.",
+    "Mit Übernehmen ist die Beule weg."
+  ],
+  "rundgang": [
+    "Hallo! Ich bin Spoolpop und zeige dir in gut einer Minute, was ich alles kann. Mit Stopp hörst du jederzeit auf.",
+    "Halt die linke Maustaste fest und zieh: So drehst du dein Modell. Mit dem Rädchen kommst du näher heran.",
+    "Ist etwas kaputt? Unter Reparieren malst du die Stelle an, und ich mache dir Vorschläge.",
+    "Unter Färben suchst du dir rechts eine Farbe aus und malst sie einfach auf.",
+    "Hier kannst du noch mehr: das Modell kneten, in Stücke teilen und die Schichten ansehen.",
+    "Etwas ging daneben? Zurück macht es ungeschehen, so oft du willst.",
+    "Mit Prüfen hier oben suche ich für dich nach Löchern, Zacken und dünnen Wänden.",
+    "Wenn alles passt, geht es hier zum Drucken. Vorher sehe ich noch einmal nach, ob alles gut ist.",
+    "Klappt etwas nicht? Hier oben packe ich dir alles in eine Datei, die du mitschicken kannst. Verschickt wird nichts.",
+    "Und wenn du bei einem Werkzeug nicht weiterweißt: Klick auf das kleine i. Dann komme ich und zeige es dir."
+  ]
+}

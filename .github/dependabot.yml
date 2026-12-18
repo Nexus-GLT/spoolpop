@@ -1,8 +1,17 @@
-# Hält die GitHub-Actions-Bausteine aktuell. Weitere Einträge (npm, cargo)
-# kommen dazu, sobald Programmcode im Repository liegt.
+# Hält fremde Bausteine aktuell: GitHub-Actions, npm (Oberfläche) und cargo (Rechenkern).
+# Nach einem Update von npm- oder cargo-Paketen die Lizenzliste neu erzeugen:
+#   cd app && cargo fetch && node werkzeuge/drittlizenzen.mjs   (ein Test meldet, wenn sie nicht mehr passt)
 version: 2
 updates:
   - package-ecosystem: "github-actions"
     directory: "/"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "npm"
+    directory: "/app"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "cargo"
+    directory: "/app"
     schedule:
       interval: "weekly"
