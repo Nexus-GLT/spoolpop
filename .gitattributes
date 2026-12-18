@@ -1,0 +1,3 @@
+# Zeilenenden nie umwandeln: Windows-Checkout soll dieselben Dateien sehen wie Linux
+# (sonst findet z. B. der Lizenzlisten-Test in Cargo.lock nichts mehr). Wie in werkstatt-apps.
+* -text
