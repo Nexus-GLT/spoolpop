@@ -20,6 +20,6 @@
     "@tauri-apps/cli": "^2.13.0",
     "@types/three": "^0.187.0",
     "typescript": "^5.9.3",
-    "vite": "^8.4.1"
+    "vite": "^8.4.4"
   }
 }
