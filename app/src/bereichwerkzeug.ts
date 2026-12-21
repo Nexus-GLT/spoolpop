@@ -11,6 +11,7 @@ import type { Ansicht, Bildpunkt, Netzeintrag, Treffer } from './ansicht.ts';
 import { blatt } from './baum.ts';
 import type { TeilBemalung, Verlauf } from './bemalung.ts';
 import { bereichBilden, bereichDurchstossen, linieZeigen, type Klickpunkt } from './bereich.ts';
+import { magnetWeg, zwischenpunkte } from './magnet.ts';
 import type { Aenderung, Formstand, Formung, Hub, NeuFuellung, V3 } from './formen.ts';
 import type { Bewegung } from './gegenstueck.ts';
 import type { Formwerkzeug } from './formwerkzeug.ts';
@@ -98,6 +99,12 @@ export class Bereichwerkzeug {
   spannung = 0;
 
   private punkte: Klickpunkt[] = [];
+  /** Magnet-Strich: Linie zwischen zwei Klicks läuft an Farbgrenzen und Knicken entlang */
+  magnet = false;
+  /** Vom Magnet eingefügte Zwischenpunkte (Nummern in `punkte`; ohne Griff, Rücktaste nimmt sie mit) */
+  private zwischen = new Set<number>();
+  /** Vorschau des Magnet-Wegs (zuletzt gerechnet für diese Ecke) */
+  private magnetVorschau: { schluessel: string; xyz: number[] } | null = null;
   /** Linie vom vorigen zu jedem Punkt (xyz, zum Zeigen) */
   private strecken: number[][] = [];
   /**
@@ -202,6 +209,7 @@ export class Bereichwerkzeug {
     }
     this.festmachen();
     if (this.punkte.length >= 3 && this.amErsten(p)) {
+      if (this.magnet && this.e) this.magnetEinfuegen(this.e, this.punkte[0]);
       this.schliessen();
       return;
     }
@@ -212,6 +220,7 @@ export class Bereichwerkzeug {
     if (!this.punkte.length) this.fix.clear();
     this.e = t.e;
     const neu: Klickpunkt = { d: t.d, p: [t.punkt.x, t.punkt.y, t.punkt.z], auge: this.auge(t.e) };
+    if (this.magnet) this.magnetEinfuegen(t.e, neu);
     const vorher = this.punkte[this.punkte.length - 1];
     this.strecken.push(vorher ? linieZeigen(this.form.formungFuer(t.e.tb), vorher, neu, neu.auge) : []);
     this.punkte.push(neu);
@@ -233,10 +242,13 @@ export class Bereichwerkzeug {
   /** Rücktaste: letzten Punkt weg. true, wenn einer da war. */
   zurueck(): boolean {
     if (!this.punkte.length) return false;
-    this.punkte.pop();
-    this.strecken.pop();
-    this.fix.delete(this.punkte.length);
-    this.boegen.delete(this.punkte.length);
+    do {
+      this.punkte.pop();
+      this.strecken.pop();
+      this.fix.delete(this.punkte.length);
+      this.boegen.delete(this.punkte.length);
+      this.zwischen.delete(this.punkte.length);
+    } while (this.punkte.length && this.zwischen.has(this.punkte.length - 1));
     if (!this.punkte.length) this.e = null;
     this.entwurfZeigen();
     this.dienste.bereichGeaendert();
@@ -247,6 +259,7 @@ export class Bereichwerkzeug {
   verwerfen(): boolean {
     if (!this.punkte.length) return false;
     this.punkte = [];
+    this.zwischen.clear();
     this.fix.clear();
     this.strecken = [];
     this.boegen = new Map();
@@ -431,6 +444,7 @@ export class Bereichwerkzeug {
     const e = this.ansicht.eintragFuer(g.tb);
     if (!e) return false;
     this.geschlossen = null;
+    this.zwischen.clear();
     this.e = e;
     this.punkte = g.punkte.map((k) => ({ d: k.d, p: [...k.p] as V3, auge: k.auge }));
     this.boegen = new Map(g.boegen);
@@ -540,6 +554,36 @@ export class Bereichwerkzeug {
     return Math.hypot(q.x - p.x, q.y - p.y) < FANG;
   }
 
+  /** Magnet: Zwischenpunkte vom letzten Punkt bis `ziel` einfügen (an Farbgrenzen und Knicken entlang) */
+  private magnetEinfuegen(e: Netzeintrag, ziel: Klickpunkt) {
+    const vorher = this.punkte[this.punkte.length - 1];
+    if (!vorher) return;
+    const f = this.form.formungFuer(e.tb);
+    const weg = magnetWeg(f, vorher, ziel);
+    if (!weg) return;
+    for (const z of zwischenpunkte(f, weg)) {
+      const k: Klickpunkt = { d: z.d, p: z.p, auge: ziel.auge };
+      const davor = this.punkte[this.punkte.length - 1];
+      this.strecken.push(linieZeigen(f, davor, k, k.auge));
+      this.zwischen.add(this.punkte.length);
+      this.punkte.push(k);
+    }
+    this.magnetVorschau = null;
+  }
+
+  /** Magnet-Vorschau: Weg als Linie (xyz), gemerkt je Zielecke */
+  private magnetLinie(f: Formung, von: { d: number; p: V3 }, nach: { d: number; p: V3 }): number[] | null {
+    const schluessel = `${von.p.join()}|${nach.d}`;
+    if (this.magnetVorschau?.schluessel === schluessel) return this.magnetVorschau.xyz;
+    const weg = magnetWeg(f, von, nach);
+    if (!weg) return null;
+    const xyz = [...von.p];
+    for (const v of weg) xyz.push(f.pos[v * 3], f.pos[v * 3 + 1], f.pos[v * 3 + 2]);
+    xyz.push(...nach.p);
+    this.magnetVorschau = { schluessel, xyz };
+    return xyz;
+  }
+
   private entwurfZeigen() {
     const e = this.e;
     if (!e || !this.punkte.length) {
@@ -563,10 +607,13 @@ export class Bereichwerkzeug {
       hell = this.punkte.length >= 3 && this.amErsten(s.p);
       const ziel = hell ? this.punkte[0] : { d: s.t.d, p: [s.t.punkt.x, s.t.punkt.y, s.t.punkt.z] as V3 };
       const letzter = this.punkte[this.punkte.length - 1];
-      const strecke = linieZeigen(f, letzter, ziel, this.auge(e));
+      const strecke = (this.magnet && this.magnetLinie(f, letzter, ziel)) || linieZeigen(f, letzter, ziel, this.auge(e));
       linie.push(...(linie.length ? strecke.slice(3) : strecke));
     }
-    this.ansicht.bereichEntwurfZeigen(e, punkte, linie, hell, this.fix, this.mittenVon(e, this.punkte, this.boegen, this.wiederOffen));
+    // Zwischenpunkte des Magnets ohne Griff zeigen
+    const sichtbar = this.zwischen.size ? this.punkte.flatMap((k, i) => (this.zwischen.has(i) ? [] : [...k.p])) : punkte;
+    const fix = this.zwischen.size ? new Set([...this.fix].map((i) => i - [...this.zwischen].filter((z) => z < i).length)) : this.fix;
+    this.ansicht.bereichEntwurfZeigen(e, sichtbar, linie, hell, fix, this.zwischen.size ? [] : this.mittenVon(e, this.punkte, this.boegen, this.wiederOffen));
   }
 
   /** Bereich schließen (Klick auf den ersten Punkt oder Enter) */
@@ -597,6 +644,8 @@ export class Bereichwerkzeug {
     const punkte = this.punkte;
     const boegen = this.boegen;
     this.punkte = [];
+    this.zwischen.clear();
+    this.ansicht.spurVergessen();
     this.strecken = [];
     this.boegen = new Map();
     this.e = null;
@@ -706,6 +755,7 @@ export class Bereichwerkzeug {
   /** Neues Modell oder anderer Stand: alles vergessen */
   zuruecksetzen() {
     this.punkte = [];
+    this.zwischen.clear();
     this.fix.clear();
     this.strecken = [];
     this.boegen = new Map();

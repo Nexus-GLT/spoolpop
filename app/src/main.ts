@@ -887,7 +887,8 @@ function werkzeugSatz(): string {
     case 'bereich': {
       const b = maler.bereich;
       if (b.entwurf > 0) return b.entwurf >= 3 ? 'Weiter rund um die Stelle klicken, zum Schluss auf den ersten Punkt. Rechtsklick: letzter Punkt zurück. Raute mitten auf einer Linie ziehen: Linie wird rund.' : 'Weiter rund um die Stelle klicken. Rechtsklick: letzter Punkt zurück. Raute mitten auf einer Linie ziehen: Linie wird rund.';
-      if (!b.da) return 'Punkte rund um eine Stelle aufs Modell klicken, zum Schluss wieder auf den ersten.';
+      if (!b.da)
+        return 'Punkte rund um eine Stelle aufs Modell klicken, zum Schluss wieder auf den ersten. Ruht die Maus kurz auf einer Ecke (Einrasten an), merkt sich Spoolpop sie: Zu zwei gemerkten Ecken erscheint eine gestrichelte Spurlinie mit Mitte.';
       if (bereichAktion === 'fuellen')
         return b.stempelAn ? 'Auf eine heile Stelle klicken, die hierher übertragen wird. Dann „Übernehmen“.' : 'Die Stelle ist neu gefüllt. Passt die Art, dann „Übernehmen“.';
       if (bereichAktion === 'heben') return 'Regler nach rechts zieht den Bereich heraus, nach links drückt er ihn hinein.';
@@ -2941,6 +2942,7 @@ function werkzeugWaehlen(wahl: WerkzeugWahl) {
   if (werkstattReparieren && !wahlStellt && wahl !== 'ansicht') reparierenVerlassen();
   if (w !== 'schneiden') entwurfVerwerfen();
   maler.ringPunkteVergessen();
+  if (w !== maler.e.werkzeug) ansicht.spurVergessen();
   if (w !== 'ansicht') {
     scanSchliessen();
     putzenSchliessen();
@@ -4339,6 +4341,9 @@ $('groesse').addEventListener('input', (e) => {
 $('schichten').addEventListener('input', (e) => {
   maler.e.schichten = Number((e.target as HTMLInputElement).value);
   malOptionenZeigen();
+});
+$('bereich-magnet').addEventListener('change', (e) => {
+  maler.bereich.magnet = (e.target as HTMLInputElement).checked;
 });
 $('ring-arten').addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>('[data-ring-art]');
@@ -6550,6 +6555,8 @@ window.addEventListener('keydown', (e) => {
   } else if (taste === 'p') {
     zweiDUmschalten();
   } else if (taste === 'escape') {
+    ansicht.spurVergessen();
+    maler.ringPunkteVergessen();
     if (papierkorb) {
       maler.drehpunktWaehlen = false;
       papierkorbBeenden();

@@ -119,3 +119,28 @@ test('Form-Pinsel teilt den Rand fein und färbt innen', async () => {
   // Fläche x < 1 im Dreieck (0,0)(2,0)(0,2): 2 − 0,5 = 1,5
   assert.ok(Math.abs(f2 - 1.5) < 0.05, `Fläche ${f2}`);
 });
+
+test('Magnet-Weg folgt der Farbgrenze statt der geraden Linie', async () => {
+  const { Formung } = await import('../src/formen.ts');
+  const { magnetWeg } = await import('../src/magnet.ts');
+  // Wand 20 × 20 mm, Farbgrenze im Bogen: x < 10 + 3·sin(z/20·π)
+  const k = 0.5;
+  const tb = wand(k, (x, z) => (x < 10 + 3 * Math.sin((z / 20) * Math.PI) ? 1 : 2));
+  const f = new Formung(tb);
+  const n = Math.round(20 / k);
+  const dreieck = (x: number, z: number) => (Math.floor(z / k) * n + Math.floor(x / k)) * 2;
+  const weg = magnetWeg(f, { d: dreieck(10, 1), p: [10, 0, 1] }, { d: dreieck(10, 19), p: [10, 0, 19] })!;
+  assert.ok(weg && weg.length > 10);
+  // In der Mitte (z ≈ 10) liegt der Weg an der Grenze bei x ≈ 13, nicht gerade bei x = 10
+  const mitte = weg.map((v) => [f.pos[v * 3], f.pos[v * 3 + 2]]).filter(([, z]) => Math.abs(z - 10) < 0.6);
+  assert.ok(mitte.length && mitte.every(([x]) => x > 12 && x < 14), JSON.stringify(mitte));
+});
+
+test('Spurlinien: Gerade durch zwei Ecken mit Mitte, Achsen durch eine', async () => {
+  const { spurLinien } = await import('../src/fang.ts');
+  const [l] = spurLinien([[0, 0, 0], [4, 0, 0]]);
+  assert.deepEqual(l.r, [1, 0, 0]);
+  assert.deepEqual(l.mitte, [2, 0, 0]);
+  assert.equal(spurLinien([[1, 2, 3]]).length, 3);
+  assert.equal(spurLinien([]).length, 0);
+});

@@ -20,6 +20,8 @@ import {
   dreiEbenen,
   ebeneFlaechen,
   FANG_NAMEN,
+  SPUR_MERKEN_MS,
+  spurLinien,
   FANG_PX,
   FANG_STANDARD,
   kantenUndEcken,
@@ -1329,6 +1331,136 @@ export class Ansicht {
    * nach `fangWahl`. `nurTeil`: nur auf diesem Teil. null = Fang aus oder nichts in der Nähe.
    */
   fangen(clientX: number, clientY: number, nurTeil: Netzeintrag | null = null): Fang | null {
+    const roh = this.fangenRoh(clientX, clientY, nurTeil);
+    return this.spurFangen(clientX, clientY, roh, nurTeil);
+  }
+
+  // ------------------------------------------------------------ Spurlinien (wie Objektfang-Spur in CAD)
+
+  /** Gemerkte Ecken (Teil-Koordinaten), höchstens zwei */
+  private spur: { e: Netzeintrag; p: FangV3 }[] = [];
+  private spurWarten: { e: Netzeintrag; p: FangV3; uhr: ReturnType<typeof setTimeout> } | null = null;
+  private spurLinie: THREE.LineSegments | null = null;
+  /** Die gerade benutzte Spurlinie (zum Zeichnen) */
+  private spurAktiv: { p: FangV3; r: FangV3 } | null = null;
+
+  /** Gemerkte Ecken vergessen (Esc, Bereich fertig, anderes Werkzeug) */
+  spurVergessen() {
+    if (this.spurWarten) clearTimeout(this.spurWarten.uhr);
+    this.spurWarten = null;
+    if (!this.spur.length && !this.spurLinie) return;
+    this.spur = [];
+    this.spurAktiv = null;
+    this.spurZeichnen();
+  }
+
+  /** Zahl der gemerkten Ecken */
+  get spurZahl(): number {
+    return this.spur.length;
+  }
+
+  private spurFangen(clientX: number, clientY: number, roh: Fang | null, nurTeil: Netzeintrag | null): Fang | null {
+    // Ecke merken, wenn die Maus eine Weile darauf ruht (nochmal ruhen: vergessen)
+    const gleich = (a: FangV3, b: FangV3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 1e-4;
+    if (roh?.art === 'ecke') {
+      const p: FangV3 = [roh.punkt.x, roh.punkt.y, roh.punkt.z];
+      if (!this.spurWarten || !gleich(this.spurWarten.p, p)) {
+        if (this.spurWarten) clearTimeout(this.spurWarten.uhr);
+        const e = roh.e;
+        const uhr = setTimeout(() => {
+          this.spurWarten = null;
+          const da = this.spur.findIndex((s) => s.e === e && gleich(s.p, p));
+          if (da >= 0) this.spur.splice(da, 1);
+          else {
+            this.spur = this.spur.filter((s) => s.e === e);
+            this.spur.push({ e, p });
+            if (this.spur.length > 2) this.spur.shift();
+          }
+          this.spurZeichnen();
+        }, SPUR_MERKEN_MS);
+        this.spurWarten = { e, p, uhr };
+      }
+    } else if (this.spurWarten) {
+      clearTimeout(this.spurWarten.uhr);
+      this.spurWarten = null;
+    }
+    const vorher = this.spurAktiv;
+    this.spurAktiv = null;
+    const fertig = (f: Fang | null) => {
+      if (vorher !== this.spurAktiv) this.spurZeichnen();
+      return f;
+    };
+    if (!this.spur.length || roh?.art === 'ecke' || !this.fangWahl.an) return fertig(roh);
+    const e = this.spur[0].e;
+    if (nurTeil && nurTeil !== e) return fertig(roh);
+    const off = e.pick.position;
+    const bild = (p: FangV3) => this.aufBildschirm(p[0] + off.x, p[1] + off.y, p[2] + off.z);
+    const strahl = this.strahlLokal(clientX, clientY);
+    const o: FangV3 = [strahl.origin.x - off.x, strahl.origin.y - off.y, strahl.origin.z - off.z];
+    const r: FangV3 = [strahl.direction.x, strahl.direction.y, strahl.direction.z];
+    // Auf dem Modell unter einem gedachten Punkt (dort, wo man ihn auf dem Bildschirm sieht)
+    const aufModell = (p: FangV3): Treffer | null => {
+      const q = bild(p);
+      const t = this.treffer(q.x, q.y);
+      return t && t.e === e ? t : null;
+    };
+    let beste: { t: Treffer; art: Fangart; abst: number; linie: { p: FangV3; r: FangV3 } } | null = null;
+    for (const l of spurLinien(this.spur.map((s) => s.p))) {
+      if (l.mitte) {
+        const q = bild(l.mitte);
+        const abst = Math.hypot(q.x - clientX, q.y - clientY);
+        const t = abst < FANG_PX ? aufModell(l.mitte) : null;
+        if (t && (!beste || beste.art !== 'mitte' || abst < beste.abst)) beste = { t, art: 'mitte', abst, linie: l };
+      }
+      if (beste?.art === 'mitte') continue;
+      const p = naechsterAufGerade(o, r, l.p, l.r);
+      const q = bild(p);
+      const abst = Math.hypot(q.x - clientX, q.y - clientY);
+      if (abst >= FANG_PX || (beste && beste.abst <= abst)) continue;
+      const t = aufModell(p);
+      if (t) beste = { t, art: 'spur', abst, linie: l };
+    }
+    // Ecken und Kanten des Modells gehen vor der Spurlinie, die Mitte geht vor Kanten
+    if (!beste || (roh && roh.art === 'kante' && beste.art === 'spur')) return fertig(roh);
+    this.spurAktiv = beste.linie;
+    return fertig({ ...beste.t, art: beste.art });
+  }
+
+  /** Gemerkte Ecken (kleine Kreuze) und die benutzte Spurlinie (gestrichelt) zeichnen */
+  private spurZeichnen() {
+    if (this.spurLinie) {
+      this.modellGruppe.remove(this.spurLinie);
+      this.spurLinie.geometry.dispose();
+      this.spurLinie = null;
+    }
+    if (!this.spur.length) {
+      this.spaeterZeichnen();
+      return;
+    }
+    const off = this.spur[0].e.pick.position;
+    const xyz: number[] = [];
+    const k = 0.6;
+    for (const { p } of this.spur) {
+      const [x, y, z] = [p[0] + off.x, p[1] + off.y, p[2] + off.z];
+      xyz.push(x - k, y, z, x + k, y, z, x, y - k, z, x, y + k, z, x, y, z - k, x, y, z + k);
+    }
+    const linien = this.spurAktiv ? [this.spurAktiv] : this.spur.length === 2 ? spurLinien(this.spur.map((s) => s.p)) : [];
+    for (const l of linien) {
+      const L = 200;
+      xyz.push(l.p[0] - l.r[0] * L + off.x, l.p[1] - l.r[1] * L + off.y, l.p[2] - l.r[2] * L + off.z, l.p[0] + l.r[0] * L + off.x, l.p[1] + l.r[1] * L + off.y, l.p[2] + l.r[2] * L + off.z);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(xyz, 3));
+    const mat = new THREE.LineDashedMaterial({ color: 0x8338ec, dashSize: 0.8, gapSize: 0.5, depthTest: false, transparent: true, opacity: 0.9 });
+    this.spurLinie = new THREE.LineSegments(geo, mat);
+    this.spurLinie.computeLineDistances();
+    this.spurLinie.renderOrder = 12;
+    this.spurLinie.frustumCulled = false;
+    this.modellGruppe.add(this.spurLinie);
+    this.spaeterZeichnen();
+  }
+
+  private fangenRoh(clientX: number, clientY: number, nurTeil: Netzeintrag | null = null): Fang | null {
     const w = this.fangWahl;
     if (!w.an) return null;
     const passt = (u: Treffer | null) => (u && (!nurTeil || u.e === nurTeil) ? u : null);
