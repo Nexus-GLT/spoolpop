@@ -2628,7 +2628,7 @@ function optimierenZeigen() {
   if (o && o.stand !== verlauf.stand) optimierenSchliessen();
   if (optimiert) {
     const teile: string[] = [];
-    if (o!.stellen) teile.push(`${zahl(o!.stellen)} ${o!.stellen === 1 ? 'Stelle' : 'Stellen'} begradigt`);
+    if (o!.stellen) teile.push(`${zahl(o!.stellen)} ${o!.stellen === 1 ? 'Stelle' : 'Stellen'} geglättet`);
     if (o!.waagerecht) teile.push(`${zahl(o!.waagerecht)} ${o!.waagerecht === 1 ? 'Rand' : 'Ränder'} auf eine Schicht gelegt`);
     if (o!.krumel) teile.push(`${zahl(o!.krumel)} ${o!.krumel === 1 ? 'Krümel' : 'Krümel'} entfernt`);
     const nichts = !o!.stellen && !o!.waagerecht && !o!.krumel;
