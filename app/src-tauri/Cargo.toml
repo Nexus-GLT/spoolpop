@@ -1,6 +1,6 @@
 [package]
 name = "farb-werkstatt"
-version = "0.9.15"
+version = "0.9.16"
 edition = "2021"
 publish = false
 license = "MIT"
@@ -15,3 +15,16 @@ tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+
+# KI-Zusatz (nur im Bau mit `--features ki`, die normale Version enthält keinen Netz-Code)
+anthropic = { version = "=0.3.0", default-features = false, features = ["rustls"], optional = true }
+keyring = { version = "3", default-features = false, features = ["windows-native"], optional = true }
+base64 = { version = "0.22", optional = true }
+
+[dev-dependencies]
+anthropic = { version = "=0.3.0", default-features = false, features = ["rustls", "test-util"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+
+[features]
+ki = ["dep:anthropic", "dep:keyring", "dep:base64"]
+

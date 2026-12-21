@@ -10,7 +10,7 @@
 
 import * as THREE from 'three';
 import type { Ansicht, Bildpunkt, Griff, Netzeintrag, Treffer, Zeigerart } from './ansicht.ts';
-import { AUSSEN, INNEN, RAND, blatt, blattBei, langeSeiten, malen, type Ecke, type Pinsel } from './baum.ts';
+import { AUSSEN, INNEN, RAND, blatt, blattBei, langeSeiten, malen, malenNurFarbe, type Ecke, type Pinsel } from './baum.ts';
 import type { Betroffen, TeilBemalung, Verlauf } from './bemalung.ts';
 import { SCHNITT_FARBE, type Schnittvorschlag } from './entwurf.ts';
 import { bereichFaerben, Fueller, imBereich, type Bereich } from './fuellen.ts';
@@ -36,7 +36,9 @@ export interface MalEinstellungen {
   schichten: number;
   /** Ring-Pinsel „Farbwechsel nach Höhe“: ab der Schicht unter der Maus bis ganz oben, alles auf der Platte */
   abHier: boolean;
-  /** Füllen: an Knicken anhalten */
+  /** Ring-Pinsel: nur die angeklickte Farbfläche färben (hält an Farbgrenzen und, mit `kanten`, an Knicken an) */
+  nurFlaeche: boolean;
+  /** Füllen und Ring: an Knicken anhalten */
   kanten: boolean;
   /** Füllen: Knickwinkel in Grad */
   winkel: number;
@@ -122,6 +124,7 @@ export class Maler {
     form: 'kreis',
     schichten: 1,
     abHier: false,
+    nurFlaeche: true,
     kanten: false,
     winkel: 30,
     symmetrie: false,
@@ -513,6 +516,7 @@ export class Maler {
           this.linealZeigen();
           return;
         }
+        if (this.vorschau?.schluessel === 'ring') this.vorschauAus();
         this.verlauf.beginnen();
         this.zug = { objektNr: t.e.objektNr, letzter: null, radieren: ev.shiftKey !== this.e.umkehren, punkte: [] };
         this.tupfenBis(t);
@@ -982,6 +986,14 @@ export class Maler {
         const [z0, z1] = this.band(t.punkt.z);
         const box = this.e.abHier ? this.ansicht.alleBox() : this.ansicht.objektBox(t.e.objektNr);
         this.ansicht.zeigerBandSetzen(box, z0, Math.min(z1, box.max.z + 0.01), farbe);
+        if (this.e.nurFlaeche && !this.e.abHier) {
+          // Welche Farbfläche gefärbt würde (hell in der Malfarbe)
+          const b = this.ringFlaeche(t, z0, z1);
+          this.vorschau = { b, schluessel: 'ring' };
+          const hell = new THREE.Color(farbe).lerp(new THREE.Color(0xffffff), 0.45);
+          const erlaubt = (d: number) => this.bereich.erlaubt(t.e.tb, d);
+          this.ansicht.vorschau({ e: t.e, farbe: hell, ganz: b.ganz.filter(erlaubt), teile: new Map([...b.teile].filter(([d]) => erlaubt(d))) });
+        } else if (this.vorschau?.schluessel === 'ring') this.vorschauAus();
         break;
       }
       case 'pipette':
@@ -1108,7 +1120,7 @@ export class Maler {
     const betroffen: Betroffen = new Map();
     if (this.e.werkzeug === 'ring') {
       // „Ab hier nach oben“ färbt beim Klick; Ziehen würde immer wieder alles darüber neu malen
-      if (!this.e.abHier || !zug.letzter) this.ringMalen(t.punkt.z, zug.objektNr, zug.radieren, betroffen);
+      if (!this.e.abHier || !zug.letzter) this.ringMalen(t.punkt.z, zug.objektNr, zug.radieren, betroffen, t);
     } else {
       const r = this.e.groesse / 2;
       const ziel = t.punkt;
@@ -1192,10 +1204,25 @@ export class Maler {
     return [grenze(start), grenze(start + this.e.schichten)];
   }
 
-  private ringMalen(z: number, objektNr: number, radieren: boolean, betroffen: Betroffen) {
+  private ringMalen(z: number, objektNr: number, radieren: boolean, betroffen: Betroffen, t?: Treffer) {
     const [z0, z1] = this.band(z);
+    if (t && this.e.nurFlaeche && !this.e.abHier) {
+      this.bandMalen([t.e], z0, z1, (tb) => (radieren ? tb.grund : this.e.filament), betroffen, this.ringFlaeche(t, z0, z1));
+      return;
+    }
     const teile = this.e.abHier ? [...this.ansicht.eintraege] : this.teileDesObjekts(objektNr);
     this.bandMalen(teile, z0, z1, (tb) => (radieren ? tb.grund : this.e.filament), betroffen);
+  }
+
+  /** Die angeklickte Farbfläche, soweit sie im Band z0–z1 liegt (an Farbgrenzen, mit „Kanten“ auch an Knicken zu Ende) */
+  ringFlaeche(t: Treffer, z0: number, z1: number): Bereich {
+    const tb = t.e.tb;
+    const P = tb.teil.positionen, I = tb.teil.indizes;
+    const imBand = (d: number) => {
+      const a = P[I[d * 3] * 3 + 2], b = P[I[d * 3 + 1] * 3 + 2], c = P[I[d * 3 + 2] * 3 + 2];
+      return Math.max(a, b, c) > z0 && Math.min(a, b, c) < z1;
+    };
+    return this.fuellerFuer(tb).bereich(t.d, schwerpunkt(t), this.e.kanten ? THREE.MathUtils.degToRad(this.e.winkel) : null, imBand);
   }
 
   /**
@@ -1213,7 +1240,7 @@ export class Maler {
   }
 
   /** Band zwischen z0 und z1 auf den Teilen färben (genau auf den Schichtgrenzen geteilt) */
-  private bandMalen(teile: Netzeintrag[], z0: number, z1: number, farbeFuer: (tb: TeilBemalung) => number, betroffen: Betroffen) {
+  private bandMalen(teile: Netzeintrag[], z0: number, z1: number, farbeFuer: (tb: TeilBemalung) => number, betroffen: Betroffen, nur?: Bereich) {
     const [h0, h] = this.dienste.schichten();
     const genau = Math.min(h0, h) / 4;
     for (const e of teile) {
@@ -1230,10 +1257,14 @@ export class Maler {
           return false;
         },
       });
+      const flaeche = nur && nur.tb === tb ? new Set([...nur.ganz, ...nur.teile.keys()]) : null;
       for (const d of kandidaten) {
         if (!this.bereich.erlaubt(tb, d)) continue;
+        if (nur && !flaeche?.has(d)) continue;
         const [a, b, c] = tb.ecken(d).map((v) => tb.punkt(v));
-        this.aendern(tb, d, malen(tb.knoten(d), a, b, c, pinsel), betroffen);
+        // Unterteilte Dreiecke am Rand der Fläche: nur die Teile in der Farbe der Fläche umfärben
+        const k = nur && tb.baeume.has(d) ? malenNurFarbe(tb.knoten(d), a, b, c, pinsel, nur.f) : malen(tb.knoten(d), a, b, c, pinsel);
+        this.aendern(tb, d, k, betroffen);
       }
     }
   }

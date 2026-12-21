@@ -43,11 +43,12 @@ THREE.Mesh.prototype.raycast = acceleratedRaycast;
 const STUECK = 256;
 const GRAU = new THREE.Color(0xc8c8c8);
 
-export type Blickrichtung = 'iso' | 'vorne' | 'oben' | 'links' | 'rechts';
+export type Blickrichtung = 'iso' | 'vorne' | 'hinten' | 'oben' | 'links' | 'rechts';
 
 const RICHTUNGEN: Record<Blickrichtung, THREE.Vector3> = {
   iso: new THREE.Vector3(0.55, -1, 0.75),
   vorne: new THREE.Vector3(0, -1, 0.0001),
+  hinten: new THREE.Vector3(0, 1, 0.0001),
   oben: new THREE.Vector3(0, -0.0001, 1),
   links: new THREE.Vector3(-1, 0, 0.0001),
   rechts: new THREE.Vector3(1, 0, 0.0001),
@@ -499,6 +500,7 @@ export class Ansicht {
     }
 
     this.farben = farben.map((f) => new THREE.Color(f));
+    this.echteFarben = null;
     for (const tb of bemalung) {
       const teil = tb.teil;
       if (teil.kopf.platte !== platteNr) continue;
@@ -876,6 +878,41 @@ export class Ansicht {
       col.clearUpdateRanges();
       col.needsUpdate = true;
     }
+    this.spaeterZeichnen();
+  }
+
+  private echteFarben: THREE.Color[] | null = null;
+
+  /**
+   * Zeigt das Modell vorübergehend mit anderen Farben je Filamentplatz, auch die fein bemalten
+   * Stellen (für Bilder der KI). null = wieder die echten Farben. Ändert nichts am Modell.
+   */
+  paletteZeigen(farben: readonly string[] | null) {
+    if (farben) {
+      this.echteFarben ??= this.farben;
+      this.farben = farben.map((f) => new THREE.Color(f));
+    } else if (this.echteFarben) {
+      this.farben = this.echteFarben;
+      this.echteFarben = null;
+    }
+    this.farbenZeigen(null);
+    for (const e of this.netze)
+      for (const s of e.stuecke.values()) {
+        const fil = s.geometry.userData.fil as Uint8Array | undefined;
+        if (!fil) continue;
+        const col = s.geometry.getAttribute('color') as THREE.BufferAttribute;
+        const c = col.array as Float32Array;
+        for (let i = 0; i < fil.length; i++) {
+          const f = this.farben[fil[i] - 1] ?? GRAU;
+          for (let k = 0; k < 9; k += 3) {
+            c[i * 9 + k] = f.r;
+            c[i * 9 + k + 1] = f.g;
+            c[i * 9 + k + 2] = f.b;
+          }
+        }
+        col.clearUpdateRanges();
+        col.needsUpdate = true;
+      }
     this.spaeterZeichnen();
   }
 
@@ -2691,6 +2728,21 @@ export class Ansicht {
     this.steuerung.target.copy(ziel);
     this.steuerung.update();
     this.zeichnen();
+  }
+
+  /** Kamera merken; die Funktion stellt sie wieder her (Bilder für die KI ändern die Ansicht des Nutzers nicht) */
+  kameraMerken(): () => void {
+    const pos = this.kamera.position.clone();
+    const ziel = this.steuerung.target.clone();
+    const oben = this.kamera.up.clone();
+    return () => {
+      this.kamera.position.copy(pos);
+      this.kamera.up.copy(oben);
+      this.steuerung.target.copy(ziel);
+      this.nahFern();
+      this.steuerung.update();
+      this.zeichnen();
+    };
   }
 
   /** Höhe des höchsten Teils über der Platte (mm) */

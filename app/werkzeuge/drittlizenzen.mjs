@@ -4,7 +4,7 @@
 //
 //   node werkzeuge/drittlizenzen.mjs
 //
-// Rust: `cargo metadata` für Windows, nur was wirklich ins Programm geht (ohne Test-Bausteine).
+// Rust: `cargo metadata` für Windows mit allen Features (auch der KI-Zusatz), nur was wirklich ins Programm geht (ohne Test-Bausteine).
 // Die Lizenztexte kommen aus den Quellen im Cargo-Zwischenspeicher (vorher `cargo fetch`).
 // Oberfläche: die Pakete aus `dependencies` in package.json samt ihren Abhängigkeiten.
 // Gleiche Texte stehen nur einmal darin, die Bausteine verweisen darauf.
@@ -31,7 +31,7 @@ function texte(ordner) {
 // ------------------------------------------------------------ Rust
 
 const meta = JSON.parse(
-  execFileSync('cargo', ['metadata', '--format-version', '1', '--filter-platform', 'x86_64-pc-windows-msvc', '--locked'], {
+  execFileSync('cargo', ['metadata', '--format-version', '1', '--all-features', '--filter-platform', 'x86_64-pc-windows-msvc', '--locked'], {
     cwd: app,
     maxBuffer: 256 * 1024 * 1024,
   }).toString(),
