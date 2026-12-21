@@ -19,11 +19,14 @@ import { Bereichwerkzeug } from './bereichwerkzeug.ts';
 import { Biegewerkzeug } from './biegewerkzeug.ts';
 import { Koerperwerkzeug } from './koerperwerkzeug.ts';
 import { Freischnittwerkzeug } from './freischnittwerkzeug.ts';
+import { formPinsel, schraegForm, streifenForm, type Form } from './ringformen.ts';
 
 export type Werkzeug = 'ansicht' | 'pinsel' | 'ring' | 'fuellen' | 'pipette' | 'teilen' | 'schneiden' | 'formen' | 'bereich' | 'koerper' | 'biegen';
 export type Pinselform = 'kreis' | 'quadrat' | 'kugel' | 'dreieck';
 /** Schneiden: gerade (waagerecht oder Linie), an der Engstelle, frei mit Punkten oder mit einem Körper als Form */
 export type Schnittweise = 'gerade' | 'linie' | 'engstelle' | 'frei' | 'koerper';
+
+export type RingArt = 'waagerecht' | 'schraeg' | 'streifen';
 
 export interface MalEinstellungen {
   werkzeug: Werkzeug;
@@ -36,6 +39,12 @@ export interface MalEinstellungen {
   schichten: number;
   /** Ring-Pinsel „Farbwechsel nach Höhe“: ab der Schicht unter der Maus bis ganz oben, alles auf der Platte */
   abHier: boolean;
+  /** Ring-Pinsel: waagerecht (ein Klick), schräg (Ebene aus drei Klicks) oder Streifen (zwei Klicks quer darüber) */
+  ringArt: RingArt;
+  /** Streifen: wie viele zwischen den beiden Klicks */
+  streifenZahl: number;
+  /** Streifen: wie weit sie zu jeder Seite der Klicklinie reichen (mm) */
+  streifenLaenge: number;
   /** Ring-Pinsel: nur die angeklickte Farbfläche färben (hält an Farbgrenzen und, mit `kanten`, an Knicken an) */
   nurFlaeche: boolean;
   /** Füllen und Ring: an Knicken anhalten */
@@ -124,6 +133,9 @@ export class Maler {
     form: 'kreis',
     schichten: 1,
     abHier: false,
+    ringArt: 'waagerecht',
+    streifenZahl: 3,
+    streifenLaenge: 8,
     nurFlaeche: true,
     kanten: false,
     winkel: 30,
@@ -141,6 +153,8 @@ export class Maler {
   private maus: { x: number; y: number; shift: boolean } | null = null;
   private fueller = new Map<TeilBemalung, Fueller>();
   private vorschau: { b: Bereich; schluessel: string } | null = null;
+  /** Schräger Ring und Streifen: die bisher geklickten Punkte */
+  private ringPunkte: Treffer[] = [];
   /** Schnittlinie, die gerade gezogen wird (Bildschirmpunkte) */
   private linie: { von: Bildpunkt; bis: Bildpunkt } | null = null;
   /** Maus auf dem Modell gedrückt (Schneiden): schneidet beim Loslassen, wenn sie still blieb */
@@ -517,6 +531,10 @@ export class Maler {
           return;
         }
         if (this.vorschau?.schluessel === 'ring') this.vorschauAus();
+        if (this.e.werkzeug === 'ring' && this.e.ringArt !== 'waagerecht' && !this.e.abHier) {
+          this.ringPunktSetzen(t, ev.shiftKey !== this.e.umkehren);
+          return;
+        }
         this.verlauf.beginnen();
         this.zug = { objektNr: t.e.objektNr, letzter: null, radieren: ev.shiftKey !== this.e.umkehren, punkte: [] };
         this.tupfenBis(t);
@@ -983,6 +1001,10 @@ export class Maler {
         this.ansicht.zeigerSetzen(this.pinselZeiger(), t.punkt, t.normale, this.e.groesse / 2, farbe);
         break;
       case 'ring': {
+        if (this.e.ringArt !== 'waagerecht' && !this.e.abHier) {
+          this.ansicht.zeigerSetzen('kreis', t.punkt, t.normale, 0.6, farbe);
+          break;
+        }
         const [z0, z1] = this.band(t.punkt.z);
         const box = this.e.abHier ? this.ansicht.alleBox() : this.ansicht.objektBox(t.e.objektNr);
         this.ansicht.zeigerBandSetzen(box, z0, Math.min(z1, box.max.z + 0.01), farbe);
@@ -1223,6 +1245,125 @@ export class Maler {
       return Math.max(a, b, c) > z0 && Math.min(a, b, c) < z1;
     };
     return this.fuellerFuer(tb).bereich(t.d, schwerpunkt(t), this.e.kanten ? THREE.MathUtils.degToRad(this.e.winkel) : null, imBand);
+  }
+
+  /** Wie viele Punkte für schrägen Ring / Streifen schon gesetzt sind und wie viele es braucht */
+  get ringPunktStand(): { gesetzt: number; noetig: number } {
+    return { gesetzt: this.ringPunkte.length, noetig: this.e.ringArt === 'schraeg' ? 3 : 2 };
+  }
+
+  /** Gesetzte Punkte vergessen (Werkzeug- oder Artwechsel, Esc) */
+  ringPunkteVergessen() {
+    if (!this.ringPunkte.length) return;
+    this.ringPunkte = [];
+    this.ansicht.markieren(null);
+  }
+
+  /** Schräger Ring / Streifen: Punkt merken; mit dem letzten nötigen Punkt wird gefärbt */
+  private ringPunktSetzen(t: Treffer, radieren: boolean) {
+    if (this.ringPunkte.length && this.ringPunkte[0].e !== t.e) this.ringPunkte = [];
+    this.ringPunkte.push({ ...t, punkt: t.punkt.clone(), normale: t.normale.clone() });
+    const { noetig } = this.ringPunktStand;
+    if (this.ringPunkte.length < noetig) {
+      this.ansicht.markieren(this.ringPunkte.map((p) => [p.punkt.x, p.punkt.y, p.punkt.z]));
+      this.dienste.einstellungenGeaendert();
+      return;
+    }
+    const punkte = this.ringPunkte.map((p) => p.punkt);
+    const letzter = this.ringPunkte[this.ringPunkte.length - 1];
+    this.ringPunkte = [];
+    this.ansicht.markieren(null);
+    const [h0, h] = this.dienste.schichten();
+    const breite = Math.max(h0, this.e.schichten * h);
+    const g = this.e.ringArt === 'schraeg' ? schraegForm(punkte, breite) : streifenForm(punkte[0], punkte[1], this.e.streifenZahl, breite, this.e.streifenLaenge);
+    if (!g) {
+      this.dienste.melden('Die Punkte liegen auf einer Linie. Setz sie etwas weiter auseinander, rund um das Modell.');
+      this.dienste.einstellungenGeaendert();
+      return;
+    }
+    this.verlauf.beginnen();
+    const betroffen: Betroffen = new Map();
+    const f = (tb: TeilBemalung) => (radieren ? tb.grund : this.e.filament);
+    const genau = Math.min(h0, h) / 4;
+    if (this.e.nurFlaeche) {
+      // Fläche je Klickpunkt (beim Streifen liegt der erste Klick oft zwischen zwei Streifen)
+      for (const t of this.e.ringArt === 'schraeg' ? [letzter] : [letzter, ...this.streifenTreffer(letzter, punkte, g)]) {
+        const b = this.formFlaeche(t, g);
+        this.formMalen([t.e], g, f, betroffen, genau, b);
+      }
+    } else this.formMalen(this.teileDesObjekts(letzter.e.objektNr), g, f, betroffen, genau);
+    for (const [tb, ds] of betroffen) this.ansicht.aktualisieren(tb, ds);
+    if (this.verlauf.beenden()) this.dienste.geaendert();
+    this.dienste.einstellungenGeaendert();
+  }
+
+  /** Streifen: Startpunkte für die Flächensuche in jedem Streifen (Dreieck auf der Klicklinie in Streifenmitte) */
+  private streifenTreffer(t: Treffer, punkte: THREE.Vector3[], g: Form): Treffer[] {
+    const aus: Treffer[] = [];
+    const tb = t.e.tb;
+    const P = tb.teil.positionen, I = tb.teil.indizes;
+    const [a, b] = punkte;
+    const n = this.e.streifenZahl;
+    for (let i = 0; i < n; i++) {
+      const m = a.clone().lerp(b, (i + 0.5) / n);
+      // nächstes Dreieck (Schwerpunkt) zu m, das in der Form liegt
+      let beste = -1, bestA = Infinity;
+      for (let d = 0; d < tb.dreiecke; d++) {
+        const x = (P[I[d * 3] * 3] + P[I[d * 3 + 1] * 3] + P[I[d * 3 + 2] * 3]) / 3;
+        if (Math.abs(x - m.x) > 3) continue;
+        const y = (P[I[d * 3] * 3 + 1] + P[I[d * 3 + 1] * 3 + 1] + P[I[d * 3 + 2] * 3 + 1]) / 3;
+        const z = (P[I[d * 3] * 3 + 2] + P[I[d * 3 + 1] * 3 + 2] + P[I[d * 3 + 2] * 3 + 2]) / 3;
+        const ab = Math.hypot(x - m.x, y - m.y, z - m.z);
+        if (ab < bestA && g(x, y, z) < 0) { bestA = ab; beste = d; }
+      }
+      if (beste >= 0 && bestA < 3) aus.push({ e: t.e, d: beste, punkt: m, normale: t.normale });
+    }
+    return aus;
+  }
+
+  /** Die Farbfläche am Treffer, soweit Dreiecke die Form berühren */
+  private formFlaeche(t: Treffer, g: Form): Bereich {
+    const tb = t.e.tb;
+    const P = tb.teil.positionen, I = tb.teil.indizes;
+    const beruehrt = (d: number) => {
+      let lo = Infinity, L = 0;
+      for (let j = 0; j < 3; j++) {
+        const v = I[d * 3 + j] * 3, w = I[d * 3 + ((j + 1) % 3)] * 3;
+        lo = Math.min(lo, g(P[v], P[v + 1], P[v + 2]));
+        L = Math.max(L, Math.hypot(P[v] - P[w], P[v + 1] - P[w + 1], P[v + 2] - P[w + 2]));
+      }
+      return lo < L;
+    };
+    return this.fuellerFuer(tb).bereich(t.d, schwerpunkt(t), this.e.kanten ? THREE.MathUtils.degToRad(this.e.winkel) : null, beruehrt);
+  }
+
+  /** Alles innerhalb der Form färben (Form: < 0 innen, ändert sich höchstens so schnell wie der Abstand) */
+  private formMalen(teile: Netzeintrag[], g: Form, farbeFuer: (tb: TeilBemalung) => number, betroffen: Betroffen, genau: number, nur?: Bereich) {
+    const pinsel = (f: number) => formPinsel(g, f, genau);
+    for (const e of teile) {
+      const tb = e.tb;
+      const p = pinsel(farbeFuer(tb));
+      const kandidaten: number[] = [];
+      e.bvh.shapecast({
+        intersectsBounds: (box) => {
+          const c = box.getCenter(new THREE.Vector3());
+          return g(c.x, c.y, c.z) - box.getSize(new THREE.Vector3()).length() / 2 < 0;
+        },
+        intersectsTriangle: (tri, i) => {
+          const L = Math.max(tri.a.distanceTo(tri.b), tri.b.distanceTo(tri.c), tri.c.distanceTo(tri.a));
+          if (Math.min(g(tri.a.x, tri.a.y, tri.a.z), g(tri.b.x, tri.b.y, tri.b.z), g(tri.c.x, tri.c.y, tri.c.z)) < L) kandidaten.push(i);
+          return false;
+        },
+      });
+      const flaeche = nur && nur.tb === tb ? new Set([...nur.ganz, ...nur.teile.keys()]) : null;
+      for (const d of kandidaten) {
+        if (!this.bereich.erlaubt(tb, d)) continue;
+        if (nur && !flaeche?.has(d)) continue;
+        const [a, b, c] = tb.ecken(d).map((v) => tb.punkt(v));
+        const k = nur && tb.baeume.has(d) ? malenNurFarbe(tb.knoten(d), a, b, c, p, nur.f) : malen(tb.knoten(d), a, b, c, p);
+        this.aendern(tb, d, k, betroffen);
+      }
+    }
   }
 
   /**
@@ -1522,3 +1663,4 @@ export function bandPinsel(z0: number, z1: number, f: number, genau: number): Pi
     },
   };
 }
+

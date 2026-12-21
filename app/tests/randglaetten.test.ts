@@ -83,3 +83,39 @@ test('Füllen mit Grenze: Fläche bleibt im erlaubten Band', () => {
   assert.ok(b.ganz.length > 0);
   for (const d of b.ganz) assert.ok(imBand(d));
 });
+
+test('Schräger Ring: Band um die Ebene durch drei Punkte', async () => {
+  const { schraegForm } = await import('../src/ringformen.ts');
+  const THREE = await import('three');
+  const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+  // Ebene steigt nach +x um 0,5 mm je mm an
+  const g = schraegForm([V(0, 0, 10), V(10, 0, 15), V(0, 10, 10)], 2)!;
+  assert.ok(g(0, 5, 10) < 0 && g(4, 5, 12) < 0, 'auf der Ebene innen');
+  assert.ok(g(4, 5, 10) > 0, 'waagerecht daneben außen');
+  assert.ok(Math.abs(g(0, 0, 10 + 1 / Math.cos(Math.atan(0.5)))) < 1e-6, 'Rand bei halber Breite');
+  assert.equal(schraegForm([V(0, 0, 0), V(1, 1, 1), V(2, 2, 2)], 1), null, 'auf einer Linie');
+});
+
+test('Streifen: Anzahl, gleiche Breite, Länge zur Seite', async () => {
+  const { streifenForm } = await import('../src/ringformen.ts');
+  const THREE = await import('three');
+  const g = streifenForm(new THREE.Vector3(0, 0, 0), new THREE.Vector3(10, 0, 0), 3, 2, 5)!;
+  // Streifen bei x 0–2, 4–6, 8–10
+  const innen = (x: number) => g(x, 0, 0) < 0;
+  assert.deepEqual([1, 3, 5, 7, 9].map(innen), [true, false, true, false, true]);
+  assert.ok(g(1, 4, 0) < 0 && g(1, 6, 0) > 0, 'reicht 5 mm zur Seite');
+});
+
+test('Form-Pinsel teilt den Rand fein und färbt innen', async () => {
+  const { formPinsel } = await import('../src/ringformen.ts');
+  const { malen, blaetter } = await import('../src/baum.ts');
+  const { blatt } = await import('../src/baum.ts');
+  const p = formPinsel((x) => x - 1, 2, 0.05);
+  const k = malen(blatt(1), [0, 0, 0], [2, 0, 0], [0, 2, 0], p);
+  let f2 = 0;
+  blaetter(k, [0, 0, 0], [2, 0, 0], [0, 2, 0], (a, b, c, f) => {
+    if (f === 2) f2 += Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])) / 2;
+  });
+  // Fläche x < 1 im Dreieck (0,0)(2,0)(0,2): 2 − 0,5 = 1,5
+  assert.ok(Math.abs(f2 - 1.5) < 0.05, `Fläche ${f2}`);
+});

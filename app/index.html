@@ -349,6 +349,13 @@
           <button class="chip" id="bereich-weg" title="Markierung weg (Strg+Z holt sie zurück)">Bereich aufheben</button>
         </div>
         <div id="opt-ring">
+          <div class="knopfreihe" id="ring-arten">
+            <button class="chip" data-ring-art="waagerecht" title="Ein Klick färbt die Schichten in dieser Höhe">Waagerecht</button>
+            <button class="chip" data-ring-art="schraeg" title="Drei Punkte anklicken, zum Beispiel vorne, links und rechts am Gürtel: Das Band folgt der schrägen Ebene durch die Punkte">Schräg</button>
+            <button class="chip" data-ring-art="streifen" title="Zwei Punkte quer über die Streifen klicken: Dazwischen entstehen gleich breite Streifen mit gleichem Abstand">Streifen</button>
+          </div>
+          <label class="regler" id="streifen-zahl-regler"><span>Streifen</span><input type="range" id="streifen-zahl" min="1" max="8" step="1" /><b id="streifen-zahl-wert"></b></label>
+          <label class="regler" id="streifen-laenge-regler" title="So weit reichen die Streifen zu jeder Seite der Linie zwischen deinen beiden Klicks"><span>Länge</span><input type="range" id="streifen-laenge" min="1" max="40" step="1" /><b id="streifen-laenge-wert"></b></label>
           <label class="regler" id="schichten-regler"><span>Schichten</span><input type="range" id="schichten" min="1" max="10" step="1" /><b id="schichten-wert"></b></label>
           <div class="schalter" title="Der Ring färbt nur die Farbfläche, auf die du klickst, und hält an der nächsten Farbgrenze an. Aus: rundherum um das ganze Objekt."><label><input type="checkbox" id="ring-flaeche" /> Nur diese Farbfläche</label></div>
         </div>

@@ -85,7 +85,7 @@ import { breiteVorschlag, GLAETT_FAKTOR, raenderGlaetten } from './randglaetten.
 import { GROESSTES_MASS, KLEINSTES_MASS, koerperHoehe, koerperNetz, type KoerperArt, type KoerperMasse } from './koerper.ts';
 import { fehlendeZeichen } from './textkoerper.ts';
 import { DEJAVU_SANS_BOLD } from './schrift-dejavu.ts';
-import { FORM_MAX, FORM_MIN, GROESSE_MAX, GROESSE_MIN, Maler, type Pinselform, type Schnittweise, type Werkzeug } from './malen.ts';
+import { FORM_MAX, FORM_MIN, GROESSE_MAX, GROESSE_MIN, Maler, type Pinselform, type RingArt, type Schnittweise, type Werkzeug } from './malen.ts';
 import { HUB_GRENZE, type HubRichtung } from './bereichwerkzeug.ts';
 import { befundSatz, eherFlach, lageVon } from './diagnose.ts';
 import type { Fuellart } from './fuellung.ts';
@@ -856,6 +856,11 @@ function werkzeugSatz(): string {
     case 'schichtblick':
       return 'So baut der Drucker das Modell auf. Die Schicht unter der Maus leuchtet in ihren Druckfarben, der Regler geht Schicht für Schicht durch.';
     case 'ring':
+      if (maler.e.ringArt !== 'waagerecht') {
+        const { gesetzt, noetig } = maler.ringPunktStand;
+        const was = maler.e.ringArt === 'schraeg' ? 'Drei Punkte rund ums Modell anklicken, wo das schräge Band liegen soll' : 'Zwei Punkte quer über die Stelle klicken, wo die Streifen hin sollen';
+        return gesetzt ? `${was}: Punkt ${gesetzt + 1} von ${noetig}.` : `${was}.`;
+      }
       return maler.e.nurFlaeche ? 'Klick färbt die Schichten unter der Maus auf dieser Farbfläche, Ziehen färbt weitere.' : 'Klick färbt die Schichten unter der Maus rundherum, Ziehen färbt weitere.';
     case 'farbwechsel':
       return 'Ohne AMS: Farbe wählen und aufs Modell klicken. Ab dieser Schicht wird alles bis oben so gedruckt, der Drucker hält dort zum Wechseln an.';
@@ -1064,7 +1069,16 @@ function malOptionenZeigen() {
     `${e.schichten} ${e.schichten === 1 ? 'Schicht' : 'Schichten'} = ${(e.schichten * h).toLocaleString('de-DE', { maximumFractionDigits: 2 })} mm. ` +
     `Schichthöhe ${h.toLocaleString('de-DE')} mm (erste ${h0.toLocaleString('de-DE')} mm) ${quelle}; der Ring rastet auf die Schichten ein.`;
 
+  if (w === 'ring') $('werkzeug-satz').textContent = werkzeugSatz();
   $<HTMLInputElement>('ring-flaeche').checked = e.nurFlaeche;
+  document.querySelectorAll<HTMLButtonElement>('[data-ring-art]').forEach((b) => b.classList.toggle('an', b.dataset.ringArt === e.ringArt));
+  $('streifen-zahl-regler').hidden = e.ringArt !== 'streifen';
+  $('streifen-laenge-regler').hidden = e.ringArt !== 'streifen';
+  $<HTMLInputElement>('streifen-zahl').value = String(e.streifenZahl);
+  $('streifen-zahl-wert').textContent = String(e.streifenZahl);
+  $<HTMLInputElement>('streifen-laenge').value = String(e.streifenLaenge);
+  $('streifen-laenge-wert').textContent = mm(e.streifenLaenge);
+  $('schichten-regler').querySelector('span')!.textContent = e.ringArt === 'waagerecht' ? 'Schichten' : 'Breite';
   // „An Kanten anhalten“ gilt fürs Füllen und für den Ring auf einer Farbfläche
   $('opt-fuellen').hidden = w !== 'fuellen' && !(w === 'ring' && !e.abHier && e.nurFlaeche);
   $<HTMLInputElement>('kanten').checked = e.kanten;
@@ -2926,6 +2940,7 @@ function werkzeugWaehlen(wahl: WerkzeugWahl) {
   // Ein anderes Werkzeug (Taste oder Knopf) verlässt „Reparieren“; Ansicht (Esc) bleibt dort, wie im Einfach-Modus
   if (werkstattReparieren && !wahlStellt && wahl !== 'ansicht') reparierenVerlassen();
   if (w !== 'schneiden') entwurfVerwerfen();
+  maler.ringPunkteVergessen();
   if (w !== 'ansicht') {
     scanSchliessen();
     putzenSchliessen();
@@ -4323,6 +4338,22 @@ $('groesse').addEventListener('input', (e) => {
 });
 $('schichten').addEventListener('input', (e) => {
   maler.e.schichten = Number((e.target as HTMLInputElement).value);
+  malOptionenZeigen();
+});
+$('ring-arten').addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLElement>('[data-ring-art]');
+  if (!b) return;
+  maler.e.ringArt = b.dataset.ringArt as RingArt;
+  maler.ringPunkteVergessen();
+  maler.vorschauAus();
+  malOptionenZeigen();
+});
+$('streifen-zahl').addEventListener('input', (e) => {
+  maler.e.streifenZahl = Number((e.target as HTMLInputElement).value);
+  malOptionenZeigen();
+});
+$('streifen-laenge').addEventListener('input', (e) => {
+  maler.e.streifenLaenge = Number((e.target as HTMLInputElement).value);
   malOptionenZeigen();
 });
 $('ring-flaeche').addEventListener('change', (e) => {
