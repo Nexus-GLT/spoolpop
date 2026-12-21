@@ -89,8 +89,7 @@ Tests: `cargo test -p farb-kern` (core) and `npm test` (UI). Both run automatica
 
 ## Code signing policy
 
-Windows installers are built and signed by GitHub Actions directly from this repository.
-Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+Windows installers are built by GitHub Actions directly from this repository. The installer is **not signed yet**; code signing is planned (free signing for open-source projects via SignPath Foundation, to be requested again once the project is better known). Until then, please check the SHA-256 checksum on the Releases page.
 Details and roles: [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md).
 
 ## License

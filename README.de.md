@@ -89,8 +89,7 @@ Tests: `cargo test -p farb-kern` (Rechenkern) und `npm test` (Oberfläche). Sie 
 
 ## Code-Signatur (Code signing policy)
 
-Die Windows-Installer werden über GitHub Actions direkt aus diesem Repository gebaut und signiert.
-Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+Die Windows-Installer werden über GitHub Actions direkt aus diesem Repository gebaut. Der Installer ist **noch nicht signiert**, eine Signatur ist geplant (kostenlose Open-Source-Signatur über die SignPath Foundation, neuer Antrag, sobald das Projekt bekannter ist). Bis dahin bitte die SHA-256-Prüfsumme auf der Release-Seite vergleichen.
 Details und Rollen: [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md).
 
 ## Lizenz
