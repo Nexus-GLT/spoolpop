@@ -8,7 +8,7 @@
     "Probier es gleich einmal selbst aus."
   ],
   "objekt": [
-    "Mit Objekt packst du ein ganzes Teil an und stellst es woanders hin.",
+    "Mit Größe und Lage packst du ein ganzes Teil an und stellst es woanders hin.",
     "Klick einmal auf das Modell. Jetzt ist es ausgewählt.",
     "Halt die linke Maustaste gedrückt und zieh es über die Platte. Wo du loslässt, bleibt es stehen.",
     "Hier oben kannst du es auch drehen, oder größer und kleiner machen.",
@@ -97,7 +97,7 @@
     "Bei diesem Modell finde ich keine dünne Stelle. Probier es mit einer Figur mit Kopf oder Ohren."
   ],
   "bereich": [
-    "Mit Bereich umrandest du eine Stelle. Klick Punkte rundherum aufs Modell und zum Schluss wieder auf den ersten.",
+    "Mit Umranden markierst du eine Stelle. Klick Punkte rundherum aufs Modell und zum Schluss wieder auf den ersten. Die Linie folgt dabei den Farbgrenzen.",
     "Dann wählst du, was damit passieren soll: färben, glätten, neu füllen, heben oder abtrennen.",
     "Probier es gleich einmal selbst aus."
   ],
@@ -122,8 +122,8 @@
     "Jetzt sind es zwei Stücke."
   ],
   "optimieren": [
-    "Optimieren macht zackige Farbränder gerade und spart Farbwechsel. Damit du es siehst, male ich erst mal Farbe mit zackigem Rand auf.",
-    "Dann klickst du auf Optimieren. Ich zeige dir vorher, was sich ändert.",
+    "Farbwechsel sparen macht zackige Farbränder gerade und entfernt Farbkrümel. Damit du es siehst, male ich erst mal Farbe mit zackigem Rand auf.",
+    "Dann klickst du auf Farbwechsel sparen. Ich zeige dir vorher, was sich ändert.",
     "Passt es, klickst du auf Übernehmen."
   ],
   "schichtreparatur": [
