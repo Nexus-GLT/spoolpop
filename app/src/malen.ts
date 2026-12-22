@@ -10,7 +10,7 @@
 
 import * as THREE from 'three';
 import type { Ansicht, Bildpunkt, Griff, Netzeintrag, Treffer, Zeigerart } from './ansicht.ts';
-import { AUSSEN, INNEN, RAND, blatt, blattBei, langeSeiten, malen, type Ecke, type Pinsel } from './baum.ts';
+import { AUSSEN, INNEN, RAND, blatt, blattBei, langeSeiten, malen, malenNurFarbe, type Ecke, type Pinsel } from './baum.ts';
 import type { Betroffen, TeilBemalung, Verlauf } from './bemalung.ts';
 import { SCHNITT_FARBE, type Schnittvorschlag } from './entwurf.ts';
 import { bereichFaerben, Fueller, imBereich, type Bereich } from './fuellen.ts';
@@ -19,11 +19,15 @@ import { Bereichwerkzeug } from './bereichwerkzeug.ts';
 import { Biegewerkzeug } from './biegewerkzeug.ts';
 import { Koerperwerkzeug } from './koerperwerkzeug.ts';
 import { Freischnittwerkzeug } from './freischnittwerkzeug.ts';
+import { formPinsel, schraegForm, streifenForm, type Form } from './ringformen.ts';
+import { einrasten as randEinrasten, randLinie, randNachziehen, type Randpunkt } from './randgerade.ts';
 
-export type Werkzeug = 'ansicht' | 'pinsel' | 'ring' | 'fuellen' | 'pipette' | 'teilen' | 'schneiden' | 'formen' | 'bereich' | 'koerper' | 'biegen';
+export type Werkzeug = 'ansicht' | 'pinsel' | 'ring' | 'fuellen' | 'pipette' | 'teilen' | 'schneiden' | 'formen' | 'bereich' | 'koerper' | 'biegen' | 'randgerade';
 export type Pinselform = 'kreis' | 'quadrat' | 'kugel' | 'dreieck';
 /** Schneiden: gerade (waagerecht oder Linie), an der Engstelle, frei mit Punkten oder mit einem Körper als Form */
 export type Schnittweise = 'gerade' | 'linie' | 'engstelle' | 'frei' | 'koerper';
+
+export type RingArt = 'waagerecht' | 'schraeg' | 'streifen';
 
 export interface MalEinstellungen {
   werkzeug: Werkzeug;
@@ -36,7 +40,17 @@ export interface MalEinstellungen {
   schichten: number;
   /** Ring-Pinsel „Farbwechsel nach Höhe“: ab der Schicht unter der Maus bis ganz oben, alles auf der Platte */
   abHier: boolean;
-  /** Füllen: an Knicken anhalten */
+  /** Ring-Pinsel: waagerecht (ein Klick), schräg (Ebene aus drei Klicks) oder Streifen (zwei Klicks quer darüber) */
+  ringArt: RingArt;
+  /** Streifen: wie viele zwischen den beiden Klicks */
+  streifenZahl: number;
+  /** Streifen: wie weit sie zu jeder Seite der Klicklinie reichen (mm) */
+  streifenLaenge: number;
+  /** Rand nachziehen: Wellen bis zu dieser Länge (mm) verschwinden, 0 = ganz gerade */
+  randWelle: number;
+  /** Ring-Pinsel: nur die angeklickte Farbfläche färben (hält an Farbgrenzen und, mit `kanten`, an Knicken an) */
+  nurFlaeche: boolean;
+  /** Füllen und Ring: an Knicken anhalten */
   kanten: boolean;
   /** Füllen: Knickwinkel in Grad */
   winkel: number;
@@ -122,6 +136,11 @@ export class Maler {
     form: 'kreis',
     schichten: 1,
     abHier: false,
+    ringArt: 'waagerecht',
+    streifenZahl: 3,
+    streifenLaenge: 8,
+    randWelle: 8,
+    nurFlaeche: true,
     kanten: false,
     winkel: 30,
     symmetrie: false,
@@ -138,6 +157,12 @@ export class Maler {
   private maus: { x: number; y: number; shift: boolean } | null = null;
   private fueller = new Map<TeilBemalung, Fueller>();
   private vorschau: { b: Bereich; schluessel: string } | null = null;
+  /** Schräger Ring und Streifen: die bisher geklickten Punkte */
+  private ringPunkte: Treffer[] = [];
+  /** Rand nachziehen: eingerasteter Anfang */
+  private randPunkt: { e: Netzeintrag; p: Randpunkt } | null = null;
+  /** Rand nachziehen: der letzte fertige Rand (zum Ändern der Glättung) und der Stand danach */
+  private randLetzter: { e: Netzeintrag; a: Randpunkt; b: Randpunkt; stand: number } | null = null;
   /** Schnittlinie, die gerade gezogen wird (Bildschirmpunkte) */
   private linie: { von: Bildpunkt; bis: Bildpunkt } | null = null;
   /** Maus auf dem Modell gedrückt (Schneiden): schneidet beim Loslassen, wenn sie still blieb */
@@ -499,6 +524,9 @@ export class Maler {
       case 'fuellen':
         this.fuellen(t, ev.shiftKey !== this.e.umkehren);
         return;
+      case 'randgerade':
+        this.randPunktSetzen(t);
+        return;
       case 'teilen':
         this.ansicht.vorschau(null);
         this.vorschau = null;
@@ -511,6 +539,11 @@ export class Maler {
           this.linealZug = { von, bis: von, radieren: ev.shiftKey !== this.e.umkehren };
           this.ansicht.zeigerAus();
           this.linealZeigen();
+          return;
+        }
+        if (this.vorschau?.schluessel === 'ring') this.vorschauAus();
+        if (this.e.werkzeug === 'ring' && this.e.ringArt !== 'waagerecht' && !this.e.abHier) {
+          this.ringPunktSetzen(t, ev.shiftKey !== this.e.umkehren);
           return;
         }
         this.verlauf.beginnen();
@@ -979,13 +1012,29 @@ export class Maler {
         this.ansicht.zeigerSetzen(this.pinselZeiger(), t.punkt, t.normale, this.e.groesse / 2, farbe);
         break;
       case 'ring': {
+        if (this.e.ringArt !== 'waagerecht' && !this.e.abHier) {
+          this.ansicht.zeigerSetzen('kreis', t.punkt, t.normale, 0.6, farbe);
+          break;
+        }
         const [z0, z1] = this.band(t.punkt.z);
         const box = this.e.abHier ? this.ansicht.alleBox() : this.ansicht.objektBox(t.e.objektNr);
         this.ansicht.zeigerBandSetzen(box, z0, Math.min(z1, box.max.z + 0.01), farbe);
+        if (this.e.nurFlaeche && !this.e.abHier) {
+          // Welche Farbfläche gefärbt würde (hell in der Malfarbe)
+          const b = this.ringFlaeche(t, z0, z1);
+          this.vorschau = { b, schluessel: 'ring' };
+          const hell = new THREE.Color(farbe).lerp(new THREE.Color(0xffffff), 0.45);
+          const erlaubt = (d: number) => this.bereich.erlaubt(t.e.tb, d);
+          this.ansicht.vorschau({ e: t.e, farbe: hell, ganz: b.ganz.filter(erlaubt), teile: new Map([...b.teile].filter(([d]) => erlaubt(d))) });
+        } else if (this.vorschau?.schluessel === 'ring') this.vorschauAus();
         break;
       }
       case 'pipette':
         this.ansicht.zeigerSetzen('kreis', t.punkt, t.normale, 0.6, this.dienste.farbe(this.filamentBei(t)));
+        break;
+      case 'randgerade':
+        this.ansicht.zeigerSetzen('kreis', t.punkt, t.normale, 0.4, '#ffbe0b');
+        this.randVorschau(t);
         break;
       case 'fuellen':
         this.ansicht.zeigerAus();
@@ -1108,7 +1157,7 @@ export class Maler {
     const betroffen: Betroffen = new Map();
     if (this.e.werkzeug === 'ring') {
       // „Ab hier nach oben“ färbt beim Klick; Ziehen würde immer wieder alles darüber neu malen
-      if (!this.e.abHier || !zug.letzter) this.ringMalen(t.punkt.z, zug.objektNr, zug.radieren, betroffen);
+      if (!this.e.abHier || !zug.letzter) this.ringMalen(t.punkt.z, zug.objektNr, zug.radieren, betroffen, t);
     } else {
       const r = this.e.groesse / 2;
       const ziel = t.punkt;
@@ -1192,10 +1241,228 @@ export class Maler {
     return [grenze(start), grenze(start + this.e.schichten)];
   }
 
-  private ringMalen(z: number, objektNr: number, radieren: boolean, betroffen: Betroffen) {
+  private ringMalen(z: number, objektNr: number, radieren: boolean, betroffen: Betroffen, t?: Treffer) {
     const [z0, z1] = this.band(z);
+    if (t && this.e.nurFlaeche && !this.e.abHier) {
+      this.bandMalen([t.e], z0, z1, (tb) => (radieren ? tb.grund : this.e.filament), betroffen, this.ringFlaeche(t, z0, z1));
+      return;
+    }
     const teile = this.e.abHier ? [...this.ansicht.eintraege] : this.teileDesObjekts(objektNr);
     this.bandMalen(teile, z0, z1, (tb) => (radieren ? tb.grund : this.e.filament), betroffen);
+  }
+
+  /** Die angeklickte Farbfläche, soweit sie im Band z0–z1 liegt (an Farbgrenzen, mit „Kanten“ auch an Knicken zu Ende) */
+  ringFlaeche(t: Treffer, z0: number, z1: number): Bereich {
+    const tb = t.e.tb;
+    const P = tb.teil.positionen, I = tb.teil.indizes;
+    const imBand = (d: number) => {
+      const a = P[I[d * 3] * 3 + 2], b = P[I[d * 3 + 1] * 3 + 2], c = P[I[d * 3 + 2] * 3 + 2];
+      return Math.max(a, b, c) > z0 && Math.min(a, b, c) < z1;
+    };
+    return this.fuellerFuer(tb).bereich(t.d, schwerpunkt(t), this.e.kanten ? THREE.MathUtils.degToRad(this.e.winkel) : null, imBand);
+  }
+
+  /** Wie viele Punkte für schrägen Ring / Streifen schon gesetzt sind und wie viele es braucht */
+  get ringPunktStand(): { gesetzt: number; noetig: number } {
+    return { gesetzt: this.ringPunkte.length, noetig: this.e.ringArt === 'schraeg' ? 3 : 2 };
+  }
+
+  /** Gesetzte Punkte vergessen (Werkzeug- oder Artwechsel, Esc) */
+  ringPunkteVergessen() {
+    if (!this.ringPunkte.length && !this.randPunkt) return;
+    this.ringPunkte = [];
+    if (this.randPunkt) this.ansicht.bereichEntwurfZeigen(null);
+    this.randPunkt = null;
+    this.ansicht.markieren(null);
+  }
+
+  /** Rand nachziehen: Anfang gesetzt? */
+  get randPunktGesetzt() {
+    return this.randPunkt !== null;
+  }
+
+  /** Rand nachziehen: Lässt sich der letzte Rand noch anders glätten (seitdem nichts geändert)? */
+  get randAenderbar() {
+    return this.randLetzter !== null && this.randLetzter.stand === this.verlauf.stand;
+  }
+
+  private get randWelle() {
+    return this.e.randWelle || Infinity;
+  }
+
+  /** Rand nachziehen: Linie vom Anfang bis zur Maus zeigen, so wie der Rand danach läuft */
+  private randVorschau(t: Treffer) {
+    const von = this.randPunkt;
+    if (!von) return;
+    const l = von.e === t.e ? randLinie(this.fuellerFuer(t.e.tb), von.p, { p: [t.punkt.x, t.punkt.y, t.punkt.z], d: t.d }, this.randWelle) : '';
+    // Nicht am Farbrand: nur der Anfang bleibt stehen
+    this.ansicht.bereichEntwurfZeigen(von.e, [...von.p.p], typeof l === 'string' ? [] : l.punkte.flatMap((p) => [...p]));
+  }
+
+  /** Rand nachziehen: erster Klick merkt den Anfang, der zweite glättet den Rand bis dorthin */
+  private randPunktSetzen(t: Treffer) {
+    const p: Randpunkt = { p: [t.punkt.x, t.punkt.y, t.punkt.z], d: t.d };
+    if (!this.randPunkt || this.randPunkt.e !== t.e) {
+      this.ringPunkteVergessen();
+      const r = randEinrasten(this.fuellerFuer(t.e.tb), p);
+      if (!r) {
+        this.dienste.melden('Hier ist kein Farbrand. Klick genau auf die Grenze zwischen zwei Farben.');
+        return;
+      }
+      this.randPunkt = { e: t.e, p: r };
+      this.ansicht.bereichEntwurfZeigen(t.e, [...r.p]);
+      this.dienste.einstellungenGeaendert();
+      return;
+    }
+    const a = this.randPunkt.p;
+    const fehler = this.randZiehen(t.e, a, p);
+    // Bei einem Fehler bleibt der Anfang stehen, nur das Ende muss neu geklickt werden
+    if (fehler) this.dienste.melden(fehler);
+    else this.ringPunkteVergessen();
+    this.dienste.einstellungenGeaendert();
+  }
+
+  /** Rand zwischen zwei Punkten umfärben, ein Schritt für „Zurück“. Liefert den Grund, wenn es nicht geht. */
+  private randZiehen(e: Netzeintrag, a: Randpunkt, b: Randpunkt): string | null {
+    const tb = e.tb;
+    // An der neuen Linie viermal feiner als die Dreiecke dort, damit sie glatt aussieht
+    const P = tb.teil.positionen, [i0, i1, i2] = tb.ecken(b.d ?? 0);
+    const kante = (u: number, v: number) => Math.hypot(P[u * 3] - P[v * 3], P[u * 3 + 1] - P[v * 3 + 1], P[u * 3 + 2] - P[v * 3 + 2]);
+    const genau = Math.min(0.1, Math.max(0.01, Math.max(kante(i0, i1), kante(i1, i2), kante(i2, i0)) / 4));
+    const r = randNachziehen(this.fuellerFuer(tb), a, b, this.randWelle, genau);
+    if (r.fehler) return r.fehler;
+    this.verlauf.beginnen();
+    const betroffen: Betroffen = new Map();
+    for (const { d, k } of r.aenderungen) if (this.bereich.erlaubt(tb, d)) this.aendern(tb, d, k, betroffen);
+    for (const [tb2, ds] of betroffen) this.ansicht.aktualisieren(tb2, ds);
+    const geaendert = this.verlauf.beenden();
+    this.randLetzter = geaendert ? { e, a, b, stand: this.verlauf.stand } : null;
+    if (geaendert) this.dienste.geaendert();
+    return null;
+  }
+
+  /** Rand nachziehen: Glättung wählen; der eben gezogene Rand wird damit neu gezogen */
+  randWelleSetzen(welle: number) {
+    if (this.e.randWelle === welle) return;
+    this.e.randWelle = welle;
+    const l = this.randLetzter;
+    if (l && this.randAenderbar && !this.randPunkt) {
+      this.betroffenZeigen(this.verlauf.rueckgaengig());
+      const fehler = this.randZiehen(l.e, l.a, l.b);
+      if (fehler) {
+        this.betroffenZeigen(this.verlauf.wiederholen());
+        this.randLetzter = { ...l, stand: this.verlauf.stand };
+        this.dienste.melden(fehler);
+      }
+    }
+    this.dienste.einstellungenGeaendert();
+  }
+
+  /** Schräger Ring / Streifen: Punkt merken; mit dem letzten nötigen Punkt wird gefärbt */
+  private ringPunktSetzen(t: Treffer, radieren: boolean) {
+    if (this.ringPunkte.length && this.ringPunkte[0].e !== t.e) this.ringPunkte = [];
+    this.ringPunkte.push({ ...t, punkt: t.punkt.clone(), normale: t.normale.clone() });
+    const { noetig } = this.ringPunktStand;
+    if (this.ringPunkte.length < noetig) {
+      this.ansicht.markieren(this.ringPunkte.map((p) => [p.punkt.x, p.punkt.y, p.punkt.z]));
+      this.dienste.einstellungenGeaendert();
+      return;
+    }
+    const punkte = this.ringPunkte.map((p) => p.punkt);
+    const letzter = this.ringPunkte[this.ringPunkte.length - 1];
+    this.ringPunkte = [];
+    this.ansicht.markieren(null);
+    const [h0, h] = this.dienste.schichten();
+    const breite = Math.max(h0, this.e.schichten * h);
+    const g = this.e.ringArt === 'schraeg' ? schraegForm(punkte, breite) : streifenForm(punkte[0], punkte[1], this.e.streifenZahl, breite, this.e.streifenLaenge);
+    if (!g) {
+      this.dienste.melden('Die Punkte liegen auf einer Linie. Setz sie etwas weiter auseinander, rund um das Modell.');
+      this.dienste.einstellungenGeaendert();
+      return;
+    }
+    this.verlauf.beginnen();
+    const betroffen: Betroffen = new Map();
+    const f = (tb: TeilBemalung) => (radieren ? tb.grund : this.e.filament);
+    const genau = Math.min(h0, h) / 4;
+    if (this.e.nurFlaeche) {
+      // Fläche je Klickpunkt (beim Streifen liegt der erste Klick oft zwischen zwei Streifen)
+      for (const t of this.e.ringArt === 'schraeg' ? [letzter] : [letzter, ...this.streifenTreffer(letzter, punkte, g)]) {
+        const b = this.formFlaeche(t, g);
+        this.formMalen([t.e], g, f, betroffen, genau, b);
+      }
+    } else this.formMalen(this.teileDesObjekts(letzter.e.objektNr), g, f, betroffen, genau);
+    for (const [tb, ds] of betroffen) this.ansicht.aktualisieren(tb, ds);
+    if (this.verlauf.beenden()) this.dienste.geaendert();
+    this.dienste.einstellungenGeaendert();
+  }
+
+  /** Streifen: Startpunkte für die Flächensuche in jedem Streifen (Dreieck auf der Klicklinie in Streifenmitte) */
+  private streifenTreffer(t: Treffer, punkte: THREE.Vector3[], g: Form): Treffer[] {
+    const aus: Treffer[] = [];
+    const tb = t.e.tb;
+    const P = tb.teil.positionen, I = tb.teil.indizes;
+    const [a, b] = punkte;
+    const n = this.e.streifenZahl;
+    for (let i = 0; i < n; i++) {
+      const m = a.clone().lerp(b, (i + 0.5) / n);
+      // nächstes Dreieck (Schwerpunkt) zu m, das in der Form liegt
+      let beste = -1, bestA = Infinity;
+      for (let d = 0; d < tb.dreiecke; d++) {
+        const x = (P[I[d * 3] * 3] + P[I[d * 3 + 1] * 3] + P[I[d * 3 + 2] * 3]) / 3;
+        if (Math.abs(x - m.x) > 3) continue;
+        const y = (P[I[d * 3] * 3 + 1] + P[I[d * 3 + 1] * 3 + 1] + P[I[d * 3 + 2] * 3 + 1]) / 3;
+        const z = (P[I[d * 3] * 3 + 2] + P[I[d * 3 + 1] * 3 + 2] + P[I[d * 3 + 2] * 3 + 2]) / 3;
+        const ab = Math.hypot(x - m.x, y - m.y, z - m.z);
+        if (ab < bestA && g(x, y, z) < 0) { bestA = ab; beste = d; }
+      }
+      if (beste >= 0 && bestA < 3) aus.push({ e: t.e, d: beste, punkt: m, normale: t.normale });
+    }
+    return aus;
+  }
+
+  /** Die Farbfläche am Treffer, soweit Dreiecke die Form berühren */
+  private formFlaeche(t: Treffer, g: Form): Bereich {
+    const tb = t.e.tb;
+    const P = tb.teil.positionen, I = tb.teil.indizes;
+    const beruehrt = (d: number) => {
+      let lo = Infinity, L = 0;
+      for (let j = 0; j < 3; j++) {
+        const v = I[d * 3 + j] * 3, w = I[d * 3 + ((j + 1) % 3)] * 3;
+        lo = Math.min(lo, g(P[v], P[v + 1], P[v + 2]));
+        L = Math.max(L, Math.hypot(P[v] - P[w], P[v + 1] - P[w + 1], P[v + 2] - P[w + 2]));
+      }
+      return lo < L;
+    };
+    return this.fuellerFuer(tb).bereich(t.d, schwerpunkt(t), this.e.kanten ? THREE.MathUtils.degToRad(this.e.winkel) : null, beruehrt);
+  }
+
+  /** Alles innerhalb der Form färben (Form: < 0 innen, ändert sich höchstens so schnell wie der Abstand) */
+  private formMalen(teile: Netzeintrag[], g: Form, farbeFuer: (tb: TeilBemalung) => number, betroffen: Betroffen, genau: number, nur?: Bereich) {
+    const pinsel = (f: number) => formPinsel(g, f, genau);
+    for (const e of teile) {
+      const tb = e.tb;
+      const p = pinsel(farbeFuer(tb));
+      const kandidaten: number[] = [];
+      e.bvh.shapecast({
+        intersectsBounds: (box) => {
+          const c = box.getCenter(new THREE.Vector3());
+          return g(c.x, c.y, c.z) - box.getSize(new THREE.Vector3()).length() / 2 < 0;
+        },
+        intersectsTriangle: (tri, i) => {
+          const L = Math.max(tri.a.distanceTo(tri.b), tri.b.distanceTo(tri.c), tri.c.distanceTo(tri.a));
+          if (Math.min(g(tri.a.x, tri.a.y, tri.a.z), g(tri.b.x, tri.b.y, tri.b.z), g(tri.c.x, tri.c.y, tri.c.z)) < L) kandidaten.push(i);
+          return false;
+        },
+      });
+      const flaeche = nur && nur.tb === tb ? new Set([...nur.ganz, ...nur.teile.keys()]) : null;
+      for (const d of kandidaten) {
+        if (!this.bereich.erlaubt(tb, d)) continue;
+        if (nur && !flaeche?.has(d)) continue;
+        const [a, b, c] = tb.ecken(d).map((v) => tb.punkt(v));
+        const k = nur && tb.baeume.has(d) ? malenNurFarbe(tb.knoten(d), a, b, c, p, nur.f) : malen(tb.knoten(d), a, b, c, p);
+        this.aendern(tb, d, k, betroffen);
+      }
+    }
   }
 
   /**
@@ -1213,7 +1480,7 @@ export class Maler {
   }
 
   /** Band zwischen z0 und z1 auf den Teilen färben (genau auf den Schichtgrenzen geteilt) */
-  private bandMalen(teile: Netzeintrag[], z0: number, z1: number, farbeFuer: (tb: TeilBemalung) => number, betroffen: Betroffen) {
+  private bandMalen(teile: Netzeintrag[], z0: number, z1: number, farbeFuer: (tb: TeilBemalung) => number, betroffen: Betroffen, nur?: Bereich) {
     const [h0, h] = this.dienste.schichten();
     const genau = Math.min(h0, h) / 4;
     for (const e of teile) {
@@ -1230,10 +1497,14 @@ export class Maler {
           return false;
         },
       });
+      const flaeche = nur && nur.tb === tb ? new Set([...nur.ganz, ...nur.teile.keys()]) : null;
       for (const d of kandidaten) {
         if (!this.bereich.erlaubt(tb, d)) continue;
+        if (nur && !flaeche?.has(d)) continue;
         const [a, b, c] = tb.ecken(d).map((v) => tb.punkt(v));
-        this.aendern(tb, d, malen(tb.knoten(d), a, b, c, pinsel), betroffen);
+        // Unterteilte Dreiecke am Rand der Fläche: nur die Teile in der Farbe der Fläche umfärben
+        const k = nur && tb.baeume.has(d) ? malenNurFarbe(tb.knoten(d), a, b, c, pinsel, nur.f) : malen(tb.knoten(d), a, b, c, pinsel);
+        this.aendern(tb, d, k, betroffen);
       }
     }
   }
@@ -1491,3 +1762,4 @@ export function bandPinsel(z0: number, z1: number, f: number, genau: number): Pi
     },
   };
 }
+

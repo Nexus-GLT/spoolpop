@@ -15,8 +15,10 @@ test('Rundgang: jeder Satz kommt genau einmal und der Reihe nach dran', () => {
 test('Rundgang: die gezeigten Knöpfe stehen in der Oberfläche', () => {
   const html = lesen('index.html');
   for (const id of ['check-knopf', 'bambu', 'start-rundgang', 'zurueck-oben', 'zurueck']) assert.ok(html.includes(`id="${id}"`), id);
-  for (const g of ['reparieren', 'faerben', 'formen', 'trennen', 'schichten'])
-    for (const art of ['aufgabe', 'gruppe']) assert.ok(html.includes(`data-${art}="${g}"`), `${art} ${g}`);
+  // Seit 0.9.17 eine Oberfläche: sechs Aufgaben in der Leiste
+  for (const g of ['oeffnen', 'reparieren', 'faerben', 'formen', 'trennen', 'drucken']) assert.ok(html.includes(`data-gruppe="${g}"`), `gruppe ${g}`);
+  const buch = lesen('src/vorfuehrung.ts');
+  assert.ok(buch.includes("['formen', 'trennen', 'drucken']"));
   const main = lesen('src/main.ts');
   for (const id of ['anmalen', 'malen']) assert.ok(main.includes(`id: '${id}'`), id);
 });
