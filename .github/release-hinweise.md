@@ -1,5 +1,14 @@
 **Beta / Vorabversion** – zum Ausprobieren, ohne Gewähr. / *Beta pre-release – for testing, no warranty.*
 
+### Neu seit 0.9.15
+
+- **Eine Oberfläche statt zwei:** Der Umschalter Einfach/Werkstatt ist weg. Links stehen sechs Aufgaben: Öffnen, Reparieren, Färben, Formen, Teilen, Drucken.
+- **Ränder glätten:** macht zackige Farbränder im ganzen Modell auf einmal glatt.
+- **Rand nachziehen:** zwei Klicks auf einen welligen Farbrand, dazwischen verschwinden die Wellen, Rundungen bleiben.
+- **Umranden:** Die Linie folgt von selbst dem Farbrand und läuft ruhig.
+- **Ringe und Streifen:** auch schräg, auf Wunsch nur auf einer Farbfläche.
+- **Hilfen überarbeitet:** Rundgang und das kleine „i“ passen zur neuen Oberfläche.
+
 ### Installieren (Windows 10/11)
 
 1. `Spoolpop_…_x64-setup.exe` unten herunterladen.
@@ -9,6 +18,10 @@
 
 Spoolpop läuft komplett auf deinem Rechner und baut keine Verbindung ins Internet auf. Siehe [Datenschutz](../../blob/main/DATENSCHUTZ.md).
 Fehler gefunden? Bitte [hier melden](../../issues/new/choose).
+
+### What's new since 0.9.15
+
+One interface with six tasks instead of two modes, smoothing of jagged color edges, retracing a single edge with two clicks, outlines that follow color edges, slanted rings and stripes, updated in-app help.
 
 ### Install (Windows 10/11)
 

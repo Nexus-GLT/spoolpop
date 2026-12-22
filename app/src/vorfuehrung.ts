@@ -29,6 +29,8 @@ export interface VorfuehrDienste {
   /** Werkstatt: Gruppe, in der ein Werkzeug steht */
   gruppeVon: (werkzeug: string) => string | null;
   /** Schichten reparieren: wo die gewählte Schicht zu packen ist und wohin sie gehört (null = noch keine Schichten zu sehen) */
+  /** Farbe des Modells unter einem Bildschirmpunkt (null: daneben) */
+  farbeBei: (x: number, y: number) => number | null;
   stapelZug: () => { von: { x: number; y: number }; nach: { x: number; y: number } } | null;
 }
 
@@ -274,9 +276,9 @@ export class Buehne {
     await this.hoch();
   }
 
-  /** Mit gedrückter Taste eine Welle quer über (x, y) malen (eineinhalb Bögen) */
-  async welle(x: number, y: number, breite: number, ms: number) {
-    const hoehe = breite * 0.16;
+  /** Mit gedrückter Taste eine Welle quer über (x, y) malen (`boegen` halbe Wellen, `hoehe` als Anteil der Breite) */
+  async welle(x: number, y: number, breite: number, ms: number, boegen = 3, anteil = 0.16) {
+    const hoehe = breite * anteil;
     const beginn = performance.now();
     await this.hand.gehe(x - breite / 2, y, 500, this.pruefen);
     await this.runter(0);
@@ -285,7 +287,7 @@ export class Buehne {
       const t = Math.min(1, (performance.now() - beginn - 500) / ms);
       const u = Math.max(0, t);
       const px = x - breite / 2 + breite * u;
-      const py = y + Math.sin(u * Math.PI * 3) * hoehe;
+      const py = y + Math.sin(u * Math.PI * boegen) * hoehe;
       this.hand.setzen(px, py);
       this.zeiger('pointermove', px, py, -1, 1);
       if (t >= 1) break;
@@ -1287,6 +1289,33 @@ Object.assign(DREHBUECHER, {
   },
 } satisfies Record<string, Drehbuch>);
 
+/** Wechsel sparen und Ränder glätten: Farbe mit zackigem Rand aufmalen, rechnen lassen, übernehmen */
+async function optimierenZeigen(b: Buehne) {
+  const p = b.modellPunkt(0.5, 0.3, 0.6);
+  if (!p) return;
+  const proMm = b.pixelProMm(p.x, p.y);
+  const groesse = b.a.alleBox().getSize(new THREE.Vector3()).length() || 50;
+  const breite = Math.min(260, groesse * 0.3 * proMm);
+  await b.sag(0, async () => {
+    await b.farbeWaehlen();
+    b.v.d.einstellen('pinsel');
+    // eine Farbfläche mit zackigem Rand: drei Wellen übereinander
+    for (const dy of [-0.08, 0, 0.08]) await b.welle(p.x, p.y + dy * breite, breite, 1100);
+  });
+  await b.sag(1, async () => {
+    await b.werkzeugWaehlen(true);
+    const k = b.sichtbar('#opt-los');
+    if (k && !(k as HTMLButtonElement).disabled) await b.klickeKnopf(k, 900);
+    await b.fertig(60000);
+    await b.warteAuf(() => !!b.sichtbar('#opt-uebernehmen'), 3000);
+  });
+  await b.sag(2, async () => {
+    const k = b.sichtbar('#opt-uebernehmen');
+    if (k) await b.klickeKnopf(k, 900);
+    await b.fertig();
+  });
+}
+
 // ---------- Gruppe Schichten: ansehen, färben, ohne AMS, trennen, optimieren, reparieren; am Ende alles zurück
 
 Object.assign(DREHBUECHER, {
@@ -1319,7 +1348,7 @@ Object.assign(DREHBUECHER, {
   },
 
   ring: {
-    titel: 'ganze Schichten rundherum färben',
+    titel: 'Ringe und Streifen färben',
     startansicht: true,
     async lauf(b: Buehne) {
       const p = b.modellPunkt(0.5, 0.3, 0.55);
@@ -1387,31 +1416,65 @@ Object.assign(DREHBUECHER, {
   },
 
   optimieren: {
-    titel: 'zackige Farbränder gerade machen',
+    titel: 'seltener die Farbe wechseln',
+    startansicht: true,
+    lauf: optimierenZeigen,
+  },
+
+  randglatt: {
+    titel: 'alle zackigen Farbränder glätten',
+    startansicht: true,
+    lauf: optimierenZeigen,
+  },
+
+  randgerade: {
+    titel: 'einen welligen Farbrand ruhig machen',
     startansicht: true,
     async lauf(b: Buehne) {
-      const p = b.modellPunkt(0.5, 0.3, 0.6);
+      const p = b.modellPunkt(0.5, 0.3, 0.62);
       if (!p) return;
       const proMm = b.pixelProMm(p.x, p.y);
       const groesse = b.a.alleBox().getSize(new THREE.Vector3()).length() || 50;
-      const breite = Math.min(260, groesse * 0.3 * proMm);
+      const breite = Math.min(240, groesse * 0.28 * proMm);
+      const boegen = 11;
+      const anteil = 0.045;
       await b.sag(0, async () => {
         await b.farbeWaehlen();
         b.v.d.einstellen('pinsel');
-        // eine Farbfläche mit zackigem Rand: drei Wellen übereinander
-        for (const dy of [-0.08, 0, 0.08]) await b.welle(p.x, p.y + dy * breite, breite, 1100);
+        // Kurze Wellen, die „Normal“ (bis 8 mm) wegnimmt
+        await b.welle(p.x, p.y, breite, 3200, boegen, anteil);
+        await b.fertig();
       });
+      // Oberer Rand der gemalten Welle, kurz nach dem Anfang und kurz vor dem Ende
+      const rand = (u: number) => {
+        const x = p.x + (u - 0.5) * breite;
+        const y = p.y + Math.sin(u * Math.PI * boegen) * breite * anteil;
+        const farbe = b.v.d.farbeBei(x, y);
+        for (let dy = 1; dy < breite; dy++) {
+          const f = b.v.d.farbeBei(x, y - dy);
+          if (f === null) return null;
+          if (f !== farbe) return { x, y: y - dy };
+        }
+        return null;
+      };
+      const von = rand(0.12);
+      const bis = rand(0.88);
+      if (!von || !bis) return;
       await b.sag(1, async () => {
         await b.werkzeugWaehlen(true);
-        const k = b.sichtbar('#opt-los');
-        if (k && !(k as HTMLButtonElement).disabled) await b.klickeKnopf(k, 900);
-        await b.fertig(60000);
-        await b.warteAuf(() => !!b.sichtbar('#opt-uebernehmen'), 3000);
+        await b.hand.gehe(von.x, von.y, 900, b.pruefen);
+        await b.warte(300);
+        await b.klick();
       });
       await b.sag(2, async () => {
-        const k = b.sichtbar('#opt-uebernehmen');
-        if (k) await b.klickeKnopf(k, 900);
+        await b.hand.gehe(bis.x, bis.y, 1500, b.pruefen);
+        await b.warte(300);
+        await b.klick();
         await b.fertig();
+      });
+      await b.sag(3, async () => {
+        const w = b.sichtbar('#rand-wellen');
+        if (w) await b.zeigeAuf(w, 1000);
       });
     },
   },
@@ -1501,7 +1564,7 @@ Object.assign(DREHBUECHER, {
       });
       // Ab hier nur zeigen: ein Klick könnte eigene Schritte zurücknehmen, prüfen oder Bambu Studio öffnen
       await b.sag(4, async () => {
-        for (const name of ['formen', 'trennen', 'schichten']) {
+        for (const name of ['formen', 'trennen', 'drucken']) {
           const g = gruppe(name);
           if (!g) continue;
           await b.zeigeAuf(g, 800);

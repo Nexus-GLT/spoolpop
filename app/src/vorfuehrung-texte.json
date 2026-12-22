@@ -8,7 +8,7 @@
     "Probier es gleich einmal selbst aus."
   ],
   "objekt": [
-    "Mit Objekt packst du ein ganzes Teil an und stellst es woanders hin.",
+    "Mit Größe und Lage packst du ein ganzes Teil an und stellst es woanders hin.",
     "Klick einmal auf das Modell. Jetzt ist es ausgewählt.",
     "Halt die linke Maustaste gedrückt und zieh es über die Platte. Wo du loslässt, bleibt es stehen.",
     "Hier oben kannst du es auch drehen, oder größer und kleiner machen.",
@@ -46,7 +46,7 @@
     "Verrutscht? Zurück nimmt den letzten Strich wieder weg."
   ],
   "fuellen": [
-    "Mit Füllen färbst du eine ganze Fläche auf einmal. Zuerst suchst du dir rechts eine Farbe aus.",
+    "Mit Fläche füllen färbst du eine ganze Fläche auf einmal. Zuerst suchst du dir rechts eine Farbe aus.",
     "Dann klickst du auf eine Fläche. Sie wird bis zur nächsten Kante gefärbt.",
     "Gefällt es dir nicht, holt Zurück die alte Farbe wieder."
   ],
@@ -97,8 +97,8 @@
     "Bei diesem Modell finde ich keine dünne Stelle. Probier es mit einer Figur mit Kopf oder Ohren."
   ],
   "bereich": [
-    "Mit Bereich umrandest du eine Stelle. Klick Punkte rundherum aufs Modell und zum Schluss wieder auf den ersten.",
-    "Dann wählst du, was damit passieren soll: färben, glätten, neu füllen, heben oder abtrennen.",
+    "Mit Umranden markierst du eine Stelle. Klick Punkte rundherum aufs Modell und zum Schluss wieder auf den ersten. An Farbgrenzen folgt die Linie von selbst dem Rand und wird schön glatt.",
+    "Dann wählst du, was damit passieren soll: färben, glätten, neu füllen, heben, abtrennen oder nur darin malen.",
     "Probier es gleich einmal selbst aus."
   ],
   "schichtblick": [
@@ -107,9 +107,9 @@
     "Und Aufbau abspielen zeigt dir, wie dein Modell gedruckt wird."
   ],
   "ring": [
-    "Hier färbst du ganze Schichten rundherum, zum Beispiel für Streifen. Zuerst suchst du dir rechts eine Farbe aus.",
-    "Dann klickst du aufs Modell. Die Schichten dort werden rundherum gefärbt.",
-    "Mit dem Regler stellst du ein, wie viele Schichten es auf einmal sind."
+    "Hier färbst du Ringe und Streifen, zum Beispiel einen Gürtel oder ein gestreiftes Shirt. Zuerst suchst du dir rechts eine Farbe aus.",
+    "Dann klickst du aufs Modell. Der Ring färbt nur die Fläche, auf die du klickst, und hält an der nächsten Farbe an.",
+    "Mit dem Regler stellst du ein, wie breit der Ring wird. Darüber findest du auch schräge Ringe und einzelne Streifen."
   ],
   "farbwechsel": [
     "Das ist für Drucker ohne AMS. Hier wechselst du die Farbe ab einer bestimmten Höhe. Zuerst suchst du dir rechts eine Farbe aus.",
@@ -122,8 +122,8 @@
     "Jetzt sind es zwei Stücke."
   ],
   "optimieren": [
-    "Optimieren macht zackige Farbränder gerade und spart Farbwechsel. Damit du es siehst, male ich erst mal Farbe mit zackigem Rand auf.",
-    "Dann klickst du auf Optimieren. Ich zeige dir vorher, was sich ändert.",
+    "Mit Wechsel sparen muss der Drucker seltener die Farbe wechseln. Das spart Zeit und Filament. Damit du es siehst, male ich erst mal etwas Farbe auf.",
+    "Dann klickst du auf Farbwechsel sparen. Ich zeige dir vorher, was sich ändert.",
     "Passt es, klickst du auf Übernehmen."
   ],
   "schichtreparatur": [
@@ -138,11 +138,22 @@
     "Halt die linke Maustaste fest und zieh: So drehst du dein Modell. Mit dem Rädchen kommst du näher heran.",
     "Ist etwas kaputt? Unter Reparieren malst du die Stelle an, und ich mache dir Vorschläge.",
     "Unter Färben suchst du dir rechts eine Farbe aus und malst sie einfach auf.",
-    "Hier kannst du noch mehr: das Modell kneten, in Stücke teilen und die Schichten ansehen.",
+    "Hier kannst du noch mehr: das Modell kneten, in Stücke teilen und alles für den Drucker vorbereiten.",
     "Etwas ging daneben? Zurück macht es ungeschehen, so oft du willst.",
     "Mit Prüfen hier oben suche ich für dich nach Löchern, Zacken und dünnen Wänden.",
     "Wenn alles passt, geht es hier zum Drucken. Vorher sehe ich noch einmal nach, ob alles gut ist.",
     "Klappt etwas nicht? Hier oben packe ich dir alles in eine Datei, die du mitschicken kannst. Verschickt wird nichts.",
     "Und wenn du bei einem Werkzeug nicht weiterweißt: Klick auf das kleine i. Dann komme ich und zeige es dir."
+  ],
+  "randgerade": [
+    "Mit Rand nachziehen wird ein welliger Farbrand ruhig. Damit du es siehst, male ich erst mal Farbe mit einem welligen Rand auf.",
+    "Klick auf den Rand, dort wo er schöner werden soll.",
+    "Dann klickst du ein Stück weiter auf denselben Rand. Dazwischen verschwinden die Wellen.",
+    "Hier stellst du ein, wie ruhig der Rand wird. Das geht auch hinterher noch."
+  ],
+  "randglatt": [
+    "Ränder glätten macht alle zackigen Farbränder am Modell auf einmal glatt. Damit du es siehst, male ich erst mal etwas Farbe auf.",
+    "Dann klickst du auf Ränder glätten. Ich zeige dir vorher, was sich ändert.",
+    "Passt es, klickst du auf Übernehmen."
   ]
 }
