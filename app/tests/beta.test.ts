@@ -4,10 +4,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { SCHICHTEN_VON_HAND } from '../src/beta.ts';
 
-test('Beta: Werkstatt → Schichten → Reparieren ist aus und nur über den Schalter erreichbar', () => {
+test('Beta: Teilen → Schichten reparieren ist aus und nur über den Schalter erreichbar', () => {
   assert.equal(SCHICHTEN_VON_HAND, false);
   const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
-  const zeile = main.split('\n').find((z) => z.trimStart().startsWith('schichten: { titel:'))!;
+  const zeile = main.split('\n').find((z) => z.trimStart().startsWith('trennen: { titel:'))!;
   assert.ok(zeile.includes("SCHICHTEN_VON_HAND ? (['schichtreparatur']"), zeile);
   const vorschlaege = readFileSync(new URL('../src/vorschlaege.ts', import.meta.url), 'utf8');
   assert.ok(vorschlaege.includes("SCHICHTEN_VON_HAND && this.alle.every((k) => k.art === 'glaetten')"));

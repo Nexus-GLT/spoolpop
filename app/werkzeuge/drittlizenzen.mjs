@@ -4,8 +4,8 @@
 //
 //   node werkzeuge/drittlizenzen.mjs
 //
-// Rust: `cargo metadata` für Windows, nur was wirklich ins Programm geht (ohne Test-Bausteine), abgeglichen
-// mit `cargo tree` (gleiche Feature-Auswahl wie der echte Bau).
+// Rust: `cargo metadata` für Windows mit allen Features (auch der KI-Zusatz), nur was wirklich ins Programm geht (ohne Test-Bausteine),
+// abgeglichen mit `cargo tree` (gleiche Feature-Auswahl wie der echte Bau).
 // Die Lizenztexte kommen aus den Quellen im Cargo-Zwischenspeicher (vorher `cargo fetch`).
 // Oberfläche: die Pakete aus `dependencies` in package.json samt ihren Abhängigkeiten.
 // Gleiche Texte stehen nur einmal darin, die Bausteine verweisen darauf.
@@ -32,7 +32,7 @@ function texte(ordner) {
 // ------------------------------------------------------------ Rust
 
 const meta = JSON.parse(
-  execFileSync('cargo', ['metadata', '--format-version', '1', '--filter-platform', 'x86_64-pc-windows-msvc', '--locked'], {
+  execFileSync('cargo', ['metadata', '--format-version', '1', '--all-features', '--filter-platform', 'x86_64-pc-windows-msvc', '--locked'], {
     cwd: app,
     maxBuffer: 256 * 1024 * 1024,
   }).toString(),
@@ -48,6 +48,7 @@ while (offen.length) {
   erreicht.add(id);
   for (const d of knoten.get(id).deps) if (d.dep_kinds.some((k) => k.kind === null || k.kind === 'build')) offen.push(d.pkg);
 }
+
 // `cargo metadata` vereinigt die Features aller Ziele und Test-Bausteine. Dadurch tauchen Pakete auf, die gar
 // nicht ins Windows-Programm kommen (z. B. chrono über serde_with). `cargo tree` rechnet wie der echte Bau.
 // Laufzeit-Bausteine zählen deshalb nur, wenn `cargo tree` sie für Windows auch zeigt. Bau-Werkzeuge (über
@@ -78,8 +79,8 @@ function baum(...arg) {
       .toString().split('\n').map((z) => z.replace(/ \(.*$/, '').trim()).filter(Boolean),
   );
 }
-const laufzeit = baum('--target', 'x86_64-pc-windows-msvc', '-e', 'normal');
-const bauwerk = baum('--target', 'all', '-e', 'normal,build');
+const laufzeit = baum('--all-features', '--target', 'x86_64-pc-windows-msvc', '-e', 'normal');
+const bauwerk = baum('--all-features', '--target', 'all', '-e', 'normal,build');
 for (const id of [...erreicht]) {
   const p = pakete.get(id);
   const n = `${p.name} v${p.version}`;
