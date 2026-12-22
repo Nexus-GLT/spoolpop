@@ -4,7 +4,8 @@
 //
 //   node werkzeuge/drittlizenzen.mjs
 //
-// Rust: `cargo metadata` für Windows, nur was wirklich ins Programm geht (ohne Test-Bausteine).
+// Rust: `cargo metadata` für Windows, nur was wirklich ins Programm geht (ohne Test-Bausteine), abgeglichen
+// mit `cargo tree` (gleiche Feature-Auswahl wie der echte Bau).
 // Die Lizenztexte kommen aus den Quellen im Cargo-Zwischenspeicher (vorher `cargo fetch`).
 // Oberfläche: die Pakete aus `dependencies` in package.json samt ihren Abhängigkeiten.
 // Gleiche Texte stehen nur einmal darin, die Bausteine verweisen darauf.
@@ -46,6 +47,43 @@ while (offen.length) {
   if (erreicht.has(id)) continue;
   erreicht.add(id);
   for (const d of knoten.get(id).deps) if (d.dep_kinds.some((k) => k.kind === null || k.kind === 'build')) offen.push(d.pkg);
+}
+// `cargo metadata` vereinigt die Features aller Ziele und Test-Bausteine. Dadurch tauchen Pakete auf, die gar
+// nicht ins Windows-Programm kommen (z. B. chrono über serde_with). `cargo tree` rechnet wie der echte Bau.
+// Laufzeit-Bausteine zählen deshalb nur, wenn `cargo tree` sie für Windows auch zeigt. Bau-Werkzeuge (über
+// build-dependencies) wertet `cargo tree` für den Rechner aus, auf dem das Skript läuft; dort wird mit
+// `--target all` verglichen, damit die Liste unter Linux und Windows gleich herauskommt (die Plattform-Auswahl
+// kommt weiter aus `cargo metadata`). Issue 84 / SV-Checkliste A6.
+const nurNormal = new Set();
+const stapel = [...eigene];
+while (stapel.length) {
+  const id = stapel.pop();
+  if (nurNormal.has(id)) continue;
+  nurNormal.add(id);
+  for (const d of knoten.get(id).deps) if (d.dep_kinds.some((k) => k.kind === null)) stapel.push(d.pkg);
+}
+const ueberBau = new Set();
+const stapel2 = [];
+for (const id of nurNormal) for (const d of knoten.get(id).deps) if (d.dep_kinds.some((k) => k.kind === 'build')) stapel2.push(d.pkg);
+while (stapel2.length) {
+  const id = stapel2.pop();
+  if (ueberBau.has(id)) continue;
+  ueberBau.add(id);
+  for (const d of knoten.get(id).deps) if (d.dep_kinds.some((k) => k.kind === null || k.kind === 'build')) stapel2.push(d.pkg);
+}
+function baum(...arg) {
+  return new Set(
+    execFileSync('cargo', ['tree', '--workspace', ...arg, '--prefix', 'none', '--format', '{p}', '--locked'],
+      { cwd: app, maxBuffer: 64 * 1024 * 1024 })
+      .toString().split('\n').map((z) => z.replace(/ \(.*$/, '').trim()).filter(Boolean),
+  );
+}
+const laufzeit = baum('--target', 'x86_64-pc-windows-msvc', '-e', 'normal');
+const bauwerk = baum('--target', 'all', '-e', 'normal,build');
+for (const id of [...erreicht]) {
+  const p = pakete.get(id);
+  const n = `${p.name} v${p.version}`;
+  if (!eigene.has(id) && !laufzeit.has(n) && !(ueberBau.has(id) && bauwerk.has(n))) erreicht.delete(id);
 }
 
 const bausteine = [];
