@@ -170,10 +170,13 @@ fn flaeche(p: &[[f32; 3]], d: [u32; 3]) -> f64 {
 // ---------------------------------------------------------------------------------------
 // Zusammenfassen
 
+/// Höchstens so viele Farbgruppen (die Regler zeigen bis 8, die KI-Farbvorlage nimmt bis 12 und fasst dann zusammen)
+pub const MAX_GRUPPEN: usize = 12;
+
 /// Fasst die Scanfarben auf höchstens `anzahl` Farben zusammen.
 /// `flecken`: Flecken unter diesem Anteil der Oberfläche gehen an die Nachbarfarbe (0 = aus).
 pub fn zusammenfassen(m: &Modell, anzahl: usize, flecken: f64) -> Verteilung {
-    let anzahl = anzahl.clamp(1, 8);
+    let anzahl = anzahl.clamp(1, MAX_GRUPPEN);
     let flaechen: Vec<Vec<f64>> = m
         .teile
         .iter()

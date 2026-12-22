@@ -5,6 +5,15 @@ Entwicklungs-Tagebuch: was in welcher Version dazukam (Deutsch). Für Nutzer sie
 
 Aufbau: Tauri 2, Rechenkern in Rust, Oberfläche in TypeScript mit three.js.
 
+## Stand: 0.9.21
+
+- **Hilfen nachgezogen** (0.9.21): Vorführungen für „Rand nachziehen“ und „Ränder glätten“, Texte an die sechs
+  Aufgaben angepasst. Ein Test prüft, dass jedes Werkzeug mit Knopf eine Vorführung und jeder Satz einen Ton hat.
+- **Umranden** (0.9.20): Linie folgt dem Farbrand und wird geglättet (`src/umranden.ts`).
+- **Rand nachziehen** (0.9.18/0.9.19): zwei Klicks auf einen Farbrand nehmen die Wellen weg (`src/randgerade.ts`).
+- **Eine Oberfläche** (0.9.17) statt Einfach und Werkstatt: Öffnen, Reparieren, Färben, Formen, Teilen, Drucken.
+- **Ränder glätten, Ringe schräg, Streifen, Magnet und Hilfslinien** (0.9.16).
+
 ## Stand: 0.9.15
 
 - **Schneller** bei großen Markierungen an Kanten (Prüfstand 15 s → 8 s): „Glatt direkt auf die Fläche“ kommt

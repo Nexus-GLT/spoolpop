@@ -219,7 +219,8 @@ export class Fueller {
    * Zusammenhängende Fläche gleicher Farbe ab Dreieck d0 (Punkt in Schwerpunktkoordinaten).
    * `winkel` (Bogenmaß): an Knicken über diesem Winkel anhalten; null = nur an Farbgrenzen.
    */
-  bereich(d0: number, punkt: readonly number[], winkel: number | null): Bereich {
+  /** `erlaubt`: nur über diese Dreiecke weitersuchen (z. B. nur in einem Schicht-Band) */
+  bereich(d0: number, punkt: readonly number[], winkel: number | null, erlaubt?: (d: number) => boolean): Bereich {
     const tb = this.tb;
     const alle = new Map<number, Wurzel>();
     const ganzBesucht = new Uint8Array(tb.dreiecke);
@@ -266,6 +267,7 @@ export class Fueller {
           if (cosGrenze > -2 && n[d * 3] * n[d2 * 3] + n[d * 3 + 1] * n[d2 * 3 + 1] + n[d * 3 + 2] * n[d2 * 3 + 2] < cosGrenze) {
             continue;
           }
+          if (erlaubt && !erlaubt(d2)) continue;
           if (!tb.baeume.has(d2)) {
             if (!ganzBesucht[d2] && tb.filament[d2] === f0) {
               ganzBesucht[d2] = 1;

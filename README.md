@@ -15,7 +15,7 @@
 
 > **Hobby project, no warranty.** Spoolpop is a private spare-time project. It is built with care but comes without any warranty. Always check your models in the slicer before printing. No liability is accepted for failed prints, wasted filament or damage to printers (see [License](LICENSE)).
 
-> **Beta:** Spoolpop is at version 0.9.15. Expect some rough edges. Feedback is very welcome!
+> **Beta:** Spoolpop is at version 0.9.21. Expect some rough edges. Feedback is very welcome!
 
 ## What is Spoolpop?
 
@@ -32,12 +32,12 @@ Everything runs on your computer. Spoolpop needs no account, no internet connect
 - **Import scans:** GLB, glTF, OBJ or a ZIP from a phone scanner app. Scan colors are mapped to your filaments, crumbs and holes are cleaned up, the base is flattened.
 - **Model check:** finds holes, spikes, crumbs, thin walls and floating parts on opening and offers a fix.
 - **Repair:** paint over a broken area and Spoolpop shows up to 4 suggestions with preview images.
-- **Paint:** brush, fill and erase with the full Bambu color palette; a tip to save color changes.
+- **Paint:** brush, fill, outline an area, rings and stripes with the full Bambu color palette; smooth jagged color edges or retrace one edge with two clicks.
 - **Shape:** push, pull, bend, clone stamp; add cubes, cylinders, text and more.
 - **Split:** split along a color area (with pins and holes to plug parts together), cut along a plane or at the thinnest point.
 - **Pre-print check:** plate, loose pieces, holes, walls, overhangs, color changes.
-- **Print:** saves a Bambu Studio project (3MF) for 15 Bambu Lab printers and opens it in Bambu Studio. Your original file is never overwritten.
-- **Beginner friendly:** simple mode, a guided tour with a mascot on first start, "Show me" on every tool.
+- **Print:** saves a Bambu Studio project (3MF) for 15 Bambu Lab printers and opens it in Bambu Studio; an optional step reduces the number of color changes first. Your original file is never overwritten.
+- **Beginner friendly:** six clear tasks (open, repair, paint, shape, split, print), a guided tour with a mascot on first start, "Show me" on every tool.
 - **Bug report** as a ZIP file at the press of a button (stays on your computer).
 
 **Good to know:** Spoolpop is not a slicer; you need [Bambu Studio](https://bambulab.com/en/download/studio) to print. **The app is currently available in German only** and for Windows only.
@@ -45,7 +45,7 @@ Everything runs on your computer. Spoolpop needs no account, no internet connect
 ## Download and install
 
 1. Go to [Releases](https://github.com/Nexus-GLT/spoolpop/releases).
-2. Download `Spoolpop_0.9.15_x64-setup.exe` (about 7 MB).
+2. Download `Spoolpop_0.9.21_x64-setup.exe` (about 7 MB).
 3. Run it. Spoolpop installs for your user account only; no administrator rights needed.
 
 **Requirements:** Windows 10 or 11 (64-bit). Spoolpop uses Microsoft Edge WebView2, which ships with Windows 11; on Windows 10 the installer downloads it if needed.
@@ -53,7 +53,7 @@ Everything runs on your computer. Spoolpop needs no account, no internet connect
 **Verify the download:** every file on the release page has a SHA-256 checksum. Compare it in PowerShell:
 
 ```powershell
-Get-FileHash .\Spoolpop_0.9.15_x64-setup.exe -Algorithm SHA256
+Get-FileHash .\Spoolpop_0.9.21_x64-setup.exe -Algorithm SHA256
 ```
 
 **Download warnings:** as long as the installer is not signed yet, Chrome may flag it and Windows SmartScreen shows "Windows protected your PC". Click **More info**, then **Run anyway**. Only download Spoolpop from this GitHub page.
@@ -69,7 +69,7 @@ Spoolpop makes no internet connections at all: no update check, no analytics, no
 ## Feedback and bug reports
 
 - **With a GitHub account:** [open an issue](https://github.com/Nexus-GLT/spoolpop/issues/new/choose).
-- **Without a GitHub account:** e-mail c@ht66.de. Ideally attach a bug report (in Spoolpop: **Fehlerbericht** button, creates a ZIP in `Documents\Spoolpop\Fehlerberichte`).
+- **Without a GitHub account:** e-mail c@ht66.de. Ideally attach a bug report (in Spoolpop: **Fehler melden** button, creates a ZIP in `Documents\Spoolpop\Fehlerberichte`).
 
 Please include your Spoolpop version (shown in "About Spoolpop"), your printer and, if possible, the model file.
 

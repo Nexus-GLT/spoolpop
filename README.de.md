@@ -15,7 +15,7 @@
 
 > **Hobbyprojekt, ohne Gewähr.** Spoolpop ist ein privates Freizeitprojekt. Es wird nach bestem Wissen entwickelt, aber ohne jede Garantie. Prüfe deine Modelle vor dem Druck im Slicer. Für Fehldrucke, verbrauchtes Filament oder Schäden an Druckern wird keine Haftung übernommen (siehe [Lizenz](LICENSE)).
 
-> **Beta-Phase:** Spoolpop ist noch in Version 0.9.15. Es kann noch Fehler geben. Rückmeldungen sind sehr willkommen!
+> **Beta-Phase:** Spoolpop ist noch in Version 0.9.21. Es kann noch Fehler geben. Rückmeldungen sind sehr willkommen!
 
 ## Was ist Spoolpop?
 
@@ -32,12 +32,12 @@ Alles läuft auf deinem Rechner. Spoolpop braucht kein Konto, kein Internet und 
 - **Scans einlesen:** GLB, glTF, OBJ oder ZIP vom Handy-Scanner. Die Scanfarben werden auf deine Filamente verteilt, Krümel und Löcher aufgeräumt, der Boden plan gemacht.
 - **Modell-Check:** findet beim Öffnen Löcher, Zacken, Krümel, dünne Wände und schwebende Teile und bietet „Beheben“ an.
 - **Reparieren:** kaputte Stelle anmalen, Spoolpop zeigt bis zu 4 Vorschläge mit Vorschaubild.
-- **Färben:** malen, füllen, radieren mit der ganzen Bambu-Palette; Spar-Tipp für weniger Farbwechsel.
+- **Färben:** malen, Flächen füllen, Stellen umranden, Ringe und Streifen mit der ganzen Bambu-Palette; zackige Farbränder glätten oder einen Rand mit zwei Klicks nachziehen.
 - **Formen:** drücken, ziehen, biegen, Kopierstempel; Würfel, Zylinder, Text und mehr hinzufügen.
-- **Trennen:** an einer Farbfläche teilen (mit Stiften und Löchern zum Zusammenstecken), an einer Ebene oder an der Engstelle schneiden.
+- **Teilen:** an einer Farbfläche teilen (mit Stiften und Löchern zum Zusammenstecken), an einer Ebene oder an der Engstelle schneiden.
 - **Prüf-Ampel vor dem Drucken:** Platte, lose Stücke, Löcher, Wände, Überhänge, Farbwechsel.
-- **Drucken:** speichert ein Bambu-Studio-Projekt (3MF) für 15 Bambu-Lab-Drucker und öffnet es in Bambu Studio. Deine Originaldatei wird nie überschrieben.
-- **Für Einsteiger:** Einfach-Modus, Rundgang mit Maskottchen beim ersten Start, „Zeig's mir“ an jedem Werkzeug.
+- **Drucken:** speichert ein Bambu-Studio-Projekt (3MF) für 15 Bambu-Lab-Drucker und öffnet es in Bambu Studio; „Wechsel sparen“ senkt vorher die Zahl der Farbwechsel. Deine Originaldatei wird nie überschrieben.
+- **Für Einsteiger:** sechs klare Aufgaben (Öffnen, Reparieren, Färben, Formen, Teilen, Drucken), Rundgang mit Maskottchen beim ersten Start, „Zeig's mir“ an jedem Werkzeug.
 - **Fehlerbericht** als ZIP-Datei auf Knopfdruck (bleibt auf deinem Rechner).
 
 **Wichtig zu wissen:** Spoolpop ist kein Slicer. Zum Drucken brauchst du [Bambu Studio](https://bambulab.com/de/download/studio). Das Programm gibt es zurzeit nur auf Deutsch und nur für Windows.
@@ -45,7 +45,7 @@ Alles läuft auf deinem Rechner. Spoolpop braucht kein Konto, kein Internet und 
 ## Herunterladen und installieren
 
 1. Öffne die Seite [Releases](https://github.com/Nexus-GLT/spoolpop/releases).
-2. Lade die Datei `Spoolpop_0.9.15_x64-setup.exe` herunter (ca. 7 MB).
+2. Lade die Datei `Spoolpop_0.9.21_x64-setup.exe` herunter (ca. 7 MB).
 3. Starte die Datei. Spoolpop installiert sich nur für dein Benutzerkonto, Administrator-Rechte sind nicht nötig.
 
 **Voraussetzungen:** Windows 10 oder 11 (64 Bit). Spoolpop nutzt die Windows-Webansicht WebView2, die bei Windows 11 schon dabei ist; unter Windows 10 lädt der Installer sie bei Bedarf nach.
@@ -53,7 +53,7 @@ Alles läuft auf deinem Rechner. Spoolpop braucht kein Konto, kein Internet und 
 **Echtheit prüfen:** Auf der Release-Seite steht zu jeder Datei eine SHA-256-Prüfsumme. So vergleichst du sie in PowerShell:
 
 ```powershell
-Get-FileHash .\Spoolpop_0.9.15_x64-setup.exe -Algorithm SHA256
+Get-FileHash .\Spoolpop_0.9.21_x64-setup.exe -Algorithm SHA256
 ```
 
 **Warnungen beim Herunterladen:** Solange der Installer noch nicht signiert ist, kann Chrome die Datei als „unsicher“ markieren und Windows SmartScreen meldet „Der Computer wurde durch Windows geschützt“. Klicke dann auf **Weitere Informationen** und **Trotzdem ausführen**. Lade Spoolpop nur von dieser GitHub-Seite herunter.
@@ -69,7 +69,7 @@ Spoolpop baut keine einzige Verbindung ins Internet auf: kein Update-Check, kein
 ## Rückmeldung und Fehler melden
 
 - **Mit GitHub-Konto:** [Neues Issue anlegen](https://github.com/Nexus-GLT/spoolpop/issues/new/choose).
-- **Ohne GitHub-Konto:** E-Mail an c@ht66.de. Am besten hängst du einen Fehlerbericht an (in Spoolpop: Knopf **Fehlerbericht**, erzeugt eine ZIP-Datei in `Dokumente\Spoolpop\Fehlerberichte`).
+- **Ohne GitHub-Konto:** E-Mail an c@ht66.de. Am besten hängst du einen Fehlerbericht an (in Spoolpop: Knopf **Fehler melden**, erzeugt eine ZIP-Datei in `Dokumente\Spoolpop\Fehlerberichte`).
 
 Bitte nenne die Spoolpop-Version (steht im Fenster „Über Spoolpop“), deinen Drucker und, wenn möglich, die Modelldatei.
 

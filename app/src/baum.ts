@@ -313,3 +313,16 @@ export function langeSeiten(a: Ecke, b: Ecke, c: Ecke, grenze: number): number {
   const l = (p: Ecke, q: Ecke) => (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2;
   return (l(b, c) > g2 ? 1 : 0) | (l(c, a) > g2 ? 2 : 0) | (l(a, b) > g2 ? 4 : 0);
 }
+
+/** Wie `malen`, ändert aber nur Blätter mit Filament `nur` (Ring auf einer Farbfläche: Nachbarfarben bleiben) */
+export function malenNurFarbe(k: Knoten, e0: Ecke, e1: Ecke, e2: Ecke, p: Pinsel, nur: number): Knoten {
+  if (!k.k) return k.f === nur ? malen(k, e0, e1, e2, p) : k;
+  const kinder = kinderEcken(k.s, k.b, e0, e1, e2);
+  let anders = false;
+  const neu = k.k.map((c, i) => {
+    const n = malenNurFarbe(c, kinder[i][0], kinder[i][1], kinder[i][2], p, nur);
+    if (n !== c) anders = true;
+    return n;
+  });
+  return anders ? zusammenfassen({ f: 0, s: k.s, b: k.b, k: neu }) : k;
+}
