@@ -81,10 +81,11 @@ import {
   type Wechselzahl,
 } from './optimieren.ts';
 import { kernZahl, MEHRKERN_AB, teilOptimierenMehrkern } from './optimierenMehrkern.ts';
-import { GROESSTES_MASS, KLEINSTES_MASS, koerperHoehe, type KoerperArt, type KoerperMasse } from './koerper.ts';
+import { breiteVorschlag, GLAETT_FAKTOR, raenderGlaetten } from './randglaetten.ts';
+import { GROESSTES_MASS, KLEINSTES_MASS, koerperHoehe, koerperNetz, type KoerperArt, type KoerperMasse } from './koerper.ts';
 import { fehlendeZeichen } from './textkoerper.ts';
 import { DEJAVU_SANS_BOLD } from './schrift-dejavu.ts';
-import { FORM_MAX, FORM_MIN, GROESSE_MAX, GROESSE_MIN, Maler, type Pinselform, type Schnittweise, type Werkzeug } from './malen.ts';
+import { FORM_MAX, FORM_MIN, GROESSE_MAX, GROESSE_MIN, Maler, type Pinselform, type RingArt, type Schnittweise, type Werkzeug } from './malen.ts';
 import { HUB_GRENZE, type HubRichtung } from './bereichwerkzeug.ts';
 import { befundSatz, eherFlach, lageVon } from './diagnose.ts';
 import type { Fuellart } from './fuellung.ts';
@@ -97,7 +98,7 @@ import { Ansichtswuerfel } from './wuerfel.ts';
 import { ModellCheck } from './modellcheck.ts';
 import { ampel, gesamt, messen, type AmpelLage, type Licht, type Punktart } from './ampel.ts';
 import type { Mangel } from './pruefung.ts';
-import { blickrichtung, sichtproben, zumAnmalen, type Stelle } from './pruefung.ts';
+import { blickrichtung, sichtproben, stellenText, zumAnmalen, type Stelle } from './pruefung.ts';
 import { Schichtstapel } from './schichtstapel.ts';
 import { symbol, symbolSetzen, type SymbolName } from './symbole.ts';
 import { TIPP_BILD, TIPP_PFEIL } from './tipps.ts';
@@ -259,7 +260,14 @@ const maler = new Maler(ansicht, verlauf, {
     knoepfeZeigen();
     titelZeigen();
   },
-  einstellungenGeaendert: malOptionenZeigen,
+  einstellungenGeaendert: () => {
+    // „Farbe vom Modell nehmen“: nach dem Klick zurück zum Werkzeug davor
+    if (pipetteZurueck && maler.e.werkzeug === 'pipette') {
+      maler.werkzeugWaehlen(pipetteZurueck);
+      pipetteZurueck = null;
+    }
+    malOptionenZeigen();
+  },
   teilen: (t, punkt) => teilenBei(t, punkt),
   schnittVorschlagen: (v) => entwurfStarten(v),
   engstelle: (t) => engstelleBei(t),
@@ -840,6 +848,10 @@ function werkzeugSatz(): string {
   const e = maler.e;
   switch (aktivesWerkzeug()) {
     case 'ansicht':
+      if (!maler.drehpunktWaehlen && !werkstattReparieren && gezeigteGruppe === 'oeffnen')
+        return modell ? 'Ein anderes Modell, einen Scan oder das Übungs-Beispiel öffnen.' : 'Öffne ein Modell oder einen Scan, oder übe mit dem Beispiel-Pilz.';
+      if (!maler.drehpunktWaehlen && !werkstattReparieren && gezeigteGruppe === 'drucken')
+        return 'Wenn alles passt, gibt „Bambu Studio“ das Modell an den Drucker. Vorher kannst du Farbwechsel sparen, ohne AMS drucken oder prüfen.';
       return maler.drehpunktWaehlen
         ? 'Jetzt die Stelle am Modell anklicken, um die sich die Ansicht drehen soll.'
         : 'Links oder mit der mittleren Taste ziehen dreht, rechts ziehen verschiebt, das Rad zoomt.';
@@ -855,13 +867,20 @@ function werkzeugSatz(): string {
     case 'schichtblick':
       return 'So baut der Drucker das Modell auf. Die Schicht unter der Maus leuchtet in ihren Druckfarben, der Regler geht Schicht für Schicht durch.';
     case 'ring':
-      return 'Klick färbt die Schichten unter der Maus rundherum, Ziehen färbt weitere.';
+      if (maler.e.ringArt !== 'waagerecht') {
+        const { gesetzt, noetig } = maler.ringPunktStand;
+        const was = maler.e.ringArt === 'schraeg' ? 'Drei Punkte rund ums Modell anklicken, wo das schräge Band liegen soll' : 'Zwei Punkte quer über die Stelle klicken, wo die Streifen hin sollen';
+        return gesetzt ? `${was}: Punkt ${gesetzt + 1} von ${noetig}.` : `${was}.`;
+      }
+      return maler.e.nurFlaeche ? 'Klick färbt die Schichten unter der Maus auf dieser Farbfläche, Ziehen färbt weitere.' : 'Klick färbt die Schichten unter der Maus rundherum, Ziehen färbt weitere.';
     case 'farbwechsel':
       return 'Ohne AMS: Farbe wählen und aufs Modell klicken. Ab dieser Schicht wird alles bis oben so gedruckt, der Drucker hält dort zum Wechseln an.';
     case 'schichtschnitt':
       return 'Klick aufs Modell schneidet genau zwischen zwei Schichten.';
     case 'optimieren':
-      return 'Begradigt zackige Farbränder und spart Farbwechsel. Erst ansehen, dann übernehmen.';
+      return 'Spart Farbwechsel beim Drucken: Ränder auf eine Schicht legen, Farbkrümel weg. Erst ansehen, dann übernehmen.';
+    case 'randglatt':
+      return 'Macht aus zackigen Farbrändern glatte Linien, im ganzen Modell auf einmal. Erst ansehen, dann übernehmen.';
     case 'schichtreparatur':
       return stapel.aktiv
         ? 'Einen hellen Umriss packen und dahin ziehen, wo er hingehört. Die Schichten dazwischen gehen mit. Über einer Ecke kurz warten zeigt eine Spurlinie.'
@@ -881,7 +900,8 @@ function werkzeugSatz(): string {
     case 'bereich': {
       const b = maler.bereich;
       if (b.entwurf > 0) return b.entwurf >= 3 ? 'Weiter rund um die Stelle klicken, zum Schluss auf den ersten Punkt. Rechtsklick: letzter Punkt zurück. Raute mitten auf einer Linie ziehen: Linie wird rund.' : 'Weiter rund um die Stelle klicken. Rechtsklick: letzter Punkt zurück. Raute mitten auf einer Linie ziehen: Linie wird rund.';
-      if (!b.da) return 'Punkte rund um eine Stelle aufs Modell klicken, zum Schluss wieder auf den ersten.';
+      if (!b.da)
+        return 'Punkte rund um eine Stelle aufs Modell klicken, zum Schluss wieder auf den ersten. Ruht die Maus kurz auf einer Ecke (Einrasten an), merkt sich Spoolpop sie: Zu zwei gemerkten Ecken erscheint eine gestrichelte Spurlinie mit Mitte.';
       if (bereichAktion === 'fuellen')
         return b.stempelAn ? 'Auf eine heile Stelle klicken, die hierher übertragen wird. Dann „Übernehmen“.' : 'Die Stelle ist neu gefüllt. Passt die Art, dann „Übernehmen“.';
       if (bereichAktion === 'heben') return 'Regler nach rechts zieht den Bereich heraus, nach links drückt er ihn hinein.';
@@ -947,17 +967,31 @@ const reglerZuGroesse = (v: number, min = GROESSE_MIN, max = GROESSE_MAX) => Mat
 
 // ------------------------------------------------------------ Werkzeug-Gruppen (Werkstatt)
 
-type Gruppe = 'ansehen' | 'faerben' | 'formen' | 'trennen' | 'schichten';
-const GRUPPEN: Record<Gruppe, { titel: string; werkzeuge: WerkzeugWahl[] }> = {
-  ansehen: { titel: 'Ansehen und Anordnen', werkzeuge: ['ansicht', 'objekt', 'messen'] },
-  faerben: { titel: 'Färben', werkzeuge: ['pinsel', 'fuellen'] },
-  formen: { titel: 'Formen', werkzeuge: ['formen', 'koerper', 'biegen'] },
-  trennen: { titel: 'Auswählen und Trennen', werkzeuge: ['bereich', 'teilen', 'schneiden'] },
+/**
+ * Sechs Aufgaben in der Leiste (seit 0.9.17, eine Oberfläche für alle): Öffnen, Reparieren, Färben, Formen,
+ * Teilen (intern 'trennen'), Drucken. „ansehen“ ist keine Aufgabe, sondern die Knöpfe über dem Modell
+ * (Drehen, Messen, Schichten), die immer da sind. Ein Werkzeug darf in mehreren Aufgaben stehen (Umranden).
+ */
+type Gruppe = 'ansehen' | 'oeffnen' | 'faerben' | 'formen' | 'trennen' | 'drucken';
+const GRUPPEN: Record<Gruppe, { titel: string; werkzeuge: WerkzeugWahl[]; aktionen?: string[] }> = {
+  ansehen: { titel: 'Ansehen', werkzeuge: ['ansicht', 'messen', 'schichtblick'] },
+  oeffnen: { titel: 'Öffnen', werkzeuge: [], aktionen: ['modell', 'scan', 'beispiel', 'rundgang'] },
+  faerben: { titel: 'Färben', werkzeuge: ['pinsel', 'fuellen', 'bereich', 'ring', 'randglatt'] },
+  formen: { titel: 'Formen', werkzeuge: ['formen', 'koerper', 'biegen', 'bereich', 'objekt'] },
   // Schichten von Hand ziehen ist in der Beta aus (SCHICHTEN_VON_HAND): ohne Eintrag hier bleibt der Knopf versteckt
-  schichten: { titel: 'Schichten', werkzeuge: ['schichtblick', 'ring', 'farbwechsel', 'schichtschnitt', 'optimieren', ...(SCHICHTEN_VON_HAND ? (['schichtreparatur'] as const) : [])] },
+  trennen: { titel: 'Teilen', werkzeuge: ['teilen', 'schneiden', 'schichtschnitt', 'bereich', ...(SCHICHTEN_VON_HAND ? (['schichtreparatur'] as const) : [])] },
+  drucken: { titel: 'Drucken', werkzeuge: ['optimieren', 'farbwechsel'], aktionen: ['drucker', 'pruefen', 'bambu'] },
 };
-/** Gruppen in der Leiste: die vier Werkzeug-Gruppen und „Reparieren“ (zeigt die Wahlen wie im Einfach-Modus) */
+/** Reihenfolge der Knöpfe je Aufgabe (Werkzeuge und Aktionen gemischt) */
+const REIHE: Partial<Record<Gruppe, string[]>> = {
+  formen: ['formen', 'koerper', 'biegen', 'objekt', 'bereich'],
+  trennen: ['teilen', 'schneiden', 'schichtschnitt', 'bereich'],
+  drucken: ['drucker', 'optimieren', 'farbwechsel', 'pruefen', 'bambu'],
+};
+/** Gruppen in der Leiste: die Aufgaben und „Reparieren“ (zeigt die Wahlen wie im Einfach-Modus) */
 type LeistenGruppe = Gruppe | 'reparieren';
+/** Die Aufgabe, deren Knöpfe gerade oben stehen (bleibt, wenn man über dem Modell auf Drehen oder Messen geht) */
+let gezeigteGruppe: Gruppe = 'oeffnen';
 /** Werkstatt-Gruppe „Reparieren“ ist offen */
 let werkstattReparieren = false;
 /** Zuletzt benutztes Werkzeug je Gruppe (ein Klick auf die Gruppe nimmt es wieder) */
@@ -968,7 +1002,17 @@ function aktivesWerkzeug(): WerkzeugWahl {
   const w = maler.e.werkzeug;
   if (schichtRepAn && (w === 'ansicht' || (w === 'formen' && maler.form.markieren))) return 'schichtreparatur';
   if (w === 'ansicht')
-    return maler.messen ? 'messen' : maler.objekteZiehen ? 'objekt' : maler.schichtZeigen ? 'schichtblick' : optimierenAn ? 'optimieren' : 'ansicht';
+    return maler.messen
+      ? 'messen'
+      : maler.objekteZiehen
+        ? 'objekt'
+        : maler.schichtZeigen
+          ? 'schichtblick'
+          : optimierenAn
+            ? optArt === 'raender'
+              ? 'randglatt'
+              : 'optimieren'
+            : 'ansicht';
   if (w === 'schneiden' && schichtSchnitt) return 'schichtschnitt';
   if (w === 'ring' && maler.e.abHier) return 'farbwechsel';
   if (w === 'pipette') return 'pinsel';
@@ -979,9 +1023,14 @@ function aktivesWerkzeug(): WerkzeugWahl {
 function schichtenOffen(): boolean {
   if (!modell) return false;
   if (modus === 'einfach') return aufgabe === 'schichten';
-  return !werkstattReparieren && gruppeVon(aktivesWerkzeug()) === 'schichten';
+  if (werkstattReparieren) return false;
+  // Die Druckschichten erscheinen bei allem, was mit Schichten arbeitet
+  const w = aktivesWerkzeug();
+  return w === 'schichtblick' || w === 'ring' || w === 'farbwechsel' || w === 'schichtschnitt' || w === 'optimieren' || w === 'randglatt' || w === 'schichtreparatur';
 }
 function gruppeVon(w: WerkzeugWahl): Gruppe {
+  // Steht das Werkzeug auch in der gerade gezeigten Aufgabe (Umranden), bleibt es dort
+  if (GRUPPEN[gezeigteGruppe].werkzeuge.includes(w)) return gezeigteGruppe;
   return (Object.keys(GRUPPEN) as Gruppe[]).find((g) => GRUPPEN[g].werkzeuge.includes(w)) ?? 'ansehen';
 }
 function gruppeWaehlen(g: LeistenGruppe) {
@@ -990,12 +1039,17 @@ function gruppeWaehlen(g: LeistenGruppe) {
     return;
   }
   reparierenVerlassen();
-  werkzeugWaehlen(letztesJeGruppe[g] ?? GRUPPEN[g].werkzeuge[0]);
+  gezeigteGruppe = g;
+  const w = letztesJeGruppe[g] ?? GRUPPEN[g].werkzeuge[0];
+  // Öffnen hat nur Aktionen, Drucken fängt ohne Werkzeug an: dann einfach die Ansicht
+  if (g === 'oeffnen' || (g === 'drucken' && !letztesJeGruppe[g]) || !w) werkzeugWaehlen('ansicht');
+  else werkzeugWaehlen(w);
 }
 /** Gruppenfarbe fürs Aussehen (tintiq.css): body[data-farbe] = angezeigte Gruppe bzw. Aufgabe */
 function farbeSetzen() {
   const einfach = document.body.classList.contains('einfach');
   const an = document.querySelector<HTMLElement>(einfach ? '.leiste [data-aufgabe].an' : '.leiste [data-gruppe].an');
+  // Öffnen und Drucken haben die Grundfarbe Blau
   const f = an?.dataset.aufgabe ?? an?.dataset.gruppe ?? '';
   if (document.body.dataset.farbe !== f) document.body.dataset.farbe = f;
 }
@@ -1003,16 +1057,26 @@ function farbeSetzen() {
 function gruppenZeigen() {
   if (werkstattReparieren) reparierenPruefen();
   const aktiv = aktivesWerkzeug();
-  const g = gruppeVon(aktiv);
+  // Drehen, Messen und Schichten zeigen (über dem Modell) lassen die Aufgabe oben stehen
+  const g0 = gruppeVon(aktiv);
+  if (g0 !== 'ansehen') gezeigteGruppe = g0;
+  const g = gezeigteGruppe;
   const zeigt: LeistenGruppe = werkstattReparieren ? 'reparieren' : g;
-  if (!werkstattReparieren) letztesJeGruppe[g] = aktiv;
+  if (!werkstattReparieren && g0 === g) letztesJeGruppe[g] = aktiv;
   document.querySelectorAll<HTMLButtonElement>('[data-gruppe]').forEach((b) => b.classList.toggle('an', b.dataset.gruppe === zeigt));
   $('gruppe-titel').textContent = werkstattReparieren ? 'Reparieren' : GRUPPEN[g].titel;
+  const reihe = REIHE[g] ?? [...(GRUPPEN[g].aktionen ?? []), ...GRUPPEN[g].werkzeuge];
   document.querySelectorAll<HTMLButtonElement>('#werkzeug-reihe [data-werkzeug]').forEach((b) => {
     const ww = b.dataset.werkzeug as WerkzeugWahl;
     b.hidden = !GRUPPEN[g].werkzeuge.includes(ww);
+    b.style.order = String(reihe.indexOf(ww));
     b.classList.toggle('an', ww === aktiv);
   });
+  document.querySelectorAll<HTMLButtonElement>('#werkzeug-reihe [data-aktion]').forEach((b) => {
+    b.hidden = !(GRUPPEN[g].aktionen ?? []).includes(b.dataset.aktion!);
+    b.style.order = String(reihe.indexOf(b.dataset.aktion!));
+  });
+  document.querySelectorAll<HTMLButtonElement>('.immer-da [data-werkzeug]').forEach((b) => b.classList.toggle('an', b.dataset.werkzeug === aktiv));
   farbeSetzen();
 }
 
@@ -1031,6 +1095,8 @@ function malOptionenZeigen() {
     ? `<div class="farbfeld" style="background:${f.farbe}"></div><div>${escape(farbText(f))}<small>rechts eine andere wählen</small></div>`
     : '';
   $('gewaehlt').hidden = w === 'biegen' || w === 'pipette' || w === 'teilen' || w === 'schneiden' || w === 'formen' || (w === 'bereich' && !maler.bereich.da);
+  $('pipette-knopf').hidden = !(w === 'pinsel' || w === 'fuellen' || w === 'ring' || w === 'pipette' || (w === 'bereich' && maler.bereich.da)) || aktivesWerkzeug() === 'farbwechsel';
+  $('pipette-knopf').classList.toggle('an', w === 'pipette');
 
   $('lineal-reihe').hidden = w !== 'pinsel';
   $('lineal-knopf').classList.toggle('an', maler.lineal);
@@ -1063,7 +1129,18 @@ function malOptionenZeigen() {
     `${e.schichten} ${e.schichten === 1 ? 'Schicht' : 'Schichten'} = ${(e.schichten * h).toLocaleString('de-DE', { maximumFractionDigits: 2 })} mm. ` +
     `Schichthöhe ${h.toLocaleString('de-DE')} mm (erste ${h0.toLocaleString('de-DE')} mm) ${quelle}; der Ring rastet auf die Schichten ein.`;
 
-  $('opt-fuellen').hidden = w !== 'fuellen';
+  if (w === 'ring') $('werkzeug-satz').textContent = werkzeugSatz();
+  $<HTMLInputElement>('ring-flaeche').checked = e.nurFlaeche;
+  document.querySelectorAll<HTMLButtonElement>('[data-ring-art]').forEach((b) => b.classList.toggle('an', b.dataset.ringArt === e.ringArt));
+  $('streifen-zahl-regler').hidden = e.ringArt !== 'streifen';
+  $('streifen-laenge-regler').hidden = e.ringArt !== 'streifen';
+  $<HTMLInputElement>('streifen-zahl').value = String(e.streifenZahl);
+  $('streifen-zahl-wert').textContent = String(e.streifenZahl);
+  $<HTMLInputElement>('streifen-laenge').value = String(e.streifenLaenge);
+  $('streifen-laenge-wert').textContent = mm(e.streifenLaenge);
+  $('schichten-regler').querySelector('span')!.textContent = e.ringArt === 'waagerecht' ? 'Schichten' : 'Breite';
+  // „An Kanten anhalten“ gilt fürs Füllen und für den Ring auf einer Farbfläche
+  $('opt-fuellen').hidden = w !== 'fuellen' && !(w === 'ring' && !e.abHier && e.nurFlaeche);
   $<HTMLInputElement>('kanten').checked = e.kanten;
   $<HTMLInputElement>('winkel').value = String(e.winkel);
   $('winkel-wert').textContent = `${e.winkel}°`;
@@ -1949,7 +2026,7 @@ function bereichAbtrennenJetzt() {
 }
 
 /** Was man wählen kann: die Werkzeuge des Malers, „Objekt“ (= Ansicht, in der Ziehen Objekte schiebt) und „Messen“ */
-type WerkzeugWahl = Werkzeug | 'objekt' | 'messen' | 'schichtblick' | 'schichtschnitt' | 'optimieren' | 'farbwechsel' | 'schichtreparatur';
+type WerkzeugWahl = Werkzeug | 'objekt' | 'messen' | 'schichtblick' | 'schichtschnitt' | 'optimieren' | 'randglatt' | 'farbwechsel' | 'schichtreparatur';
 
 /** Gruppe „Schichten“: Schneiden rastet zwischen zwei Schichten ein und zeigt die Schicht */
 let schichtSchnitt = false;
@@ -2395,6 +2472,20 @@ $('schichtrep-feld').addEventListener('change', (ev) => {
 // ---------- Optimieren: Ränder begradigen, auf Schichten einrasten, Krümel weg
 
 const optWahl: { staerke: Staerke; raender: boolean; waagerecht: boolean; krumel: boolean } = { staerke: 'mittel', raender: true, waagerecht: true, krumel: true };
+/**
+ * Optimieren gibt es seit 0.9.17 zweimal: „Ränder glätten“ unter Färben (nur Glätten) und „Farbwechsel sparen“
+ * unter Drucken (alles, was Wechsel spart). Gerechnet wird gleich, nur die Haken sind vorbelegt.
+ */
+type OptArt = 'raender' | 'sparen';
+let optArt: OptArt = 'sparen';
+/** Haken der Art „Farbwechsel sparen“ (bleiben gemerkt, wenn man zwischendurch Ränder glättet) */
+const optSparenWahl = { raender: true, waagerecht: true, krumel: true };
+function optArtSetzen(a: OptArt) {
+  if (optArt === 'sparen') Object.assign(optSparenWahl, { raender: optWahl.raender, waagerecht: optWahl.waagerecht, krumel: optWahl.krumel });
+  optArt = a;
+  if (a === 'raender') Object.assign(optWahl, { raender: true, waagerecht: false, krumel: false });
+  else Object.assign(optWahl, optSparenWahl);
+}
 /** Farbwechsel jetzt (gemerkt bis zur nächsten Änderung) */
 let wechselJetzt: { stand: number; schichten: string; w: Wechselzahl } | null = null;
 /** Letzte Optimierung, solange sie noch verworfen werden kann */
@@ -2625,7 +2716,7 @@ function optimierenZeigen() {
   if (o && o.stand !== verlauf.stand) optimierenSchliessen();
   if (optimiert) {
     const teile: string[] = [];
-    if (o!.stellen) teile.push(`${zahl(o!.stellen)} ${o!.stellen === 1 ? 'Stelle' : 'Stellen'} begradigt`);
+    if (o!.stellen) teile.push(`${zahl(o!.stellen)} ${o!.stellen === 1 ? 'Stelle' : 'Stellen'} geglättet`);
     if (o!.waagerecht) teile.push(`${zahl(o!.waagerecht)} ${o!.waagerecht === 1 ? 'Rand' : 'Ränder'} auf eine Schicht gelegt`);
     if (o!.krumel) teile.push(`${zahl(o!.krumel)} ${o!.krumel === 1 ? 'Krümel' : 'Krümel'} entfernt`);
     const nichts = !o!.stellen && !o!.waagerecht && !o!.krumel;
@@ -2649,9 +2740,10 @@ function optimierenZeigen() {
     `<button class="chip${optWahl.staerke === st ? ' an' : ''}" data-opt-staerke="${st}" title="${titel}">${text}</button>`;
   const haken = (id: keyof typeof optWahl, text: string, titel: string) =>
     `<label title="${titel}"><input type="checkbox" data-opt-wahl="${id}"${optWahl[id] ? ' checked' : ''} /> ${text}</label>`;
-  feld.innerHTML = `<div class="hinweis">Jetzt: ${wechselText(w)}.</div>
-    <div class="schalter" data-nw>
-      ${haken('raender', 'Zackige Ränder begradigen', 'Farbränder werden zu geraden, glatten Bahnen. Schmale gewollte Streifen bleiben.')}
+  const nurRand = optArt === 'raender';
+  feld.innerHTML = `<div class="hinweis">${nurRand ? 'Zackige Farbränder werden glatte Linien. Streifen, Augen und Schrift bleiben.' : `Jetzt: ${wechselText(w)}.`}</div>
+    <div class="schalter" data-nw${nurRand ? ' hidden' : ''}>
+      ${haken('raender', 'Zackige Ränder glätten', 'Sägezähne an Farbrändern verschwinden, der Rand wird eine glatte Linie. Streifen, Augen und Schrift bleiben.')}
       ${haken('waagerecht', 'Fast waagerechte Ränder auf eine Schicht', 'Ein Rand, der rundherum nur wenig in der Höhe schwankt, wechselt die Farbe dann in genau einer Schicht.')}
       ${haken('krumel', 'Farbkrümel entfernen', 'Winzige Farbflecken bekommen die Farbe drumherum. Jeder Fleck kostet sonst einen Farbwechsel.')}
     </div>
@@ -2660,7 +2752,7 @@ function optimierenZeigen() {
       ${chip('mittel', 'Normal', 'Zacken bis etwa 1,5 mm, Fenster 1,6 mm')}
       ${chip('viel', 'Kräftig', 'Auch grobe Zacken, Fenster 3,2 mm. Feine Details können verschwinden.')}
     </div>
-    <button class="knopf p breit" id="opt-los"${!optWahl.raender && !optWahl.waagerecht && !optWahl.krumel ? ' disabled' : ''}><span></span>Optimieren</button>`;
+    <button class="knopf p breit" id="opt-los"${!optWahl.raender && !optWahl.waagerecht && !optWahl.krumel ? ' disabled' : ''}><span></span>${nurRand ? 'Ränder glätten' : 'Farbwechsel sparen'}</button>`;
   symbolSetzen($('opt-los'), 'optimieren', 18);
 }
 
@@ -2751,12 +2843,39 @@ async function optimierenRechnen() {
       }
     }
     if (randTeil) {
+      // Je Teil: erst die Ränder auf der Oberfläche glätten (0.9.16, ohne Bezug zu Schichten), dann fast
+      // waagerechte Ränder auf eine Schichtgrenze legen. Das alte schichtweise Begradigen machte Ränder
+      // fein vernetzter Figuren unruhiger (Schnipsel von Schicht zu Schicht).
+      const glattAnteil = optWahl.raender ? (optWahl.waagerecht ? 0.5 : 1) : 0;
       for (let i = 0; i < teile.length; i++) {
         const tb = teile[i];
+        const start = kAnteil + ((1 - kAnteil) * i) / nT;
+        const breite = (1 - kAnteil) / nT;
+        if (optWahl.raender) {
+          const g = await raenderGlaetten(
+            tb,
+            { breite: breiteVorschlag(tb) * GLAETT_FAKTOR[optWahl.staerke] },
+            optTakt(start, breite * glattAnteil),
+          );
+          console.info('[Spoolpop] Ränder glätten Teil', JSON.stringify(g.info, (_, v) => (typeof v === 'number' ? Math.round(v * 100) / 100 : v)));
+          const gOrte: [number, number, number][] = [];
+          for (const a of g.aenderungen) {
+            if (verlauf.aendern(tb, a.d, a.k)) {
+              merken(tb, a.d);
+              const [i0, i1, i2] = tb.ecken(a.d);
+              const p0 = tb.punkt(i0), p1 = tb.punkt(i1), p2 = tb.punkt(i2);
+              gOrte.push([(p0[0] + p1[0] + p2[0]) / 3, (p0[1] + p1[1] + p2[1]) / 3, (p0[2] + p1[2] + p2[2]) / 3]);
+            }
+          }
+          const gebuendelt = orteBuendeln(gOrte);
+          stellen += gebuendelt.length;
+          orte.push(...gebuendelt);
+        }
+        if (!optWahl.waagerecht) continue;
         const r = await teilOptimierenMehrkern(
           tb,
-          { h0, h, staerke: optWahl.staerke, raender: optWahl.raender, waagerecht: optWahl.waagerecht },
-          optTakt(kAnteil + ((1 - kAnteil) * i) / nT, (1 - kAnteil) / nT),
+          { h0, h, staerke: optWahl.staerke, raender: false, waagerecht: true },
+          optTakt(start + breite * glattAnteil, breite * (1 - glattAnteil)),
         );
         waagerecht += r.waagerecht;
         console.info('[Spoolpop] Optimieren Teil', JSON.stringify(r.info, (_, v) => (typeof v === 'number' ? Math.round(v) : v)));
@@ -2885,7 +3004,7 @@ function messenZeigen() {
 
 function werkzeugWaehlen(wahl: WerkzeugWahl) {
   const w: Werkzeug =
-    wahl === 'objekt' || wahl === 'messen' || wahl === 'schichtblick' || wahl === 'optimieren' || wahl === 'schichtreparatur'
+    wahl === 'objekt' || wahl === 'messen' || wahl === 'schichtblick' || wahl === 'optimieren' || wahl === 'randglatt' || wahl === 'schichtreparatur'
       ? 'ansicht'
       : wahl === 'schichtschnitt'
         ? 'schneiden'
@@ -2896,6 +3015,8 @@ function werkzeugWaehlen(wahl: WerkzeugWahl) {
   // Ein anderes Werkzeug (Taste oder Knopf) verlässt „Reparieren“; Ansicht (Esc) bleibt dort, wie im Einfach-Modus
   if (werkstattReparieren && !wahlStellt && wahl !== 'ansicht') reparierenVerlassen();
   if (w !== 'schneiden') entwurfVerwerfen();
+  maler.ringPunkteVergessen();
+  if (w !== maler.e.werkzeug) ansicht.spurVergessen();
   if (w !== 'ansicht') {
     scanSchliessen();
     putzenSchliessen();
@@ -2929,8 +3050,10 @@ function werkzeugWaehlen(wahl: WerkzeugWahl) {
   schichtMausZ = null;
   schnittMausZ = null;
   if (schichtSchnitt) maler.e.schnittweise = 'gerade';
-  if (wahl !== 'optimieren') optimierenSchliessen();
-  optimierenAn = wahl === 'optimieren';
+  const neueArt: OptArt = wahl === 'randglatt' ? 'raender' : 'sparen';
+  if ((wahl !== 'optimieren' && wahl !== 'randglatt') || (optimierenAn && neueArt !== optArt)) optimierenSchliessen();
+  if ((wahl === 'optimieren' || wahl === 'randglatt') && (!optimierenAn || neueArt !== optArt)) optArtSetzen(neueArt);
+  optimierenAn = wahl === 'optimieren' || wahl === 'randglatt';
   // Einfach-Modus: umgekehrter Pinsel und Anmalen gelten nur für ihre Wahl
   maler.e.umkehren = false;
   maler.form.markieren = false;
@@ -2973,7 +3096,7 @@ function bereichAufraeumen() {
 function filamentWaehlen(f: number) {
   if (!modell || f < 1 || f > modell.kopf.filamente.length) return;
   maler.e.filament = f;
-  if (schichtenOffen() && maler.e.werkzeug !== 'ring' && !vorfuehrung.laeuft) {
+  if (schichtenOffen() && aktivesWerkzeug() === 'schichtblick' && !vorfuehrung.laeuft) {
     // In „Schichten“ färbt eine neue Farbe ganze Schichten
     if (modus === 'einfach') wahlWaehlen('schichtfarbe');
     else werkzeugWaehlen('ring');
@@ -2995,7 +3118,11 @@ function knoepfeZeigen() {
     if (b.dataset.werkzeug !== 'ansicht') b.disabled = !modell;
   });
   document.querySelectorAll<HTMLButtonElement>('[data-gruppe]').forEach((b) => {
-    if (b.dataset.gruppe !== 'ansehen') b.disabled = !modell;
+    if (b.dataset.gruppe !== 'oeffnen') b.disabled = !modell;
+  });
+  // Öffnen-Aktionen gehen immer, die anderen erst mit Modell
+  document.querySelectorAll<HTMLButtonElement>('[data-aktion]').forEach((b) => {
+    if (!(GRUPPEN.oeffnen.aktionen ?? []).includes(b.dataset.aktion!)) b.disabled = !modell;
   });
   $<HTMLButtonElement>('inseln-suchen').disabled = !modell;
   einfachZeigen();
@@ -3146,11 +3273,11 @@ async function modellAendern<B>(
   aktion: () => Promise<{ stand: number; bericht: B; daten: ModellDaten }>,
   fertig: (b: B) => void,
   kameraBehalten: boolean,
-) {
-  if (!modell || beschaeftigt) return;
+): Promise<boolean> {
+  if (!modell || beschaeftigt) return false;
   if (!inTauri) {
     meldung('Teilen, Schneiden und Auslegen gehen nur im Programm, nicht im Browser-Testmodus.');
-    return;
+    return false;
   }
   beschaeftigt = true;
   meldung(null);
@@ -3166,13 +3293,19 @@ async function modellAendern<B>(
     fertig(r.bericht);
     knoepfeZeigen();
     await titelZeigen();
+    return true;
   } catch (e) {
     meldung(String(e instanceof Error ? e.message : e));
+    letzterFehler = String(e instanceof Error ? e.message : e);
+    return false;
   } finally {
     laden(false);
     beschaeftigt = false;
   }
 }
+
+/** Letzte Fehlermeldung aus modellAendern (für die KI, die sie Claude zurückgibt) */
+let letzterFehler = '';
 
 function teilenBei(t: Treffer, punkt: number[]) {
   return modellAendern(
@@ -4253,6 +4386,33 @@ document.querySelectorAll<HTMLButtonElement>('[data-gruppe]').forEach((b) =>
     gruppeWaehlen(b.dataset.gruppe as LeistenGruppe);
   }),
 );
+/** Werkzeug, zu dem „Farbe vom Modell nehmen“ nach dem Klick zurückkehrt */
+let pipetteZurueck: Werkzeug | null = null;
+$('pipette-knopf').addEventListener('click', () => {
+  if (maler.e.werkzeug === 'pipette') {
+    maler.werkzeugWaehlen(pipetteZurueck ?? 'pinsel');
+    pipetteZurueck = null;
+  } else {
+    pipetteZurueck = maler.e.werkzeug === 'ansicht' ? 'pinsel' : maler.e.werkzeug;
+    maler.werkzeugWaehlen('pipette');
+    meldung('Klick aufs Modell: Diese Farbe wird gewählt. Rechtsklick geht auch jederzeit.');
+  }
+  malOptionenZeigen();
+});
+// Knöpfe unter Öffnen und Drucken, die kein Werkzeug sind, sondern etwas auslösen
+document.querySelectorAll<HTMLButtonElement>('[data-aktion]').forEach((b) =>
+  b.addEventListener('click', () => {
+    b.blur();
+    const a = b.dataset.aktion;
+    if (a === 'modell') $('start-modell').click();
+    else if (a === 'scan') $('start-scan').click();
+    else if (a === 'beispiel') $('start-beispiel').click();
+    else if (a === 'rundgang') $('start-rundgang').click();
+    else if (a === 'drucker') $('drucker-knopf').click();
+    else if (a === 'pruefen') $('check-knopf').click();
+    else if (a === 'bambu') $('bambu').click();
+  }),
+);
 // Jede Art merkt sich ihre Größe (Gummi fängt groß an)
 const formGroesseJeArt: Partial<Record<Formart, number>> = { gummi: 40 };
 document.querySelectorAll<HTMLButtonElement>('[data-formart]').forEach((b) =>
@@ -4287,6 +4447,34 @@ $('groesse').addEventListener('input', (e) => {
 });
 $('schichten').addEventListener('input', (e) => {
   maler.e.schichten = Number((e.target as HTMLInputElement).value);
+  malOptionenZeigen();
+});
+$('bereich-spur').addEventListener('change', (e) => {
+  ansicht.spurAn = (e.target as HTMLInputElement).checked;
+  if (!ansicht.spurAn) ansicht.spurVergessen();
+});
+$('bereich-magnet').addEventListener('change', (e) => {
+  maler.bereich.magnet = !(e.target as HTMLInputElement).checked;
+});
+$('ring-arten').addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLElement>('[data-ring-art]');
+  if (!b) return;
+  maler.e.ringArt = b.dataset.ringArt as RingArt;
+  maler.ringPunkteVergessen();
+  maler.vorschauAus();
+  malOptionenZeigen();
+});
+$('streifen-zahl').addEventListener('input', (e) => {
+  maler.e.streifenZahl = Number((e.target as HTMLInputElement).value);
+  malOptionenZeigen();
+});
+$('streifen-laenge').addEventListener('input', (e) => {
+  maler.e.streifenLaenge = Number((e.target as HTMLInputElement).value);
+  malOptionenZeigen();
+});
+$('ring-flaeche').addEventListener('change', (e) => {
+  maler.e.nurFlaeche = (e.target as HTMLInputElement).checked;
+  maler.vorschauAus();
   malOptionenZeigen();
 });
 $('kanten').addEventListener('change', (e) => {
@@ -5134,9 +5322,11 @@ interface Wahl {
 
 let modus: Modus = (() => {
   try {
-    return localStorage.getItem('fw-modus') === 'werkstatt' ? 'werkstatt' : 'einfach';
+    // Seit 0.9.17 gibt es nur noch eine Oberfläche (die frühere Werkstatt mit sechs Aufgaben).
+    // Der Einfach-Code bleibt vorerst im Programm, wird aber nicht mehr eingeschaltet.
+    return 'werkstatt' as Modus;
   } catch {
-    return 'einfach';
+    return 'werkstatt' as Modus;
   }
 })();
 let aufgabe: Aufgabe = 'oeffnen';
@@ -6240,6 +6430,7 @@ $('start-rundgang').addEventListener('click', () => void rundgangStarten());
     schichtblick: 'schichtblick',
     schichtschnitt: 'schichtschnitt',
     optimieren: 'optimieren',
+    randglatt: 'glaetten',
     farbwechsel: 'farbwechsel',
     schichtreparatur: 'reparieren',
     fuellen: 'fuellen',
@@ -6256,8 +6447,10 @@ $('start-rundgang').addEventListener('click', () => void rundgangStarten());
     symbolSetzen(k, WERKZEUG_SYMBOL[k.dataset.werkzeug as WerkzeugWahl], 20);
     if (zeigbar(k.dataset.werkzeug!)) k.append(infoKnopf(k.dataset.werkzeug!));
   });
-  const GRUPPE_SYMBOL: Record<LeistenGruppe, SymbolName> = { ansehen: 'ansehen', reparieren: 'reparieren', faerben: 'faerben', formen: 'kneten', trennen: 'trennen', schichten: 'schichten' };
+  const GRUPPE_SYMBOL: Record<LeistenGruppe, SymbolName> = { ansehen: 'ansehen', oeffnen: 'oeffnen', reparieren: 'reparieren', faerben: 'faerben', formen: 'kneten', trennen: 'trennen', drucken: 'drucken' };
   document.querySelectorAll<HTMLButtonElement>('[data-gruppe]').forEach((k) => symbolSetzen(k, GRUPPE_SYMBOL[k.dataset.gruppe as LeistenGruppe], 22));
+  const AKTIONS_SYMBOL: Record<string, SymbolName> = { modell: 'oeffnen', scan: 'scan', beispiel: 'beispiel', rundgang: 'ansehen', drucker: 'drucken', pruefen: 'check', bambu: 'drucken' };
+  document.querySelectorAll<HTMLButtonElement>('[data-aktion]').forEach((k) => symbolSetzen(k, AKTIONS_SYMBOL[k.dataset.aktion!], 20));
   document.querySelectorAll<HTMLButtonElement>('[data-aufgabe]').forEach((k) => symbolSetzen(k, AUFGABE_SYMBOL[k.dataset.aufgabe as Aufgabe], 22));
   symbolSetzen($('zurueck'), 'zurueck', 22);
   symbolSetzen($('vor'), 'vor', 22);
@@ -6285,6 +6478,7 @@ $('start-rundgang').addEventListener('click', () => void rundgangStarten());
   symbolSetzen($('bereich-glaetten'), 'glaetten', 24);
   symbolSetzen($('bereich-darin-malen'), 'pinsel', 24);
   symbolSetzen($('lineal-knopf'), 'lineal', 16);
+  symbolSetzen($('pipette-knopf'), 'pipette', 16);
   const AKTION_SYMBOL: Record<BereichAktion, SymbolName> = { fuellen: 'reparieren', heben: 'herausziehen', abtrennen: 'trennen' };
   document.querySelectorAll<HTMLButtonElement>('[data-bereich-aktion]').forEach((k) => symbolSetzen(k, AKTION_SYMBOL[k.dataset.bereichAktion as BereichAktion], 24));
   symbolSetzen($('bereich-feld-zurueck'), 'links', 18);
@@ -6478,6 +6672,8 @@ window.addEventListener('keydown', (e) => {
   } else if (taste === 'p') {
     zweiDUmschalten();
   } else if (taste === 'escape') {
+    ansicht.spurVergessen();
+    maler.ringPunkteVergessen();
     if (papierkorb) {
       maler.drehpunktWaehlen = false;
       papierkorbBeenden();
@@ -6619,7 +6815,7 @@ async function ueberZeigen() {
   inhalt.innerHTML = `<img class="ueber-logo" src="${hell ? LOGO_HELL : LOGO_DUNKEL}" alt="spoolpop: Färben, Reparieren und Teilen für Bambu-Mehrfarbdruck" />
     <p class="ueber-version">Version ${escape(version)}</p>
     <p>3D-Modelle einfärben, reparieren und teilen und für den Mehrfarbdruck vorbereiten.</p>
-    <p class="anbieter">Ein privates Hobbyprojekt von Christian Thonen · c@ht66.de<br>Kostenlos, ohne Gewähr. Spoolpop läuft komplett auf deinem Rechner und verschickt keine Daten.<br>Spoolpop steht in keiner Verbindung zu Bambu Lab. Bambu Lab, AMS, Bambu Studio und MakerWorld sind Marken ihrer Inhaber.</p>
+    <p class="anbieter">Ein privates Hobbyprojekt von Christian Thonen · c@ht66.de<br>${__KI__ ? 'Kostenlos, ohne Gewähr. Spoolpop läuft auf deinem Rechner. Nur der KI-Zusatz schickt, wenn du ihn benutzt, deinen Text und Bilder an Anthropic (Claude) bzw. an das Spoolpop-KI-Relais.' : 'Kostenlos, ohne Gewähr. Spoolpop läuft komplett auf deinem Rechner und verschickt keine Daten.'}<br>Spoolpop steht in keiner Verbindung zu Bambu Lab. Bambu Lab, AMS, Bambu Studio und MakerWorld sind Marken ihrer Inhaber.</p>
     <p class="leise">© 2026 Werkstatt-Apps · früher „Tintiq“ und „Farb-Werkstatt“</p>
     <details class="datenschutz"><summary>Datenschutz</summary><div class="textseite">Wird geladen …</div></details>
     <div class="lizenzen">
@@ -7129,6 +7325,337 @@ async function ersterStart() {
       else if (b.contains('rechts-offen')) clearTimeout(zu.rechts), (zu.rechts = 0);
     }
   });
+}
+
+
+// ------------------------------------------------------------ KI-Zusatz (nur im Bau mit KI)
+// Der „Kasten“ gibt dem Chat Zugriff auf die vorhandenen Werkzeuge. Alles läuft über dieselben Wege
+// wie die Knöpfe (modellAendern, Verlauf), deshalb geht jeder Schritt mit „Zurück“ zurück.
+
+declare const __KI__: boolean;
+if (__KI__) void kiEinrichten();
+
+async function kiEinrichten() {
+  const [{ KiFenster }, fotofarben, kiBruecke] = await Promise.all([import('./ki/fenster.ts'), import('./ki/fotofarben.ts'), import('./ki/bruecke.ts')]);
+  type Bild = import('./ki/werkzeuge.ts').Bild;
+  type Richtung = import('./ki/werkzeuge.ts').Richtung;
+  let gruppen: { v: import('./bruecke.ts').ScanVorschau; anzahl: number; flecken: number } | null = null;
+  let letzterCheck: Stelle[] = [];
+
+  const brauchtModell = () => {
+    if (!modell) throw new Error('Es ist noch kein Modell geöffnet.');
+    return modell;
+  };
+  const ohneFehler = async (ok: Promise<boolean>, text: string) => {
+    letzterFehler = '';
+    if (!(await ok)) throw new Error(letzterFehler || 'Das ging gerade nicht (Spoolpop ist noch beschäftigt).');
+    return text;
+  };
+  /** Bild der Ansicht, auf eine quadratische Kachel verkleinert */
+  const aufnehmen = (seite: number): string => {
+    ansicht.hilfenZeigen(false);
+    ansicht.zeichnen();
+    const l = ansicht.leinwand;
+    const c = document.createElement('canvas');
+    c.width = c.height = seite;
+    const g = c.getContext('2d')!;
+    // Die 3D-Ansicht ist durchsichtig, ihr Hintergrund kommt aus dem Stil der Seite: den nehmen
+    // (Ränder und Himmel wie im Programm statt schwarz)
+    let hinten = 'rgb(246, 241, 228)';
+    for (let el: HTMLElement | null = l.parentElement; el; el = el.parentElement) {
+      const c = getComputedStyle(el).backgroundColor;
+      if (c && c !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(c)) {
+        hinten = c;
+        break;
+      }
+    }
+    g.fillStyle = hinten;
+    g.fillRect(0, 0, seite, seite);
+    const f = Math.min(seite / l.width, seite / l.height);
+    const w = l.width * f;
+    const h = l.height * f;
+    g.drawImage(l, (seite - w) / 2, (seite - h) / 2, w, h);
+    ansicht.hilfenZeigen(true);
+    ansicht.zeichnen();
+    return c.toDataURL('image/png');
+  };
+  const bildVon = (url: string): Bild => ({ typ: 'image/png', daten: url.slice(url.indexOf(',') + 1) });
+  /** Bild aus einer Richtung; danach steht die Kamera wieder, wo der Nutzer sie hatte */
+  const blick = (r: Richtung, seite = 512) => {
+    const zurueck = ansicht.kameraMerken();
+    ansicht.blick(r);
+    try {
+      return aufnehmen(seite);
+    } finally {
+      zurueck();
+    }
+  };
+  const objekteDerPlatte = () => {
+    const m = brauchtModell();
+    const nrs = [...new Set(m.kopf.teile.filter((t) => t.platte === platteNr).map((t) => t.objekt_nr))];
+    return nrs.map((nr) => {
+      const t = m.kopf.teile.filter((x) => x.objekt_nr === nr);
+      const g = ansicht.objekteBox([nr]).getSize(new THREE.Vector3());
+      return { nr, name: t[0].objekt, masse_mm: [g.x, g.y, g.z].map((x) => Math.round(x * 10) / 10), dreiecke: t.reduce((a, x) => a + x.dreiecke, 0), teile: t.length };
+    });
+  };
+  const naeheste = (alt: Stelle, neu: readonly Stelle[]) =>
+    neu.filter((s) => s.art === alt.art).sort((a, b) => Math.hypot(...a.mitte.map((x, i) => x - alt.mitte[i])) - Math.hypot(...b.mitte.map((x, i) => x - alt.mitte[i])))[0];
+
+  const kasten: import('./ki/werkzeuge.ts').KiKasten = {
+    async beschreiben() {
+      const m = brauchtModell();
+      return {
+        datei: m.kopf.name,
+        quelle: m.kopf.quelle,
+        druckplatte_mm: m.kopf.bett,
+        platte: platteNr + 1,
+        platten: m.kopf.platten.length,
+        objekte: objekteDerPlatte(),
+        filamente: m.kopf.filamente.map((f, i) => ({ platz: i + 1, name: filamentAnzeigename(f), farbe: f.farbe })),
+        freie_plaetze: Math.max(0, 8 - m.kopf.filamente.length),
+        hat_scanfarben: hatScanfarben(),
+        ist_scan: istScan(),
+      };
+    },
+    async bild(r) {
+      brauchtModell();
+      return bildVon(blick(r));
+    },
+    async pruefen() {
+      brauchtModell();
+      const r = await check.fuerDruck(() => {});
+      if (!r) throw new Error('Der Modell-Check ging gerade nicht.');
+      letzterCheck = r.stellen;
+      return { anzahl: r.anzahl, stellen: r.stellen.map((x, i) => ({ nr: i + 1, art: x.art, text: stellenText(x), gross: !!x.gross })) };
+    },
+    async reparieren(nrs) {
+      brauchtModell();
+      if (!letzterCheck.length) await this.pruefen();
+      const ziele = (nrs ?? letzterCheck.map((_, i) => i + 1)).slice(0, 10).map((n) => letzterCheck[n - 1]).filter(Boolean);
+      const bericht: string[] = [];
+      for (const alt of ziele) {
+        // Nach jeder Reparatur neu prüfen: Nummern und Dreiecke ändern sich
+        const r = await check.fuerDruck(() => {});
+        const s = r && naeheste(alt, r.stellen);
+        if (!s) {
+          bericht.push(`${stellenText(alt)}: schon weg`);
+          continue;
+        }
+        if (s.gross) {
+          bericht.push(`${stellenText(s)}: zu groß für eine Stelle, dafür „Ausbessern“ (ganzes Modell) nehmen`);
+          continue;
+        }
+        await stelleBeheben(s);
+        if (reparatur && maler.bereich.fuelltGerade && reparatur.r.kandidaten.length) {
+          reparaturUebernehmen();
+          bericht.push(`${stellenText(s)}: repariert`);
+        } else bericht.push(`${stellenText(s)}: ${s.art === 'schwebt' ? 'behoben' : 'keine passende Reparatur gefunden'}`);
+      }
+      const danach = await check.fuerDruck(() => {});
+      letzterCheck = danach?.stellen ?? [];
+      return `${bericht.join('\n') || 'Nichts zu reparieren.'}\nDanach noch ${letzterCheck.length} Stellen.`;
+    },
+    async aufraeumen() {
+      brauchtModell();
+      if (!istScan()) return 'Kein Scan, Aufräumen ist nur für Scans.';
+      const b = await scanBefund();
+      const auftrag = { kruemel: b.kruemel > 0, loecher: b.loecher.length > 0, boden: null };
+      if (!auftrag.kruemel && !auftrag.loecher) return 'Der Scan hat keine Krümel und keine Löcher.';
+      let text = '';
+      await ohneFehler(
+        modellAendern('Räume den Scan auf …', () => scanAufraeumen(auftrag), (r) => (text = `${r.kruemel} Krümel entfernt, ${r.loecher} Löcher geschlossen. ${r.hinweise.join(' ')}`), true),
+        '',
+      );
+      return text;
+    },
+    async glaetten() {
+      brauchtModell();
+      const n = zackenGlaetten(zackenSuchen());
+      return n ? `${n} Zacken geglättet.` : 'Keine Zacken gefunden, die Oberfläche ist schon glatt.';
+    },
+    async farbgruppen(anzahl) {
+      const m = brauchtModell();
+      if (!hatScanfarben()) {
+        // Schon bemaltes (oder einfarbiges) Modell: Gruppen = belegte Filamentplätze dieser Platte
+        gruppen = null;
+        const fl = ansicht.statistik().flaeche;
+        const gesamt = fl.reduce((a, x) => a + x, 0) || 1;
+        const plaetze = fl.flatMap((x, i) => (x > 0 ? [i + 1] : []));
+        if (!plaetze.length) throw new Error('Auf dieser Platte liegt nichts.');
+        const palette = Array.from({ length: Math.max(m.kopf.filamente.length, ...plaetze) }, (_, i) => {
+          const g = plaetze.indexOf(i + 1);
+          return g < 0 ? '#808080' : fotofarben.GRUPPEN_FARBEN[g % fotofarben.GRUPPEN_FARBEN.length];
+        });
+        ansicht.paletteZeigen(palette);
+        let bilder: Bild[];
+        try {
+          bilder = [bildVon(blick('vorne')), bildVon(blick('hinten'))];
+        } finally {
+          ansicht.paletteZeigen(null);
+        }
+        return {
+          art: 'plaetze' as const,
+          farben: plaetze.map((p) => m.kopf.filamente[p - 1]?.farbe ?? '#808080'),
+          anteile: plaetze.map((p) => fl[p - 1] / gesamt),
+          plaetze,
+          namen: plaetze.map((p) => (m.kopf.filamente[p - 1] ? filamentAnzeigename(m.kopf.filamente[p - 1]) : `Platz ${p}`)),
+          materialien: plaetze.map((p) => m.kopf.filamente[p - 1]?.name ?? null),
+          bilder,
+        };
+      }
+      scanSchliessen();
+      const flecken = FLECKEN[2];
+      const v = await scanfarbenVorschau(anzahl, flecken, m.teile.map((t) => t.kopf.dreiecke));
+      gruppen = { v, anzahl, flecken };
+      const farben = fotofarben.GRUPPEN_FARBEN.map((f) => new THREE.Color(f));
+      ansicht.farbenZeigen((tb, d, ziel) => {
+        const z = v.zuordnung[tb.nr]?.[d];
+        if (z === undefined || z === 255) return false;
+        ziel.copy(farben[z % farben.length]);
+        return true;
+      });
+      const bilder = [bildVon(blick('vorne')), bildVon(blick('hinten'))];
+      ansicht.farbenZeigen(null);
+      return { art: 'scan' as const, farben: v.farben, anteile: v.anteile, bilder };
+    },
+    async farbenVorschau(vor) {
+      const m = brauchtModell();
+      if (vor.art === 'plaetze') {
+        const palette = m.kopf.filamente.map((f) => f.farbe);
+        for (const f of vor.filamente) palette[f.platz - 1] = f.farbe;
+        ansicht.paletteZeigen(palette.map((f) => f ?? '#808080'));
+        try {
+          return bildVon(blick('vorne', 384));
+        } finally {
+          ansicht.paletteZeigen(null);
+        }
+      }
+      const g = gruppen;
+      if (!g) throw new Error('Erst farbgruppen_zeigen aufrufen.');
+      const farben = vor.slots.map((s) => new THREE.Color(vor.filamente[s - 1].farbe));
+      ansicht.farbenZeigen((tb, d, ziel) => {
+        const z = g.v.zuordnung[tb.nr]?.[d];
+        if (z === undefined || z === 255 || !farben[z]) return false;
+        ziel.copy(farben[z]);
+        return true;
+      });
+      const bild = bildVon(blick('vorne', 384));
+      ansicht.farbenZeigen(null);
+      return bild;
+    },
+    async farbenAnwenden(vor) {
+      if (vor.art === 'plaetze') {
+        brauchtModell();
+        await ohneFehler(
+          modellAendern(
+            'Lege die Farben ein …',
+            () => filamenteSetzen(vor.filamente.map(({ platz, farbe, name, typ }) => ({ platz, farbe, name, typ }))).then((r) => ({ ...r, bericht: null })),
+            () => gutMelden(`Farben nach „${vor.titel}“ eingelegt. „Zurück“ holt die alten Farben.`),
+            true,
+          ),
+          '',
+        );
+        return `Filamente getauscht, die Bemalung ist geblieben: ${vor.filamente.map((f) => `Platz ${f.platz} ${f.farbname}`).join(', ')}.`;
+      }
+      const g = gruppen;
+      if (!g) throw new Error('Erst farbgruppen_zeigen aufrufen.');
+      const auftrag = fotofarben.scanAuftragAus(vor, g.anzahl, g.flecken);
+      await ohneFehler(
+        modellAendern('Färbe nach Vorschlag …', () => scanfarbenAnwenden(auftrag), () => gutMelden(`Gefärbt nach „${vor.titel}“. „Zurück“ holt die Scanfarben wieder.`), true),
+        '',
+      );
+      gruppen = null;
+      return `Gefärbt mit ${vor.filamente.length} Filamenten: ${vor.filamente.map((f) => `Platz ${f.platz} ${f.farbname}`).join(', ')}.`;
+    },
+    async filamentSetzen(platz, farbe) {
+      brauchtModell();
+      const hex = fotofarben.hexLesen(farbe);
+      if (!hex) throw new Error(`„${farbe}“ ist keine Farbe wie #3a8f2c.`);
+      const f = fotofarben.naechstesFilament(hex);
+      return ohneFehler(
+        modellAendern('Lege das Filament ein …', () => filamenteSetzen([{ platz, farbe: f.farbe.farbe, name: f.art.name, typ: f.art.typ }]).then((r) => ({ ...r, bericht: null })), () => {}, true),
+        `Platz ${platz}: ${f.art.kurz} ${f.farbe.name} (${f.farbe.code}).`,
+      );
+    },
+    async koerperBauen(name, liste, verschmelzen) {
+      const m = brauchtModell();
+      const versatz = m.kopf.platten[platteNr]?.versatz ?? [0, 0];
+      const neue: number[] = [];
+      const mm = (x: unknown, d: number) => Math.min(GROESSTES_MASS, Math.max(KLEINSTES_MASS, Number.isFinite(Number(x)) ? Number(x) : d));
+      for (const [i, k] of liste.entries()) {
+        const masse: KoerperMasse = {
+          breite: mm(k.breite, 20),
+          tiefe: mm(k.tiefe, 20),
+          hoehe: mm(k.hoehe, 20),
+          durchmesser: mm(k.durchmesser, 20),
+          oben: Math.max(0, Number(k.oben) || 0),
+          innen: mm(k.innen, 10),
+          schrift: 10,
+          dicke: 2,
+        };
+        const netz = koerperNetz(k.art as KoerperArt, masse);
+        const fz = Math.min(5, Math.max(0.2, Number(k.hoehe_faktor) || 1));
+        const positionen: [number, number, number][] = [];
+        for (let j = 0; j < netz.pos.length; j += 3) positionen.push([netz.pos[j] + Number(k.x) + versatz[0], netz.pos[j + 1] + Number(k.y) + versatz[1], netz.pos[j + 2] * fz + Number(k.z)]);
+        if (positionen.some((p) => p.some((x) => !Number.isFinite(x)))) throw new Error(`Körper ${i + 1}: Lage fehlt (x, y, z in mm).`);
+        const dreiecke: [number, number, number][] = [];
+        for (let j = 0; j < netz.idx.length; j += 3) dreiecke.push([netz.idx[j], netz.idx[j + 1], netz.idx[j + 2]]);
+        const platz = Math.min(Math.max(1, Math.round(k.platz)), Math.max(1, brauchtModell().kopf.filamente.length));
+        await ohneFehler(
+          modellAendern(
+            `Baue ${name} (${i + 1}/${liste.length}) …`,
+            () => koerperHinzufuegen({ name: liste.length > 1 ? `${name} ${i + 1}` : name, positionen, dreiecke, filament: platz, an_teil: null, platte: platteNr }),
+            (b) => {
+              const nr = modell?.kopf.teile[b.teil]?.objekt_nr;
+              if (nr !== undefined) neue.push(nr);
+            },
+            true,
+          ),
+          '',
+        );
+      }
+      if (verschmelzen && neue.length > 1) {
+        auswahl = [...new Set(neue)];
+        await verschmelzenJetzt();
+      }
+      ansicht.blick('iso');
+      return `${liste.length} Körper gebaut${verschmelzen && neue.length > 1 ? ' und zu einem Stück verschmolzen' : ''}. Mit bild_machen kannst du nachsehen.`;
+    },
+    async groesse(nr, hoehe, faktor) {
+      brauchtModell();
+      if (!objekteDerPlatte().some((o) => o.nr === nr)) throw new Error(`Objekt ${nr} liegt nicht auf dieser Platte.`);
+      const h = ansicht.objekteBox([nr]).getSize(new THREE.Vector3()).z;
+      const f = hoehe !== null ? hoehe / Math.max(h, 0.01) : faktor!;
+      auswahl = [nr];
+      await objektSkalierenJetzt([f, f, f]);
+      const neu = ansicht.objekteBox([nr]).getSize(new THREE.Vector3());
+      return `Jetzt ${neu.x.toFixed(1)} × ${neu.y.toFixed(1)} × ${neu.z.toFixed(1)} mm.`;
+    },
+    async ansichtenSpeichern() {
+      const m = brauchtModell();
+      const bilder: [string, string][] = (['vorne', 'hinten', 'links', 'rechts'] as const).map((r) => [r, blick(r, 1024)]);
+      const pfad = await kiBruecke.ansichtenSpeichern(dateiname(m.kopf.name).replace(/\.[^.]+$/, ''), bilder);
+      return `Vier Ansichten gespeichert, die erste: ${pfad}`;
+    },
+  };
+
+  const wurzel = document.createElement('section');
+  wurzel.id = 'ki';
+  wurzel.className = 'ki';
+  wurzel.hidden = true;
+  document.body.append(wurzel);
+  const fenster = new KiFenster(wurzel, kasten);
+  const knopf = document.createElement('button');
+  knopf.className = 'knopf';
+  knopf.id = 'ki-knopf';
+  knopf.title = 'Spoolpop-KI: sag in Worten, was passieren soll (schickt Text und Bilder an Claude)';
+  knopf.innerHTML = '<b>KI</b>';
+  knopf.addEventListener('click', () => {
+    knopf.blur();
+    fenster.zeigen(!fenster.offen);
+  });
+  $('check-knopf').before(knopf);
 }
 
 // für automatische Tests

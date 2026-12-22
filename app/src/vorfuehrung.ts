@@ -1501,7 +1501,7 @@ Object.assign(DREHBUECHER, {
       });
       // Ab hier nur zeigen: ein Klick könnte eigene Schritte zurücknehmen, prüfen oder Bambu Studio öffnen
       await b.sag(4, async () => {
-        for (const name of ['formen', 'trennen', 'schichten']) {
+        for (const name of ['formen', 'trennen', 'drucken']) {
           const g = gruppe(name);
           if (!g) continue;
           await b.zeigeAuf(g, 800);

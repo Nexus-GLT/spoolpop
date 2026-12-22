@@ -10,7 +10,8 @@
 export type V3 = [number, number, number];
 
 /** Woran ein Punkt eingerastet ist */
-export type Fangart = 'ecke' | 'kante' | 'umriss' | 'flaeche';
+/** spur = auf einer gedachten Linie durch gemerkte Ecken (wie die Objektfang-Spur in CAD), mitte = Mitte zwischen zwei gemerkten Ecken */
+export type Fangart = 'ecke' | 'kante' | 'umriss' | 'flaeche' | 'spur' | 'mitte';
 
 /** Was der Fang finden darf (Schalter in der Ansicht) */
 export interface FangWahl {
@@ -33,7 +34,35 @@ export const FANG_NAMEN: Record<Fangart, string> = {
   kante: 'Kante',
   umriss: 'Umriss',
   flaeche: 'Fläche',
+  spur: 'Spurlinie',
+  mitte: 'Mitte',
 };
+
+/** So lange (ms) muss die Maus auf einer Ecke ruhen, bis sie für Spurlinien gemerkt wird */
+export const SPUR_MERKEN_MS = 500;
+
+/**
+ * Spurlinien zu gemerkten Ecken: bei zwei Ecken die Gerade durch beide (und ihre Mitte), bei einer
+ * Ecke die Achsen X, Y, Z durch sie. Richtung jeweils mit Länge 1.
+ */
+export function spurLinien(punkte: readonly V3[]): { p: V3; r: V3; mitte?: V3 }[] {
+  if (punkte.length >= 2) {
+    const [a, b] = punkte.slice(-2);
+    const u: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    const l = Math.hypot(u[0], u[1], u[2]);
+    if (l < 1e-6) return [];
+    return [{ p: a, r: [u[0] / l, u[1] / l, u[2] / l], mitte: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2] }];
+  }
+  if (punkte.length === 1) {
+    const a = punkte[0];
+    return [
+      { p: a, r: [1, 0, 0] },
+      { p: a, r: [0, 1, 0] },
+      { p: a, r: [0, 0, 1] },
+    ];
+  }
+  return [];
+}
 
 export interface ScharfeKante {
   a: number;

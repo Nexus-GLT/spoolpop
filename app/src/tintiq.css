@@ -106,6 +106,7 @@ body[data-farbe='trennen'] {
   --gruppe-text: #ffffff;
 }
 .leiste [data-gruppe='ansehen'],
+.leiste [data-gruppe='oeffnen'],
 .leiste [data-aufgabe='oeffnen'] {
   --farbe: var(--blau);
   --farbe-seite: var(--blau-d);
@@ -505,12 +506,14 @@ input[type='range'] {
   --tinte-k: #1f2937;
   --tinte-k-d: #05080f;
 }
-body[data-farbe='schichten'] {
+body[data-farbe='schichten'],
+body[data-farbe='drucken'] {
   --gruppe: var(--tinte-k);
   --gruppe-seite: var(--tinte-k-d);
   --gruppe-text: #ffffff;
 }
 .leiste [data-gruppe='schichten'],
+.leiste [data-gruppe='drucken'],
 .leiste [data-aufgabe='schichten'] {
   --farbe: var(--tinte-k);
   --farbe-seite: var(--tinte-k-d);
@@ -518,6 +521,8 @@ body[data-farbe='schichten'] {
 }
 body[data-farbe='schichten'] .an.an > svg.symbol:not(.tintiq),
 body[data-farbe='schichten'] .an.an > span > svg.symbol:not(.tintiq),
+body[data-farbe='drucken'] .an.an > svg.symbol:not(.tintiq),
+body[data-farbe='drucken'] .an.an > span > svg.symbol:not(.tintiq),
 .leiste [data-aufgabe='schichten'] svg.symbol:not(.tintiq) {
   color: #fff;
 }
@@ -1173,4 +1178,29 @@ body.zeigt .leiste,
 body.zeigt .optionen,
 body.zeigt .filamente {
   pointer-events: none;
+}
+
+/* 0.9.17: Drehen, Messen, Schichten zeigen stehen immer über dem Modell (unter dem Würfel, untereinander) */
+.ansicht-knoepfe.immer-da {
+  flex-direction: column;
+  width: 112px;
+  gap: 4px;
+}
+.ansicht-knoepfe.immer-da .ak.werkzeug {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  width: 100%;
+  height: 30px;
+  padding: 0 8px;
+  position: relative;
+}
+.ansicht-knoepfe.immer-da .ak.werkzeug small {
+  font-size: 12px;
+  margin: 0;
+}
+.ansicht-knoepfe.immer-da .ak.werkzeug:disabled {
+  opacity: 0.35;
 }

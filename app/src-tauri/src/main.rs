@@ -10,6 +10,10 @@ use serde::{Deserialize, Serialize};
 use tauri::ipc::Response;
 use tauri::{Manager, State};
 
+/// KI-Zusatz: nur im Bau mit `--features ki` (die normale Version verschickt nichts)
+#[cfg(feature = "ki")]
+mod ki;
+
 /// Das geöffnete Modell bleibt im Rechenkern, damit Speichern ohne Umweg über die Oberfläche geht.
 /// Teilen erzeugt jeweils einen neuen Stand; Rückgängig/Wiederholen in der Oberfläche
 /// schaltet zwischen den Ständen um (die Bemalung je Stand führt die Oberfläche nach).
@@ -893,16 +897,10 @@ fn im_ordner_zeigen(pfad: String) -> Result<(), String> {
     r.map_err(|e| format!("Explorer ließ sich nicht öffnen: {e}"))
 }
 
-fn main() {
-    abstuerze_merken();
-    tauri::Builder::default()
-        .plugin(tauri_plugin_dialog::init())
-        .manage(Zustand::default())
-        .setup(|app| {
-            arbeitsordner_umziehen(app.handle());
-            Ok(())
-        })
-        .invoke_handler(tauri::generate_handler![
+/// Alle Befehle für die Oberfläche; `$extra` hängt die KI-Befehle an, wenn es sie gibt
+macro_rules! befehle {
+    ($($extra:path),*) => {
+        tauri::generate_handler![
             modell_laden,
             drucker_setzen,
             platte_anpassen,
@@ -947,8 +945,32 @@ fn main() {
             sicherung_finden,
             sicherung_loeschen,
             quelle_setzen,
-            fehlerbericht_schreiben
-        ])
+            fehlerbericht_schreiben,
+            $($extra),*
+        ]
+    };
+}
+
+#[cfg(not(feature = "ki"))]
+fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
+    befehle!()
+}
+
+#[cfg(feature = "ki")]
+fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
+    befehle!(ki::ki_status, ki::ki_schluessel_setzen, ki::ki_einstellen, ki::ki_claude, ki::ki_ansichten_speichern)
+}
+
+fn main() {
+    abstuerze_merken();
+    tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .manage(Zustand::default())
+        .setup(|app| {
+            arbeitsordner_umziehen(app.handle());
+            Ok(())
+        })
+        .invoke_handler(handler())
         .run(tauri::generate_context!())
         .expect("Spoolpop konnte nicht starten");
 }

@@ -1,0 +1,213 @@
+/* Chat-Fenster „Spoolpop-KI“ (nur im Bau mit KI) */
+.ki {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 60;
+  width: min(420px, calc(100vw - 36px));
+  height: min(640px, calc(100vh - 110px));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  background: var(--leiste);
+  border: 1px solid var(--rand);
+  border-radius: 16px;
+  box-shadow: 0 12px 40px #0008;
+  color: var(--text);
+  font-size: 14px;
+}
+.ki[hidden] {
+  display: none;
+}
+.ki-kopf {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ki-kopf b {
+  font-size: 16px;
+}
+.ki-kosten {
+  flex: 1;
+  color: var(--leise);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ki-klein {
+  background: var(--knopf);
+  color: var(--text);
+  border: 1px solid var(--rand);
+  border-radius: 8px;
+  padding: 2px 8px;
+  cursor: pointer;
+}
+.ki-hinweis,
+.ki .leise {
+  color: var(--leise);
+  font-size: 12px;
+  line-height: 1.35;
+  margin: 0;
+}
+.ki-einst {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--linie);
+  border-radius: 10px;
+  background: var(--karte);
+}
+.ki-einst label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+}
+.ki-einst input,
+.ki-einst select,
+.ki-eingabe textarea {
+  background: var(--feld);
+  color: var(--text);
+  border: 1px solid var(--rand);
+  border-radius: 8px;
+  padding: 6px 8px;
+  font: inherit;
+}
+.ki-zeile {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.ki-luecke {
+  flex: 1;
+}
+.ki-verlauf {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-right: 2px;
+}
+.ki-verlauf > div {
+  padding: 7px 10px;
+  border-radius: 12px;
+  line-height: 1.4;
+  max-width: 92%;
+  overflow-wrap: anywhere;
+}
+.ki-zeile-du {
+  align-self: flex-end;
+  background: #3a86ff33;
+  border: 1px solid #3a86ff66;
+}
+.ki-zeile-ki {
+  align-self: flex-start;
+  background: var(--karte);
+  border: 1px solid var(--linie);
+}
+.ki-zeile-schritt {
+  align-self: flex-start;
+  color: var(--leise);
+  font-style: italic;
+}
+.ki-zeile-fehler {
+  align-self: flex-start;
+  background: var(--fehler-grund);
+  border: 1px solid var(--fehler-rand);
+  color: var(--fehler-text);
+}
+.ki-mini {
+  display: block;
+  max-width: 120px;
+  max-height: 90px;
+  border-radius: 6px;
+  margin-bottom: 4px;
+}
+.ki-fotos {
+  display: flex;
+  gap: 6px;
+}
+.ki-foto {
+  position: relative;
+}
+.ki-foto img {
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--rand);
+}
+.ki-foto button {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: none;
+  background: var(--rot);
+  color: #fff;
+  cursor: pointer;
+  line-height: 1;
+}
+.ki-eingabe {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ki-eingabe textarea {
+  resize: none;
+}
+.ki-vorschlaege {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  max-width: 100% !important;
+  padding: 0 !important;
+}
+.ki-vorschlag {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  background: var(--karte);
+  border: 1px solid var(--linie);
+  border-radius: 10px;
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  font-size: 12px;
+}
+.ki-vorschlag:hover {
+  border-color: #1fc8a8;
+}
+.ki-vorschlag img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 6px;
+}
+.ki-filamente {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.ki-filamente i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid var(--rand-stark);
+}
+#ki-knopf b {
+  letter-spacing: 0.04em;
+}
+.ki .ki-weg { border: 0; padding: 0; margin: 0 0 6px; display: grid; gap: 4px; }
+.ki .ki-weg legend { font-weight: 700; margin-bottom: 4px; }
+.ki .ki-schritte { margin: 4px 0 8px 18px; padding: 0; display: grid; gap: 4px; }
+.ki .ki-stand { min-height: 1.2em; margin: 4px 0; }
