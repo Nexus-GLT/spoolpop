@@ -11,6 +11,10 @@
 #   2–4        npm test (Oberfläche, Zahlen gegen bekannte Werte)
 #   Sicherheit Gitleaks, npm audit, cargo-deny (Lücken + Lizenzen ohne GPL/AGPL)
 #
+# Fremde Actions stehen auf einer festen Commit-Nummer (40 Zeichen), die Version steht als Kommentar dahinter
+# (SV-Checkliste A2, Issue 84 in werkstatt-apps). Ein umgehängtes Etikett kann so nichts in den Bau schmuggeln.
+# Dependabot (Gruppe „actions“) schlägt neue Commit-Nummern samt Kommentar weiter vor.
+#
 # Signieren: kommt hier als eigener Schritt dazu, sobald SignPath das Projekt aufgenommen hat.
 # Bis dahin ist der Installer unsigniert, Windows zeigt beim Start eine SmartScreen-Warnung.
 name: Spoolpop bauen
@@ -42,23 +46,27 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           fetch-depth: 0   # ganze Geschichte: auch alte, „gelöschte“ Schlüssel wären noch im Repo
       - name: Vergessene Schlüssel (Gitleaks, ganze Git-Geschichte)
+        # Feste Version mit geprüfter Prüfsumme (SV-Checkliste A2): eine ausgetauschte Datei bricht den Lauf ab.
+        # Update: Version und SHA-256 aus gitleaks_<version>_checksums.txt des Releases zusammen ändern.
         env:
-          GH_TOKEN: ${{ github.token }}
+          GITLEAKS_VERSION: 8.30.1
+          GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
         run: |
-          gh release download -R gitleaks/gitleaks -p '*_linux_x64.tar.gz' -O /tmp/gitleaks.tgz
+          curl -sSfL -o /tmp/gitleaks.tgz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  /tmp/gitleaks.tgz" | sha256sum -c -
           tar -xzf /tmp/gitleaks.tgz -C /tmp gitleaks
           /tmp/gitleaks git --redact --verbose .
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 22
       - name: Lücken in npm-Paketen (nur was ins Programm kommt)
         working-directory: app
         run: npm audit --omit=dev --audit-level=moderate
-      - uses: taiki-e/install-action@v2
+      - uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2.91.6
         with:
           tool: cargo-deny
       - name: Rust-Pakete – Lücken, Lizenzen, Herkunft (cargo-deny)
@@ -74,14 +82,14 @@ jobs:
     outputs:
       nummer: ${{ steps.version.outputs.nummer }}
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: app/package-lock.json
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable (Zweig, Stand 22.12.2026)
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: app -> target
       - name: Pakete installieren
@@ -103,7 +111,7 @@ jobs:
             "$((Get-FileHash $_ -Algorithm SHA256).Hash.ToLower())  $($_.Name)" | Out-File -Encoding ascii "$($_.FullName).sha256"
           }
       - name: Installer bereitstellen
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         with:
           name: Spoolpop-Installer-${{ steps.version.outputs.nummer }}
           path: |
@@ -135,7 +143,7 @@ jobs:
           }
       - name: Installer mit KI bereitstellen
         if: steps.ki.outputs.ja
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         with:
           name: Spoolpop-KI-Installer-${{ steps.version.outputs.nummer }}
           path: |
@@ -153,7 +161,7 @@ jobs:
     permissions:
       contents: write   # nur dieser Schritt darf ein Release anlegen
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - name: Passt der Tag zur Version im Programm?
         env:
           TAG: ${{ inputs.vorabversion || github.ref_name }}
@@ -163,7 +171,7 @@ jobs:
             "v$NUMMER"|"v$NUMMER"-*) echo "Tag $TAG passt zu Version $NUMMER." ;;
             *) echo "::error::Tag $TAG passt nicht zur Version $NUMMER in tauri.conf.json"; exit 1 ;;
           esac
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
         with:
           name: Spoolpop-Installer-${{ needs.windows.outputs.nummer }}
           path: paket

@@ -1,6 +1,6 @@
 {
   "name": "farb-werkstatt",
-  "private": true,
+  "license": "MIT",
   "version": "0.9.15",
   "type": "module",
   "scripts": {

@@ -12,7 +12,7 @@ Spoolpop selbst steht unter der MIT-Lizenz. Darin stecken die folgenden Baustein
 Keiner davon steht unter GPL, AGPL oder LGPL. Die MPL-2.0-Bausteine sind unverändert, ihre Quellen
 gibt es unter der jeweils genannten Adresse.
 
-Erzeugt mit werkzeuge/drittlizenzen.mjs · 276 Bausteine
+Erzeugt mit werkzeuge/drittlizenzen.mjs · 256 Bausteine
 
 Übersicht
 ---------
@@ -74,12 +74,9 @@ Rust: brotli 9.1.5 – BSD-3-Clause AND MIT
 Rust: brotli-decompressor 6.4.2 – BSD-3-Clause/MIT
     https://github.com/dropbox/rust-brotli-decompressor
     Lizenztext: [13]
-Rust: bs58 0.5.1 – MIT/Apache-2.0
-    https://github.com/Nullus157/bs58-rs
-    Lizenztext: [16] [25]
 Rust: bytemuck 1.25.2 – Zlib OR Apache-2.0 OR MIT
     https://github.com/Lokathor/bytemuck
-    Lizenztext: [26] [27] [28]
+    Lizenztext: [25] [26] [27]
 Rust: byteorder 1.5.1 – Unlicense OR MIT
     https://github.com/BurntSushi/byteorder
     Lizenztext: [10] [11] [12]
@@ -88,7 +85,7 @@ Rust: byteorder-lite 0.1.0 – Unlicense OR MIT
     Lizenztext: [11] [12]
 Rust: bytes 1.12.2 – MIT
     https://github.com/tokio-rs/bytes
-    Lizenztext: [29]
+    Lizenztext: [28]
 Rust: camino 1.2.6 – MIT OR Apache-2.0
     https://github.com/camino-rs/camino
     Lizenztext: [16] [9]
@@ -97,112 +94,109 @@ Rust: cargo_metadata 0.23.1 – MIT
     Lizenztext: [9]
 Rust: cargo_toml 1.0.1 – Apache-2.0 OR MIT
     https://gitlab.com/lib.rs/cargo_toml
-    Lizenztext: [30]
+    Lizenztext: [29]
 Rust: cargo-platform 0.3.3 – MIT OR Apache-2.0
     https://github.com/rust-lang/cargo
     Lizenztext: [8] [9]
 Rust: cc 1.13.0 – MIT OR Apache-2.0
     https://github.com/rust-lang/cc-rs
-    Lizenztext: [16] [31]
+    Lizenztext: [16] [30]
 Rust: cfb 0.14.0 – MIT
     https://github.com/mdsteele/rust-cfb
-    Lizenztext: [32]
+    Lizenztext: [31]
 Rust: cfg-if 1.0.5 – MIT OR Apache-2.0
     https://github.com/rust-lang/cfg-if
-    Lizenztext: [16] [31]
-Rust: chrono 0.4.45 – MIT OR Apache-2.0
-    https://github.com/chronotope/chrono
-    Lizenztext: [33]
+    Lizenztext: [16] [30]
 Rust: const-oid 0.10.3 – Apache-2.0 OR MIT
     https://github.com/RustCrypto/formats
-    Lizenztext: [22] [34]
+    Lizenztext: [22] [32]
 Rust: constant_time_eq 0.6.2 – CC0-1.0 OR MIT-0 OR Apache-2.0
     https://codeberg.org/cesarb/constant_time_eq
-    Lizenztext: [15] [35] [36]
+    Lizenztext: [15] [33] [34]
 Rust: cookie 0.18.3 – MIT OR Apache-2.0
     https://github.com/SergioBenitez/cookie-rs
-    Lizenztext: [37] [38]
+    Lizenztext: [35] [36]
 Rust: cpufeatures 0.3.1 – MIT OR Apache-2.0
     https://github.com/RustCrypto/utils
-    Lizenztext: [22] [34]
+    Lizenztext: [22] [32]
 Rust: crc32fast 1.5.6 – MIT OR Apache-2.0
     https://github.com/srijs/rust-crc32fast
-    Lizenztext: [39] [40]
+    Lizenztext: [37] [38]
 Rust: crossbeam-channel 0.5.17 – MIT OR Apache-2.0
     https://github.com/crossbeam-rs/crossbeam
-    Lizenztext: [16] [41] [42]
+    Lizenztext: [16] [39] [40]
 Rust: crossbeam-utils 0.8.23 – MIT OR Apache-2.0
     https://github.com/crossbeam-rs/crossbeam
-    Lizenztext: [16] [41]
+    Lizenztext: [16] [39]
 Rust: crypto-common 0.2.2 – MIT OR Apache-2.0
     https://github.com/RustCrypto/traits
-    Lizenztext: [22] [43]
+    Lizenztext: [22] [41]
 Rust: cssparser 0.38.0 – MPL-2.0
     https://github.com/servo/rust-cssparser
     Quelltext: https://crates.io/crates/cssparser/0.38.0 (https://static.crates.io/crates/cssparser/cssparser-0.38.0.crate)
-    Lizenztext: [44]
+    Lizenztext: [42]
 Rust: cssparser-macros 0.7.1 – MPL-2.0
     https://github.com/servo/rust-cssparser
     Quelltext: https://crates.io/crates/cssparser-macros/0.7.1 (https://static.crates.io/crates/cssparser-macros/cssparser-macros-0.7.1.crate)
-    Lizenztext: [44]
+    Lizenztext: [42]
 Rust: ctor 1.0.14 – Apache-2.0 OR MIT
     https://github.com/mmastrac/linktime
-    Lizenztext: [39] [45]
+    Lizenztext: [37] [43]
 Rust: darling 0.24.1 – MIT
     https://github.com/TedDriggs/darling
-    Lizenztext: [46]
+    Lizenztext: [44]
 Rust: darling_core 0.24.1 – MIT
     https://github.com/TedDriggs/darling
-    Lizenztext: [46]
+    Lizenztext: [44]
 Rust: darling_macro 0.24.1 – MIT
     https://github.com/TedDriggs/darling
-    Lizenztext: [46]
+    Lizenztext: [44]
 Rust: deranged 0.5.9 – MIT OR Apache-2.0
     https://github.com/jhpratt/deranged
-    Lizenztext: [47] [48]
+    Lizenztext: [45] [46]
 Rust: derive_more 2.1.1 – MIT
     https://github.com/JelteF/derive_more
-    Lizenztext: [49]
+    Lizenztext: [47]
 Rust: derive_more-impl 2.1.1 – MIT
     https://github.com/JelteF/derive_more
-    Lizenztext: [49]
+    Lizenztext: [47]
 Rust: digest 0.11.3 – MIT OR Apache-2.0
     https://github.com/RustCrypto/traits
-    Lizenztext: [22] [50]
+    Lizenztext: [22] [48]
 Rust: dirs 7.0.0 – MIT OR Apache-2.0
     https://codeberg.org/dirs/dirs-rs
-    Lizenztext: [51] [52]
+    Lizenztext: [49] [50]
 Rust: dirs-sys 0.5.0 – MIT OR Apache-2.0
     https://github.com/dirs-dev/dirs-sys-rs
-    Lizenztext: [51] [52]
+    Lizenztext: [49] [50]
 Rust: displaydoc 0.2.7 – MIT OR Apache-2.0
     https://github.com/yaahc/displaydoc
     Lizenztext: [16] [9]
 Rust: dom_query 0.30.0 – MIT
     https://github.com/niklak/dom_query
-    Lizenztext: [53]
+    Lizenztext: [51]
 Rust: dpi 0.1.2 – Apache-2.0 AND MIT
     https://github.com/rust-windowing/winit
-    Lizenztext: [39] [54]
+    Lizenztext: [37] [52]
 Rust: dtoa 1.0.11 – MIT OR Apache-2.0
     https://github.com/dtolnay/dtoa
     Lizenztext: [15] [9]
 Rust: dtoa-short 0.3.5 – MPL-2.0
     https://github.com/upsuper/dtoa-short
     Quelltext: https://crates.io/crates/dtoa-short/0.3.5 (https://static.crates.io/crates/dtoa-short/dtoa-short-0.3.5.crate)
-    Lizenztext: [55]
+    Lizenztext: [53]
 Rust: dunce 1.0.5 – CC0-1.0 OR MIT-0 OR Apache-2.0
     https://gitlab.com/kornelski/dunce
-    Lizenztext: [35]
+    Lizenztext: [33]
 Rust: dyn-clone 1.0.20 – MIT OR Apache-2.0
     https://github.com/dtolnay/dyn-clone
     Lizenztext: [15] [9]
 Rust: embed-resource 3.0.12 – MIT
     https://github.com/nabijaczleweli/rust-embed-resource
-    Lizenztext: [56]
+    Lizenztext: [54]
 Rust: equivalent 1.0.3 – Apache-2.0 OR MIT
     https://github.com/indexmap-rs/equivalent
-    Lizenztext: [16] [57]
+    Lizenztext: [16] [55]
 Rust: erased-serde 0.4.11 – MIT OR Apache-2.0
     https://github.com/dtolnay/erased-serde
     Lizenztext: [15] [9]
@@ -211,251 +205,212 @@ Rust: fastrand 2.5.0 – Apache-2.0 OR MIT
     Lizenztext: [16] [9]
 Rust: fdeflate 0.3.7 – MIT OR Apache-2.0
     https://github.com/image-rs/fdeflate
-    Lizenztext: [1] [58]
+    Lizenztext: [1] [56]
 Rust: find-msvc-tools 0.1.17 – MIT OR Apache-2.0
     https://github.com/rust-lang/cc-rs
-    Lizenztext: [16] [31]
+    Lizenztext: [16] [30]
 Rust: flate2 1.1.11 – MIT OR Apache-2.0
     https://github.com/rust-lang/flate2-rs
-    Lizenztext: [16] [59]
+    Lizenztext: [16] [57]
 Rust: fnv 1.0.7 – Apache-2.0 / MIT
     https://github.com/servo/rust-fnv
-    Lizenztext: [16] [60]
+    Lizenztext: [16] [58]
 Rust: foldhash 0.2.0 – Zlib
     https://github.com/orlp/foldhash
-    Lizenztext: [61]
+    Lizenztext: [59]
 Rust: form_urlencoded 1.2.3 – MIT OR Apache-2.0
     https://github.com/servo/rust-url
-    Lizenztext: [16] [62]
+    Lizenztext: [16] [60]
 Rust: getrandom 0.3.4 – MIT OR Apache-2.0
     https://github.com/rust-random/getrandom
-    Lizenztext: [63] [64]
+    Lizenztext: [61] [62]
 Rust: getrandom 0.4.3 – MIT OR Apache-2.0
     https://github.com/rust-random/getrandom
-    Lizenztext: [63] [65]
+    Lizenztext: [61] [63]
 Rust: glob 0.3.4 – MIT OR Apache-2.0
     https://github.com/rust-lang/glob
     Lizenztext: [16] [21]
 Rust: hashbrown 0.12.3 – MIT OR Apache-2.0
     https://github.com/rust-lang/hashbrown
-    Lizenztext: [16] [66]
+    Lizenztext: [16] [64]
 Rust: hashbrown 0.16.1 – MIT OR Apache-2.0
     https://github.com/rust-lang/hashbrown
-    Lizenztext: [16] [66]
+    Lizenztext: [16] [64]
 Rust: hashbrown 0.17.2 – MIT OR Apache-2.0
     https://github.com/rust-lang/hashbrown
-    Lizenztext: [16] [66]
+    Lizenztext: [16] [64]
 Rust: heck 0.5.0 – MIT OR Apache-2.0
     https://github.com/withoutboats/heck
-    Lizenztext: [16] [67]
-Rust: hex 0.4.3 – MIT OR Apache-2.0
-    https://github.com/KokaKiwi/rust-hex
-    Lizenztext: [39] [68]
+    Lizenztext: [16] [65]
 Rust: html5ever 0.40.1 – MIT OR Apache-2.0
     https://github.com/servo/html5ever
-    Lizenztext: [16] [69]
+    Lizenztext: [16] [66]
 Rust: http 1.6.0 – MIT OR Apache-2.0
     https://github.com/hyperium/http
-    Lizenztext: [70] [71]
+    Lizenztext: [67] [68]
 Rust: hybrid-array 0.4.15 – MIT OR Apache-2.0
     https://github.com/RustCrypto/hybrid-array
-    Lizenztext: [22] [72]
+    Lizenztext: [22] [69]
 Rust: ico 0.6.0 – MIT
     https://github.com/mdsteele/rust-ico
-    Lizenztext: [73]
+    Lizenztext: [70]
 Rust: icu_collections 2.4.0 – Unicode-3.0
     https://github.com/unicode-org/icu4x
-    Lizenztext: [74]
+    Lizenztext: [71]
 Rust: icu_locale_core 2.4.0 – Unicode-3.0
     https://github.com/unicode-org/icu4x
-    Lizenztext: [74]
+    Lizenztext: [71]
 Rust: icu_normalizer 2.4.0 – Unicode-3.0
     https://github.com/unicode-org/icu4x
-    Lizenztext: [74]
+    Lizenztext: [71]
 Rust: icu_normalizer_data 2.4.0 – Unicode-3.0
     https://github.com/unicode-org/icu4x
-    Lizenztext: [74]
+    Lizenztext: [71]
 Rust: icu_properties 2.4.0 – Unicode-3.0
     https://github.com/unicode-org/icu4x
-    Lizenztext: [74]
+    Lizenztext: [71]
 Rust: icu_properties_data 2.4.0 – Unicode-3.0
     https://github.com/unicode-org/icu4x
-    Lizenztext: [74]
+    Lizenztext: [71]
 Rust: icu_provider 2.4.0 – Unicode-3.0
     https://github.com/unicode-org/icu4x
-    Lizenztext: [74]
+    Lizenztext: [71]
 Rust: ident_case 1.0.1 – MIT/Apache-2.0
     https://github.com/TedDriggs/ident_case
-    Lizenztext: [75]
+    Lizenztext: [72]
 Rust: idna 1.1.0 – MIT OR Apache-2.0
     https://github.com/servo/rust-url/
-    Lizenztext: [16] [76]
+    Lizenztext: [16] [73]
 Rust: idna_adapter 1.2.2 – Apache-2.0 OR MIT
     https://github.com/hsivonen/idna_adapter
-    Lizenztext: [16] [77]
+    Lizenztext: [16] [74]
 Rust: image 0.25.10 – MIT OR Apache-2.0
     https://github.com/image-rs/image
-    Lizenztext: [1] [58]
+    Lizenztext: [1] [56]
 Rust: indexmap 1.9.3 – Apache-2.0 OR MIT
     https://github.com/bluss/indexmap
-    Lizenztext: [16] [78]
+    Lizenztext: [16] [75]
 Rust: indexmap 2.14.2 – Apache-2.0 OR MIT
     https://github.com/indexmap-rs/indexmap
-    Lizenztext: [16] [78]
+    Lizenztext: [16] [75]
 Rust: infer 0.22.0 – MIT
     https://github.com/bojand/infer
-    Lizenztext: [79]
+    Lizenztext: [76]
 Rust: itoa 1.0.19 – MIT OR Apache-2.0
     https://github.com/dtolnay/itoa
     Lizenztext: [15] [9]
-Rust: jiff 0.2.46 – Unlicense OR MIT
-    https://github.com/BurntSushi/jiff
-    Lizenztext: [10] [11] [12]
-Rust: jiff 1.1.0 – Unlicense OR MIT
-    https://github.com/BurntSushi/jiff
-    Lizenztext: [10] [11] [12]
-Rust: jiff-core 0.1.8 – Unlicense OR MIT
-    https://github.com/BurntSushi/jiff
-    Lizenztext: [10] [11] [12]
-Rust: jiff-core 1.1.0 – Unlicense OR MIT
-    https://github.com/BurntSushi/jiff
-    Lizenztext: [10] [11] [12]
-Rust: jiff-tzdb 0.1.10 – Unlicense OR MIT
-    https://github.com/BurntSushi/jiff
-    Lizenztext: [10] [11] [12]
-Rust: jiff-tzdb 1.0.0 – Unlicense OR MIT
-    https://github.com/BurntSushi/jiff
-    Lizenztext: [10] [11] [12]
-Rust: jiff-tzdb-platform 0.1.3 – Unlicense OR MIT
-    https://github.com/BurntSushi/jiff
-    Lizenztext: [10] [11] [12]
-Rust: jiff-tzdb-platform 1.0.0 – Unlicense OR MIT
-    https://github.com/BurntSushi/jiff
-    Lizenztext: [10] [11] [12]
 Rust: json-patch 5.0.0 – MIT/Apache-2.0
     https://github.com/idubrov/json-patch
-    Lizenztext: [39] [80]
+    Lizenztext: [37] [77]
 Rust: jsonptr 0.8.2 – MIT OR Apache-2.0
     https://github.com/chanced/jsonptr
-    Lizenztext: [81] [82]
+    Lizenztext: [78] [79]
 Rust: keyboard-types 0.8.3 – MIT OR Apache-2.0
     https://github.com/rust-windowing/keyboard-types
-    Lizenztext: [16] [83]
+    Lizenztext: [16] [80]
 Rust: libc 0.2.191 – MIT OR Apache-2.0
     https://github.com/rust-lang/libc
-    Lizenztext: [15] [84]
+    Lizenztext: [15] [81]
 Rust: litemap 0.8.3 – Unicode-3.0
     https://github.com/unicode-org/icu4x
-    Lizenztext: [74]
+    Lizenztext: [71]
 Rust: lock_api 0.4.14 – MIT OR Apache-2.0
     https://github.com/Amanieu/parking_lot
-    Lizenztext: [16] [85]
+    Lizenztext: [16] [82]
 Rust: log 0.4.35 – MIT OR Apache-2.0
     https://github.com/rust-lang/log
     Lizenztext: [16] [21]
 Rust: markup5ever 0.40.0 – MIT OR Apache-2.0
     https://github.com/servo/html5ever
-    Lizenztext: [16] [69]
+    Lizenztext: [16] [66]
 Rust: memchr 2.8.3 – Unlicense OR MIT
     https://github.com/BurntSushi/memchr
     Lizenztext: [10] [11] [12]
 Rust: mime 0.3.18 – MIT OR Apache-2.0
     https://github.com/hyperium/mime
-    Lizenztext: [16] [86]
+    Lizenztext: [16] [83]
 Rust: miniz_oxide 0.8.9 – MIT OR Zlib OR Apache-2.0
     https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide
-    Lizenztext: [87] [1] [88] [89]
+    Lizenztext: [84] [1] [85] [86]
 Rust: miniz_oxide 0.9.1 – MIT OR Zlib OR Apache-2.0
     https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide
-    Lizenztext: [87] [1] [88] [89]
-Rust: mio 1.2.5 – MIT
-    https://github.com/tokio-rs/mio
-    Lizenztext: [90]
+    Lizenztext: [84] [1] [85] [86]
 Rust: moxcms 0.8.1 – BSD-3-Clause OR Apache-2.0
     https://github.com/awxkee/moxcms.git
-    Lizenztext: [91] [92]
+    Lizenztext: [87] [88]
 Rust: muda 0.22.1 – Apache-2.0 OR MIT
     https://github.com/tauri-apps/muda
-    Lizenztext: [16] [93] [94]
+    Lizenztext: [16] [89] [90]
 Rust: new_debug_unreachable 1.0.6 – MIT
     https://github.com/mbrubeck/rust-debug-unreachable
-    Lizenztext: [95]
+    Lizenztext: [91]
 Rust: num-conv 0.2.2 – MIT OR Apache-2.0
     https://github.com/jhpratt/num-conv
-    Lizenztext: [1] [96]
+    Lizenztext: [1] [92]
 Rust: num-traits 0.2.19 – MIT OR Apache-2.0
     https://github.com/rust-num/num-traits
     Lizenztext: [16] [21]
-Rust: once_cell 1.21.4 – MIT OR Apache-2.0
-    https://github.com/matklad/once_cell
-    Lizenztext: [16] [9]
 Rust: option-ext 0.2.0 – MPL-2.0
     https://github.com/soc/option-ext.git
     Quelltext: https://crates.io/crates/option-ext/0.2.0 (https://static.crates.io/crates/option-ext/option-ext-0.2.0.crate)
-    Lizenztext: [97]
+    Lizenztext: [93]
 Rust: parking_lot 0.12.5 – MIT OR Apache-2.0
     https://github.com/Amanieu/parking_lot
-    Lizenztext: [16] [85]
+    Lizenztext: [16] [82]
 Rust: parking_lot_core 0.9.12 – MIT OR Apache-2.0
     https://github.com/Amanieu/parking_lot
-    Lizenztext: [16] [85]
+    Lizenztext: [16] [82]
 Rust: percent-encoding 2.3.2 – MIT OR Apache-2.0
     https://github.com/servo/rust-url/
-    Lizenztext: [16] [76]
+    Lizenztext: [16] [73]
 Rust: phf 0.14.0 – MIT
     https://github.com/rust-phf/rust-phf
-    Lizenztext: [98]
+    Lizenztext: [94]
 Rust: phf_codegen 0.14.0 – MIT
     https://github.com/rust-phf/rust-phf
-    Lizenztext: [98]
+    Lizenztext: [94]
 Rust: phf_generator 0.14.0 – MIT
     https://github.com/rust-phf/rust-phf
-    Lizenztext: [98]
+    Lizenztext: [94]
 Rust: phf_macros 0.14.0 – MIT
     https://github.com/rust-phf/rust-phf
-    Lizenztext: [98]
+    Lizenztext: [94]
 Rust: phf_shared 0.14.0 – MIT
     https://github.com/rust-phf/rust-phf
-    Lizenztext: [98]
+    Lizenztext: [94]
 Rust: pin-project-lite 0.2.19 – Apache-2.0 OR MIT
     https://github.com/taiki-e/pin-project-lite
     Lizenztext: [1] [9]
 Rust: plist 1.10.5 – MIT
     https://github.com/ebarnard/rust-plist/
-    Lizenztext: [99]
+    Lizenztext: [95]
 Rust: png 0.18.1 – MIT OR Apache-2.0
     https://github.com/image-rs/image-png
-    Lizenztext: [16] [100]
+    Lizenztext: [16] [96]
 Rust: potential_utf 0.1.6 – Unicode-3.0
     https://github.com/unicode-org/icu4x
-    Lizenztext: [74]
+    Lizenztext: [71]
 Rust: powerfmt 0.2.1 – MIT OR Apache-2.0
     https://github.com/jhpratt/powerfmt
-    Lizenztext: [101] [102]
+    Lizenztext: [97] [98]
 Rust: precomputed-hash 0.1.1 – MIT
     https://github.com/emilio/precomputed-hash
-    Lizenztext: [103]
+    Lizenztext: [99]
 Rust: proc-macro2 1.0.107 – MIT OR Apache-2.0
     https://github.com/dtolnay/proc-macro2
     Lizenztext: [15] [9]
 Rust: pxfm 0.1.30 – BSD-3-Clause OR Apache-2.0
     https://github.com/awxkee/pxfm
-    Lizenztext: [91] [92]
+    Lizenztext: [87] [88]
 Rust: quick-xml 0.42.0 – MIT
     https://github.com/tafia/quick-xml
-    Lizenztext: [104]
+    Lizenztext: [100]
 Rust: quote 1.0.47 – MIT OR Apache-2.0
     https://github.com/dtolnay/quote
     Lizenztext: [15] [9]
 Rust: raw-window-handle 0.6.2 – MIT OR Apache-2.0 OR Zlib
     https://github.com/rust-windowing/raw-window-handle
-    Lizenztext: [1] [105] [106]
-Rust: ref-cast 1.0.27 – MIT OR Apache-2.0
-    https://github.com/dtolnay/ref-cast
-    Lizenztext: [15] [9]
-Rust: ref-cast-impl 1.0.27 – MIT OR Apache-2.0
-    https://github.com/dtolnay/ref-cast
-    Lizenztext: [15] [9]
+    Lizenztext: [1] [101] [102]
 Rust: regex 1.13.2 – MIT OR Apache-2.0
     https://github.com/rust-lang/regex
     Lizenztext: [16] [21]
@@ -467,16 +422,16 @@ Rust: regex-syntax 0.8.12 – MIT OR Apache-2.0
     Lizenztext: [16] [21]
 Rust: rfd 0.18.0 – MIT
     https://github.com/PolyMeilex/rfd
-    Lizenztext: [107]
+    Lizenztext: [103]
 Rust: robust 1.2.0 – MIT OR Apache-2.0
     https://github.com/georust/robust
-    Lizenztext: [16] [108]
+    Lizenztext: [16] [104]
 Rust: roxmltree 0.21.2 – MIT OR Apache-2.0
     https://github.com/RazrFalcon/roxmltree
-    Lizenztext: [16] [109]
+    Lizenztext: [16] [105]
 Rust: rustc_version 0.4.1 – MIT OR Apache-2.0
     https://github.com/djc/rustc-version-rs
-    Lizenztext: [16] [85]
+    Lizenztext: [16] [82]
 Rust: rustc-hash 2.1.3 – Apache-2.0 OR MIT
     https://github.com/rust-lang/rustc-hash
     Lizenztext: [15] [9]
@@ -485,26 +440,20 @@ Rust: rustversion 1.0.23 – MIT OR Apache-2.0
     Lizenztext: [15] [9]
 Rust: same-file 1.0.6 – Unlicense/MIT
     https://github.com/BurntSushi/same-file
-    Lizenztext: [10] [110] [12]
+    Lizenztext: [10] [106] [12]
 Rust: schemars 0.8.22 – MIT
     https://github.com/GREsau/schemars
-    Lizenztext: [111]
-Rust: schemars 0.9.0 – MIT
-    https://github.com/GREsau/schemars
-    Lizenztext: [111]
-Rust: schemars 1.2.3 – MIT
-    https://github.com/GREsau/schemars
-    Lizenztext: [111]
+    Lizenztext: [107]
 Rust: schemars_derive 0.8.22 – MIT
     https://github.com/GREsau/schemars
-    Lizenztext: [111]
+    Lizenztext: [107]
 Rust: scopeguard 1.2.0 – MIT OR Apache-2.0
     https://github.com/bluss/scopeguard
-    Lizenztext: [16] [112]
+    Lizenztext: [16] [108]
 Rust: selectors 0.41.0 – MPL-2.0
     https://github.com/servo/stylo
     Quelltext: https://crates.io/crates/selectors/0.41.0 (https://static.crates.io/crates/selectors/selectors-0.41.0.crate)
-    Lizenztext: [44]
+    Lizenztext: [42]
 Rust: semver 1.0.28 – MIT OR Apache-2.0
     https://github.com/dtolnay/semver
     Lizenztext: [15] [9]
@@ -528,64 +477,61 @@ Rust: serde_repr 0.1.21 – MIT OR Apache-2.0
     Lizenztext: [15] [9]
 Rust: serde_spanned 1.1.3 – MIT OR Apache-2.0
     https://github.com/toml-rs/toml
-    Lizenztext: [113] [114]
+    Lizenztext: [109] [110]
 Rust: serde_with 3.25.0 – MIT OR Apache-2.0
     https://github.com/jonasbb/serde_with/
-    Lizenztext: [16] [115]
+    Lizenztext: [16] [111]
 Rust: serde_with_macros 3.25.0 – MIT OR Apache-2.0
     https://github.com/jonasbb/serde_with/
-    Lizenztext: [16] [115]
+    Lizenztext: [16] [111]
 Rust: serde-untagged 0.1.9 – MIT OR Apache-2.0
     https://github.com/dtolnay/serde-untagged
     Lizenztext: [15] [9]
 Rust: serialize-to-javascript 0.1.2 – MIT OR Apache-2.0
     https://github.com/chippers/serialize-to-javascript
-    Lizenztext: [116] [117]
+    Lizenztext: [112] [113]
 Rust: serialize-to-javascript-impl 0.1.2 – MIT OR Apache-2.0
     https://github.com/chippers/serialize-to-javascript
-    Lizenztext: [116] [117]
+    Lizenztext: [112] [113]
 Rust: servo_arc 0.5.0 – MIT OR Apache-2.0
     https://github.com/servo/stylo
     Lizenztext: [16] [9]
 Rust: sha2 0.11.3 – MIT OR Apache-2.0
     https://github.com/RustCrypto/hashes
-    Lizenztext: [22] [118]
+    Lizenztext: [22] [114]
 Rust: shlex 2.0.1 – MIT OR Apache-2.0
     https://github.com/comex/rust-shlex
-    Lizenztext: [119] [120]
+    Lizenztext: [115] [116]
 Rust: simd-adler32 0.3.10 – MIT
     https://github.com/mcountryman/simd-adler32
-    Lizenztext: [121]
+    Lizenztext: [117]
 Rust: siphasher 1.0.4 – MIT OR Apache-2.0
     https://github.com/jedisct1/rust-siphash
-    Lizenztext: [122] [116] [123]
+    Lizenztext: [118] [112] [119]
 Rust: smallvec 1.16.6 – MIT OR Apache-2.0
     https://github.com/smallvec/smallvec
-    Lizenztext: [16] [124]
-Rust: socket2 0.6.5 – MIT OR Apache-2.0
-    https://github.com/rust-lang/socket2
-    Lizenztext: [16] [31]
+    Lizenztext: [16] [120]
 Rust: softbuffer 0.4.8 – MIT OR Apache-2.0
     https://github.com/rust-windowing/softbuffer
-    Lizenztext: [125] [126]
+    Lizenztext: [121] [122]
 Rust: spade 2.15.1 – MIT OR Apache-2.0
     https://github.com/Stoeoef/spade
-    Lizenztext: [116] [127]
+    Lizenztext: [112] [123]
 Rust: stable_deref_trait 1.2.1 – MIT OR Apache-2.0
     https://github.com/storyyeller/stable_deref_trait
-    Lizenztext: [16] [128]
+    Lizenztext: [16] [124]
 Rust: static_vcruntime 3.0.0 – MIT OR Apache-2.0 OR Zlib
     https://github.com/ChrisDenton/static_vcruntime
-    Lizenztext: [129] [26] [130] [131]
+    Lizenztext: [125] [25] [126] [127]
 Rust: string_cache 0.11.0 – MIT OR Apache-2.0
     https://github.com/servo/string-cache
-    Lizenztext: [16] [132]
+    Lizenztext: [16] [128]
 Rust: string_cache_codegen 0.11.2 – MIT OR Apache-2.0
     https://github.com/servo/string-cache
-    Lizenztext: [16] [132]
+    Lizenztext: [16] [128]
 Rust: strsim 0.11.1 – MIT
     https://github.com/rapidfuzz/strsim-rs
-    Lizenztext: [133]
+    Lizenztext: [129]
 Rust: syn 2.0.119 – MIT OR Apache-2.0
     https://github.com/dtolnay/syn
     Lizenztext: [15] [9]
@@ -594,10 +540,10 @@ Rust: syn 3.0.10 – MIT OR Apache-2.0
     Lizenztext: [15] [9]
 Rust: synstructure 0.14.0 – MIT
     https://github.com/mystor/synstructure
-    Lizenztext: [134]
+    Lizenztext: [130]
 Rust: tao 0.38.0 – Apache-2.0
     https://github.com/tauri-apps/tao
-    Lizenztext: [39] [135]
+    Lizenztext: [37] [131]
 Rust: tauri 2.13.0 – Apache-2.0 OR MIT
     https://github.com/tauri-apps/tauri
     Lizenztext: [1] [2]
@@ -612,7 +558,7 @@ Rust: tauri-macros 2.8.0 – Apache-2.0 OR MIT
     Lizenztext: [1] [2]
 Rust: tauri-plugin 2.8.0 – Apache-2.0 OR MIT
     https://github.com/tauri-apps/tauri
-    Lizenztext: [39]
+    Lizenztext: [37]
 Rust: tauri-plugin-dialog 2.9.0 – Apache-2.0 OR MIT
     https://github.com/tauri-apps/plugins-workspace
     Lizenztext: [3] [1] [2]
@@ -630,10 +576,10 @@ Rust: tauri-utils 2.11.0 – Apache-2.0 OR MIT
     Lizenztext: [1] [2]
 Rust: tauri-winres 0.3.7 – MIT
     https://github.com/tauri-apps/winres
-    Lizenztext: [136]
+    Lizenztext: [132]
 Rust: tendril 0.5.1 – MIT OR Apache-2.0
     https://github.com/servo/html5ever
-    Lizenztext: [16] [137]
+    Lizenztext: [16] [133]
 Rust: thiserror 2.0.21 – MIT OR Apache-2.0
     https://github.com/dtolnay/thiserror
     Lizenztext: [15] [9]
@@ -642,43 +588,37 @@ Rust: thiserror-impl 2.0.21 – MIT OR Apache-2.0
     Lizenztext: [15] [9]
 Rust: time 0.3.55 – MIT OR Apache-2.0
     https://github.com/time-rs/time
-    Lizenztext: [1] [138]
+    Lizenztext: [1] [134]
 Rust: time-core 0.1.9 – MIT OR Apache-2.0
     https://github.com/time-rs/time
-    Lizenztext: [1] [138]
+    Lizenztext: [1] [134]
 Rust: time-macros 0.2.32 – MIT OR Apache-2.0
     https://github.com/time-rs/time
-    Lizenztext: [1] [138]
+    Lizenztext: [1] [134]
 Rust: tinystr 0.8.5 – Unicode-3.0
     https://github.com/unicode-org/icu4x
-    Lizenztext: [74]
-Rust: tinyvec 1.13.3 – Zlib OR Apache-2.0 OR MIT
-    https://github.com/Lokathor/tinyvec
-    Lizenztext: [116] [45] [28]
+    Lizenztext: [71]
 Rust: tokio 1.54.1 – MIT
     https://github.com/tokio-rs/tokio
-    Lizenztext: [139]
+    Lizenztext: [135]
 Rust: toml 1.2.3+spec-1.1.0 – MIT OR Apache-2.0
     https://github.com/toml-rs/toml
-    Lizenztext: [113] [114]
+    Lizenztext: [109] [110]
 Rust: toml_datetime 1.1.3+spec-1.1.0 – MIT OR Apache-2.0
     https://github.com/toml-rs/toml
-    Lizenztext: [113] [114]
+    Lizenztext: [109] [110]
 Rust: toml_parser 1.1.7+spec-1.1.0 – MIT OR Apache-2.0
     https://github.com/toml-rs/toml
-    Lizenztext: [113] [114]
+    Lizenztext: [109] [110]
 Rust: toml_writer 1.2.0+spec-1.1.0 – MIT OR Apache-2.0
     https://github.com/toml-rs/toml
-    Lizenztext: [113] [114]
+    Lizenztext: [109] [110]
 Rust: tracing 0.1.44 – MIT
     https://github.com/tokio-rs/tracing
-    Lizenztext: [140]
+    Lizenztext: [136]
 Rust: tracing-core 0.1.36 – MIT
     https://github.com/tokio-rs/tracing
-    Lizenztext: [140]
-Rust: tray-icon 0.27.0 – MIT OR Apache-2.0
-    https://github.com/tauri-apps/tray-icon
-    Lizenztext: [16] [93] [141]
+    Lizenztext: [136]
 Rust: typed-path 0.13.0 – MIT OR Apache-2.0
     https://github.com/chipsenkbeil/typed-path
     Lizenztext: [15] [9]
@@ -687,166 +627,166 @@ Rust: typeid 1.0.3 – MIT OR Apache-2.0
     Lizenztext: [15] [9]
 Rust: typenum 1.20.1 – MIT OR Apache-2.0
     https://github.com/paholg/typenum
-    Lizenztext: [142] [143] [144]
+    Lizenztext: [137] [138] [139]
 Rust: unicode-ident 1.0.27 – (MIT OR Apache-2.0) AND Unicode-3.0
     https://github.com/dtolnay/unicode-ident
-    Lizenztext: [15] [9] [145]
+    Lizenztext: [15] [9] [140]
 Rust: unicode-segmentation 1.13.3 – MIT OR Apache-2.0
     https://github.com/unicode-rs/unicode-segmentation
-    Lizenztext: [146] [16] [67]
+    Lizenztext: [141] [16] [65]
 Rust: url 2.5.9 – MIT OR Apache-2.0
     https://github.com/servo/rust-url
-    Lizenztext: [16] [76]
+    Lizenztext: [16] [73]
 Rust: urlpattern 0.6.0 – MIT
     https://github.com/denoland/rust-urlpattern
-    Lizenztext: [147]
+    Lizenztext: [142]
 Rust: utf_types 1.0.0 – Apache-2.0 OR MIT
     https://github.com/hsivonen/utf_types
-    Lizenztext: [148] [116] [149]
+    Lizenztext: [143] [112] [144]
 Rust: utf8_iter 1.1.0 – Apache-2.0 OR MIT
     https://github.com/hsivonen/utf8_iter
-    Lizenztext: [150] [116] [149]
+    Lizenztext: [145] [112] [144]
 Rust: uuid 1.29.3 – Apache-2.0 OR MIT
     https://github.com/uuid-rs/uuid
-    Lizenztext: [16] [151]
+    Lizenztext: [16] [146]
 Rust: version_check 0.9.5 – MIT/Apache-2.0
     https://github.com/SergioBenitez/version_check
-    Lizenztext: [16] [152]
+    Lizenztext: [16] [147]
 Rust: vswhom 0.1.0 – MIT
     https://github.com/nabijaczleweli/vswhom.rs
-    Lizenztext: [153]
+    Lizenztext: [148]
 Rust: vswhom-sys 0.1.3 – MIT
     https://github.com/nabijaczleweli/vswhom-sys.rs
-    Lizenztext: [153]
+    Lizenztext: [148]
 Rust: walkdir 2.5.1 – Unlicense/MIT
     https://github.com/BurntSushi/walkdir
     Lizenztext: [10] [11] [12]
 Rust: web_atoms 0.3.0 – MIT OR Apache-2.0
     https://github.com/servo/html5ever
-    Lizenztext: [16] [69]
+    Lizenztext: [16] [66]
 Rust: web-time 1.1.0 – MIT OR Apache-2.0
     https://github.com/daxpedda/web-time
-    Lizenztext: [154] [155]
+    Lizenztext: [149] [150]
 Rust: webview2-com 0.39.1 – MIT
     https://github.com/wravery/webview2-rs
-    Lizenztext: [156]
+    Lizenztext: [151]
 Rust: webview2-com-macros 0.8.1 – MIT
     https://github.com/wravery/webview2-rs
-    Lizenztext: [157]
+    Lizenztext: [152]
 Rust: webview2-com-sys 0.39.1 – MIT
     https://github.com/wravery/webview2-rs
-    Lizenztext: [158]
+    Lizenztext: [153]
 Rust: winapi-util 0.1.11 – Unlicense OR MIT
     https://github.com/BurntSushi/winapi-util
-    Lizenztext: [10] [110] [12]
+    Lizenztext: [10] [106] [12]
 Rust: window-vibrancy 0.8.1 – Apache-2.0 OR MIT
     https://github.com/tauri-apps/tauri-plugin-vibrancy
-    Lizenztext: [16] [159] [160]
+    Lizenztext: [16] [154] [155]
 Rust: windows 0.62.2 – MIT OR Apache-2.0
     https://github.com/microsoft/windows-rs
-    Lizenztext: [161] [162]
+    Lizenztext: [156] [157]
 Rust: windows-collections 0.3.2 – MIT OR Apache-2.0
     https://github.com/microsoft/windows-rs
-    Lizenztext: [161] [162]
+    Lizenztext: [156] [157]
 Rust: windows-core 0.62.2 – MIT OR Apache-2.0
     https://github.com/microsoft/windows-rs
-    Lizenztext: [161] [162]
+    Lizenztext: [156] [157]
 Rust: windows-future 0.3.2 – MIT OR Apache-2.0
     https://github.com/microsoft/windows-rs
-    Lizenztext: [161] [162]
+    Lizenztext: [156] [157]
 Rust: windows-implement 0.60.2 – MIT OR Apache-2.0
     https://github.com/microsoft/windows-rs
-    Lizenztext: [161] [162]
+    Lizenztext: [156] [157]
 Rust: windows-interface 0.59.3 – MIT OR Apache-2.0
     https://github.com/microsoft/windows-rs
-    Lizenztext: [161] [162]
+    Lizenztext: [156] [157]
 Rust: windows-link 0.101.0 – MIT OR Apache-2.0
     https://github.com/microsoft/windows-rs
-    Lizenztext: [161] [162]
+    Lizenztext: [156] [157]
 Rust: windows-link 0.2.1 – MIT OR Apache-2.0
     https://github.com/microsoft/windows-rs
-    Lizenztext: [161] [162]
+    Lizenztext: [156] [157]
 Rust: windows-numerics 0.3.1 – MIT OR Apache-2.0
     https://github.com/microsoft/windows-rs
-    Lizenztext: [161] [162]
+    Lizenztext: [156] [157]
 Rust: windows-result 0.4.1 – MIT OR Apache-2.0
     https://github.com/microsoft/windows-rs
-    Lizenztext: [161] [162]
+    Lizenztext: [156] [157]
 Rust: windows-strings 0.5.1 – MIT OR Apache-2.0
     https://github.com/microsoft/windows-rs
-    Lizenztext: [161] [162]
+    Lizenztext: [156] [157]
 Rust: windows-sys 0.101.0 – MIT OR Apache-2.0
     https://github.com/microsoft/windows-rs
-    Lizenztext: [161] [162]
+    Lizenztext: [156] [157]
 Rust: windows-sys 0.61.2 – MIT OR Apache-2.0
     https://github.com/microsoft/windows-rs
-    Lizenztext: [161] [162]
+    Lizenztext: [156] [157]
 Rust: windows-threading 0.2.1 – MIT OR Apache-2.0
     https://github.com/microsoft/windows-rs
-    Lizenztext: [161] [162]
+    Lizenztext: [156] [157]
 Rust: windows-version 0.1.7 – MIT OR Apache-2.0
     https://github.com/microsoft/windows-rs
-    Lizenztext: [161] [162]
+    Lizenztext: [156] [157]
 Rust: winnow 1.0.5 – MIT
     https://github.com/winnow-rs/winnow
-    Lizenztext: [163]
+    Lizenztext: [158]
 Rust: winreg 0.56.0 – MIT
     https://github.com/gentoo90/winreg-rs
-    Lizenztext: [164]
+    Lizenztext: [159]
 Rust: writeable 0.6.4 – Unicode-3.0
     https://github.com/unicode-org/icu4x
-    Lizenztext: [74]
+    Lizenztext: [71]
 Rust: wry 0.58.2 – Apache-2.0 OR MIT
     https://github.com/tauri-apps/wry
-    Lizenztext: [16] [165] [166]
+    Lizenztext: [16] [160] [161]
 Rust: yoke 0.8.4 – Unicode-3.0
     https://github.com/unicode-org/icu4x
-    Lizenztext: [74]
+    Lizenztext: [71]
 Rust: yoke-derive 0.8.4 – Unicode-3.0
     https://github.com/unicode-org/icu4x
-    Lizenztext: [74]
+    Lizenztext: [71]
 Rust: zerofrom 0.1.8 – Unicode-3.0
     https://github.com/unicode-org/icu4x
-    Lizenztext: [74]
+    Lizenztext: [71]
 Rust: zerofrom-derive 0.1.8 – Unicode-3.0
     https://github.com/unicode-org/icu4x
-    Lizenztext: [74]
+    Lizenztext: [71]
 Rust: zeroize 1.9.2 – Apache-2.0 OR MIT
     https://github.com/RustCrypto/utils
-    Lizenztext: [116] [167]
+    Lizenztext: [112] [162]
 Rust: zeroize_derive 1.5.0 – Apache-2.0 OR MIT
     https://github.com/RustCrypto/utils
-    Lizenztext: [116] [168]
+    Lizenztext: [112] [163]
 Rust: zerotrie 0.2.5 – Unicode-3.0
     https://github.com/unicode-org/icu4x
-    Lizenztext: [74]
+    Lizenztext: [71]
 Rust: zerovec 0.11.9 – Unicode-3.0
     https://github.com/unicode-org/icu4x
-    Lizenztext: [74]
+    Lizenztext: [71]
 Rust: zerovec-derive 0.11.7 – Unicode-3.0
     https://github.com/unicode-org/icu4x
-    Lizenztext: [74]
+    Lizenztext: [71]
 Rust: zip 9.9.0 – MIT
     https://github.com/zip-rs/zip2
-    Lizenztext: [169]
+    Lizenztext: [164]
 Rust: zlib-rs 0.6.9 – Zlib
     https://github.com/trifectatechfoundation/zlib-rs
-    Lizenztext: [170]
+    Lizenztext: [165]
 Rust: zmij 1.0.23 – MIT
     https://github.com/dtolnay/zmij
     Lizenztext: [9]
 Rust: zune-core 0.5.4 – MIT OR Apache-2.0 OR Zlib
     https://github.com/etemesi254/zune-image
-    Lizenztext: [116] [171] [172]
+    Lizenztext: [112] [166] [167]
 Rust: zune-jpeg 0.5.15 – MIT OR Apache-2.0 OR Zlib
     https://github.com/etemesi254/zune-image/tree/dev/crates/zune-jpeg
-    Lizenztext: [116] [171] [172]
+    Lizenztext: [112] [166] [167]
 Schrift: DejaVu Sans Bold (Ausschnitt, Werkzeug „Körper → Text“) 2.37 – Bitstream-Vera, DejaVu-Änderungen gemeinfrei
     https://dejavu-fonts.github.io/
-    Lizenztext: [173]
+    Lizenztext: [168]
 Schrift: Nunito Variable – OFL-1.1
     https://github.com/googlefonts/nunito
-    Lizenztext: [174]
+    Lizenztext: [169]
 Stimme: Thorsten (Sprachaufnahmen der Vorführungen, vorab erzeugt mit Piper) thorsten-low – Sprachdaten CC0-1.0 (gemeinfrei), Piper MIT
     https://github.com/thorstenMueller/Thorsten-Voice, https://github.com/rhasspy/piper
     Lizenztext: Standardtext der genannten Lizenz
@@ -2521,31 +2461,6 @@ THE SOFTWARE.
 
 [25]
 
-MIT License
-Copyright (c) 2016 The roaring-rs developers.
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of
-this software and associated documentation files (the "Software"), to deal in
-the Software without restriction, including without limitation the rights to
-use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
-of the Software, and to permit persons to whom the Software is furnished to do
-so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-------------------------------------------------------------------------
-
-[26]
-
 Apache License
 Version 2.0, January 2004
 http://www.apache.org/licenses/
@@ -2610,7 +2525,7 @@ limitations under the License.
 
 ------------------------------------------------------------------------
 
-[27]
+[26]
 
 MIT License
 
@@ -2624,7 +2539,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ------------------------------------------------------------------------
 
-[28]
+[27]
 
 Copyright (c) 2019 Daniel "Lokathor" Gee.
 
@@ -2640,7 +2555,7 @@ Permission is granted to anyone to use this software for any purpose, including 
 
 ------------------------------------------------------------------------
 
-[29]
+[28]
 
 Copyright (c) 2018 Carl Lerche
 
@@ -2670,7 +2585,7 @@ DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[30]
+[29]
 
 © Kornel Lesiński
 
@@ -2877,7 +2792,7 @@ DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[31]
+[30]
 
 Copyright (c) 2014 Alex Crichton
 
@@ -2907,7 +2822,7 @@ DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[32]
+[31]
 
 MIT License
 
@@ -2933,251 +2848,7 @@ SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[33]
-
-Rust-chrono is dual-licensed under The MIT License [1] and
-Apache 2.0 License [2]. Copyright (c) 2014--2026, Kang Seonghoon and
-contributors.
-
-Nota Bene: This is same as the Rust Project's own license.
-
-
-[1]: <http://opensource.org/licenses/MIT>, which is reproduced below:
-
-~~~~
-The MIT License (MIT)
-
-Copyright (c) 2014, Kang Seonghoon.
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE.
-~~~~
-
-
-[2]: <http://www.apache.org/licenses/LICENSE-2.0>, which is reproduced below:
-
-~~~~
-                              Apache License
-                        Version 2.0, January 2004
-                     http://www.apache.org/licenses/
-
-TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
-
-1. Definitions.
-
-   "License" shall mean the terms and conditions for use, reproduction,
-   and distribution as defined by Sections 1 through 9 of this document.
-
-   "Licensor" shall mean the copyright owner or entity authorized by
-   the copyright owner that is granting the License.
-
-   "Legal Entity" shall mean the union of the acting entity and all
-   other entities that control, are controlled by, or are under common
-   control with that entity. For the purposes of this definition,
-   "control" means (i) the power, direct or indirect, to cause the
-   direction or management of such entity, whether by contract or
-   otherwise, or (ii) ownership of fifty percent (50%) or more of the
-   outstanding shares, or (iii) beneficial ownership of such entity.
-
-   "You" (or "Your") shall mean an individual or Legal Entity
-   exercising permissions granted by this License.
-
-   "Source" form shall mean the preferred form for making modifications,
-   including but not limited to software source code, documentation
-   source, and configuration files.
-
-   "Object" form shall mean any form resulting from mechanical
-   transformation or translation of a Source form, including but
-   not limited to compiled object code, generated documentation,
-   and conversions to other media types.
-
-   "Work" shall mean the work of authorship, whether in Source or
-   Object form, made available under the License, as indicated by a
-   copyright notice that is included in or attached to the work
-   (an example is provided in the Appendix below).
-
-   "Derivative Works" shall mean any work, whether in Source or Object
-   form, that is based on (or derived from) the Work and for which the
-   editorial revisions, annotations, elaborations, or other modifications
-   represent, as a whole, an original work of authorship. For the purposes
-   of this License, Derivative Works shall not include works that remain
-   separable from, or merely link (or bind by name) to the interfaces of,
-   the Work and Derivative Works thereof.
-
-   "Contribution" shall mean any work of authorship, including
-   the original version of the Work and any modifications or additions
-   to that Work or Derivative Works thereof, that is intentionally
-   submitted to Licensor for inclusion in the Work by the copyright owner
-   or by an individual or Legal Entity authorized to submit on behalf of
-   the copyright owner. For the purposes of this definition, "submitted"
-   means any form of electronic, verbal, or written communication sent
-   to the Licensor or its representatives, including but not limited to
-   communication on electronic mailing lists, source code control systems,
-   and issue tracking systems that are managed by, or on behalf of, the
-   Licensor for the purpose of discussing and improving the Work, but
-   excluding communication that is conspicuously marked or otherwise
-   designated in writing by the copyright owner as "Not a Contribution."
-
-   "Contributor" shall mean Licensor and any individual or Legal Entity
-   on behalf of whom a Contribution has been received by Licensor and
-   subsequently incorporated within the Work.
-
-2. Grant of Copyright License. Subject to the terms and conditions of
-   this License, each Contributor hereby grants to You a perpetual,
-   worldwide, non-exclusive, no-charge, royalty-free, irrevocable
-   copyright license to reproduce, prepare Derivative Works of,
-   publicly display, publicly perform, sublicense, and distribute the
-   Work and such Derivative Works in Source or Object form.
-
-3. Grant of Patent License. Subject to the terms and conditions of
-   this License, each Contributor hereby grants to You a perpetual,
-   worldwide, non-exclusive, no-charge, royalty-free, irrevocable
-   (except as stated in this section) patent license to make, have made,
-   use, offer to sell, sell, import, and otherwise transfer the Work,
-   where such license applies only to those patent claims licensable
-   by such Contributor that are necessarily infringed by their
-   Contribution(s) alone or by combination of their Contribution(s)
-   with the Work to which such Contribution(s) was submitted. If You
-   institute patent litigation against any entity (including a
-   cross-claim or counterclaim in a lawsuit) alleging that the Work
-   or a Contribution incorporated within the Work constitutes direct
-   or contributory patent infringement, then any patent licenses
-   granted to You under this License for that Work shall terminate
-   as of the date such litigation is filed.
-
-4. Redistribution. You may reproduce and distribute copies of the
-   Work or Derivative Works thereof in any medium, with or without
-   modifications, and in Source or Object form, provided that You
-   meet the following conditions:
-
-   (a) You must give any other recipients of the Work or
-       Derivative Works a copy of this License; and
-
-   (b) You must cause any modified files to carry prominent notices
-       stating that You changed the files; and
-
-   (c) You must retain, in the Source form of any Derivative Works
-       that You distribute, all copyright, patent, trademark, and
-       attribution notices from the Source form of the Work,
-       excluding those notices that do not pertain to any part of
-       the Derivative Works; and
-
-   (d) If the Work includes a "NOTICE" text file as part of its
-       distribution, then any Derivative Works that You distribute must
-       include a readable copy of the attribution notices contained
-       within such NOTICE file, excluding those notices that do not
-       pertain to any part of the Derivative Works, in at least one
-       of the following places: within a NOTICE text file distributed
-       as part of the Derivative Works; within the Source form or
-       documentation, if provided along with the Derivative Works; or,
-       within a display generated by the Derivative Works, if and
-       wherever such third-party notices normally appear. The contents
-       of the NOTICE file are for informational purposes only and
-       do not modify the License. You may add Your own attribution
-       notices within Derivative Works that You distribute, alongside
-       or as an addendum to the NOTICE text from the Work, provided
-       that such additional attribution notices cannot be construed
-       as modifying the License.
-
-   You may add Your own copyright statement to Your modifications and
-   may provide additional or different license terms and conditions
-   for use, reproduction, or distribution of Your modifications, or
-   for any such Derivative Works as a whole, provided Your use,
-   reproduction, and distribution of the Work otherwise complies with
-   the conditions stated in this License.
-
-5. Submission of Contributions. Unless You explicitly state otherwise,
-   any Contribution intentionally submitted for inclusion in the Work
-   by You to the Licensor shall be under the terms and conditions of
-   this License, without any additional terms or conditions.
-   Notwithstanding the above, nothing herein shall supersede or modify
-   the terms of any separate license agreement you may have executed
-   with Licensor regarding such Contributions.
-
-6. Trademarks. This License does not grant permission to use the trade
-   names, trademarks, service marks, or product names of the Licensor,
-   except as required for reasonable and customary use in describing the
-   origin of the Work and reproducing the content of the NOTICE file.
-
-7. Disclaimer of Warranty. Unless required by applicable law or
-   agreed to in writing, Licensor provides the Work (and each
-   Contributor provides its Contributions) on an "AS IS" BASIS,
-   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
-   implied, including, without limitation, any warranties or conditions
-   of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
-   PARTICULAR PURPOSE. You are solely responsible for determining the
-   appropriateness of using or redistributing the Work and assume any
-   risks associated with Your exercise of permissions under this License.
-
-8. Limitation of Liability. In no event and under no legal theory,
-   whether in tort (including negligence), contract, or otherwise,
-   unless required by applicable law (such as deliberate and grossly
-   negligent acts) or agreed to in writing, shall any Contributor be
-   liable to You for damages, including any direct, indirect, special,
-   incidental, or consequential damages of any character arising as a
-   result of this License or out of the use or inability to use the
-   Work (including but not limited to damages for loss of goodwill,
-   work stoppage, computer failure or malfunction, or any and all
-   other commercial damages or losses), even if such Contributor
-   has been advised of the possibility of such damages.
-
-9. Accepting Warranty or Additional Liability. While redistributing
-   the Work or Derivative Works thereof, You may choose to offer,
-   and charge a fee for, acceptance of support, warranty, indemnity,
-   or other liability obligations and/or rights consistent with this
-   License. However, in accepting such obligations, You may act only
-   on Your own behalf and on Your sole responsibility, not on behalf
-   of any other Contributor, and only if You agree to indemnify,
-   defend, and hold each Contributor harmless for any liability
-   incurred by, or claims asserted against, such Contributor by reason
-   of your accepting any such warranty or additional liability.
-
-END OF TERMS AND CONDITIONS
-
-APPENDIX: How to apply the Apache License to your work.
-
-   To apply the Apache License to your work, attach the following
-   boilerplate notice, with the fields enclosed by brackets "[]"
-   replaced with your own identifying information. (Don't include
-   the brackets!)  The text should be enclosed in the appropriate
-   comment syntax for the file format. We also recommend that a
-   file or class name and description of purpose be included on the
-   same "printed page" as the copyright notice for easier
-   identification within third-party archives.
-
-Copyright [yyyy] [name of copyright owner]
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-	http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-~~~~
-
-------------------------------------------------------------------------
-
-[34]
+[32]
 
 Copyright (c) 2020-2026 The RustCrypto Project Developers
 
@@ -3207,7 +2878,7 @@ DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[35]
+[33]
 
 Creative Commons Legal Code
 
@@ -3333,7 +3004,7 @@ express Statement of Purpose.
 
 ------------------------------------------------------------------------
 
-[36]
+[34]
 
 Permission is hereby granted, free of charge, to any person obtaining a
 copy of this software and associated documentation files (the
@@ -3352,7 +3023,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[37]
+[35]
 
 Apache License
                         Version 2.0, January 2004
@@ -3559,7 +3230,7 @@ limitations under the License.
 
 ------------------------------------------------------------------------
 
-[38]
+[36]
 
 Copyright (c) 2017 Sergio Benitez
 Copyright (c) 2014 Alex Crichton
@@ -3590,7 +3261,7 @@ DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[39]
+[37]
 
 Apache License
                            Version 2.0, January 2004
@@ -3796,7 +3467,7 @@ Apache License
 
 ------------------------------------------------------------------------
 
-[40]
+[38]
 
 MIT License
 
@@ -3822,7 +3493,7 @@ SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[41]
+[39]
 
 The MIT License (MIT)
 
@@ -3854,7 +3525,7 @@ DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[42]
+[40]
 
 ===============================================================================
 
@@ -4452,7 +4123,7 @@ limitations under the License.
 
 ------------------------------------------------------------------------
 
-[43]
+[41]
 
 Copyright (c) 2021-2026 RustCrypto Developers
 
@@ -4482,7 +4153,7 @@ DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[44]
+[42]
 
 Mozilla Public License Version 2.0
 ==================================
@@ -4860,7 +4531,7 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
 
 ------------------------------------------------------------------------
 
-[45]
+[43]
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 
@@ -4870,7 +4541,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ------------------------------------------------------------------------
 
-[46]
+[44]
 
 MIT License
 
@@ -4896,7 +4567,7 @@ SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[47]
+[45]
 
 Apache License
                            Version 2.0, January 2004
@@ -5102,7 +4773,7 @@ Apache License
 
 ------------------------------------------------------------------------
 
-[48]
+[46]
 
 Copyright (c) 2024 Jacob Pratt et al.
 
@@ -5126,7 +4797,7 @@ SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[49]
+[47]
 
 The MIT License (MIT)
 
@@ -5152,7 +4823,7 @@ SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[50]
+[48]
 
 Copyright (c) 2017-2025 RustCrypto Developers
 Copyright (c) 2017 Artyom Pavlov
@@ -5183,7 +4854,7 @@ DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[51]
+[49]
 
 Apache License
                         Version 2.0, January 2004
@@ -5362,7 +5033,7 @@ TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
 
 ------------------------------------------------------------------------
 
-[52]
+[50]
 
 Copyright (c) 2018-2019 dirs-rs contributors
 
@@ -5386,7 +5057,7 @@ SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[53]
+[51]
 
 MIT License
 
@@ -5418,7 +5089,7 @@ developed by Chen Jiaju, licensed under the MIT License and the Apache License 2
 
 ------------------------------------------------------------------------
 
-[54]
+[52]
 
 rust-lang/libm as a whole is available for use under the MIT license:
 
@@ -5474,7 +5145,7 @@ have been licensed under extremely permissive terms.
 
 ------------------------------------------------------------------------
 
-[55]
+[53]
 
 Mozilla Public License Version 2.0
 ==================================
@@ -5852,7 +5523,7 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
 
 ------------------------------------------------------------------------
 
-[56]
+[54]
 
 The MIT License (MIT)
 
@@ -5878,7 +5549,7 @@ SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[57]
+[55]
 
 Copyright (c) 2016--2023
 
@@ -5908,7 +5579,7 @@ DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[58]
+[56]
 
 MIT License
 
@@ -5938,7 +5609,7 @@ DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[59]
+[57]
 
 Copyright (c) 2014-2026 Alex Crichton
 
@@ -5968,7 +5639,7 @@ DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[60]
+[58]
 
 Copyright (c) 2017 Contributors
 
@@ -5998,7 +5669,7 @@ DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[61]
+[59]
 
 Copyright (c) 2024 Orson Peters
 
@@ -6022,7 +5693,7 @@ the following restrictions:
 
 ------------------------------------------------------------------------
 
-[62]
+[60]
 
 Copyright (c) 2013-2016 The rust-url developers
 
@@ -6052,7 +5723,7 @@ DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[63]
+[61]
 
 Apache License
                         Version 2.0, January 2004
@@ -6258,7 +5929,7 @@ limitations under the License.
 
 ------------------------------------------------------------------------
 
-[64]
+[62]
 
 Copyright (c) 2018-2025 The rust-random Project Developers
 Copyright (c) 2014 The Rust Project Developers
@@ -6289,7 +5960,7 @@ DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[65]
+[63]
 
 Copyright (c) 2018-2026 The rust-random Project Developers
 Copyright (c) 2014 The Rust Project Developers
@@ -6320,7 +5991,7 @@ DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[66]
+[64]
 
 Copyright (c) 2016 Amanieu d'Antras
 
@@ -6350,7 +6021,7 @@ DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[67]
+[65]
 
 Copyright (c) 2015 The Rust Project Developers
 
@@ -6380,32 +6051,7 @@ DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[68]
-
-Copyright (c) 2013-2014 The Rust Project Developers.
-Copyright (c) 2015-2020 The rust-hex Developers
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-------------------------------------------------------------------------
-
-[69]
+[66]
 
 Copyright (c) 2014 The html5ever Project Developers
 
@@ -6435,7 +6081,7 @@ DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[70]
+[67]
 
 Apache License
                         Version 2.0, January 2004
@@ -6641,7 +6287,7 @@ limitations under the License.
 
 ------------------------------------------------------------------------
 
-[71]
+[68]
 
 Copyright (c) 2017 http-rs authors
 
@@ -6671,7 +6317,7 @@ DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[72]
+[69]
 
 Copyright (c) 2022-2026 The RustCrypto Project Developers
 
@@ -6701,7 +6347,7 @@ DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[73]
+[70]
 
 MIT License
 
@@ -6727,7 +6373,7 @@ SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[74]
+[71]
 
 UNICODE LICENSE V3
 
@@ -6778,7 +6424,7 @@ ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation a
 
 ------------------------------------------------------------------------
 
-[75]
+[72]
 
 MIT License
 
@@ -6802,7 +6448,7 @@ SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[76]
+[73]
 
 Copyright (c) 2013-2025 The rust-url developers
 
@@ -6832,7 +6478,7 @@ DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[77]
+[74]
 
 Copyright (c) The rust-url developers
 
@@ -6862,7 +6508,7 @@ DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[78]
+[75]
 
 Copyright (c) 2016--2017
 
@@ -6892,7 +6538,7 @@ DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[79]
+[76]
 
 MIT License
 
@@ -6918,7 +6564,7 @@ SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[80]
+[77]
 
 MIT License
 
@@ -6944,7 +6590,7 @@ SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[81]
+[78]
 
 Apache License
                            Version 2.0, January 2004
@@ -7150,7 +6796,7 @@ limitations under the License.
 
 ------------------------------------------------------------------------
 
-[82]
+[79]
 
 MIT License
 
@@ -7176,7 +6822,7 @@ SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[83]
+[80]
 
 Copyright (c) 2017 Pyfisch
 
@@ -7200,7 +6846,7 @@ THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[84]
+[81]
 
 Copyright (c) The Rust Project Developers
 
@@ -7230,7 +6876,7 @@ DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[85]
+[82]
 
 Copyright (c) 2016 The Rust Project Developers
 
@@ -7260,7 +6906,7 @@ DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[86]
+[83]
 
 Copyright (c) 2014 Sean McArthur
 
@@ -7284,7 +6930,7 @@ THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[87]
+[84]
 
 MIT License
 
@@ -7314,7 +6960,7 @@ SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[88]
+[85]
 
 MIT License
 
@@ -7343,7 +6989,7 @@ SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[89]
+[86]
 
 Copyright 2013-2014 RAD Game Tools and Valve Software
 Copyright 2010-2014 Rich Geldreich and Tenacious Software LLC
@@ -7362,31 +7008,7 @@ Permission is granted to anyone to use this software for any purpose, including 
 
 ------------------------------------------------------------------------
 
-[90]
-
-Copyright (c) 2014 Carl Lerche and other MIO contributors
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE.
-
-------------------------------------------------------------------------
-
-[91]
+[87]
 
 Apache License
                            Version 2.0, January 2004
@@ -7592,7 +7214,7 @@ Apache License
 
 ------------------------------------------------------------------------
 
-[92]
+[88]
 
 Copyright (c) Radzivon Bartoshyk. All rights reserved.
 
@@ -7623,7 +7245,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ------------------------------------------------------------------------
 
-[93]
+[89]
 
 MIT License
 
@@ -7649,7 +7271,7 @@ SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[94]
+[90]
 
 SPDXVersion: SPDX-2.1
 DataLicense: CC0-1.0
@@ -7673,7 +7295,7 @@ Creator: Person: Daniel Thompson-Yvetot
 
 ------------------------------------------------------------------------
 
-[95]
+[91]
 
 Copyright (c) 2015 Jonathan Reem
 
@@ -7703,7 +7325,7 @@ DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[96]
+[92]
 
 Copyright (c) Jacob Pratt
 
@@ -7727,7 +7349,7 @@ SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[97]
+[93]
 
 Mozilla Public License Version 2.0
 ==================================
@@ -8105,7 +7727,7 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
 
 ------------------------------------------------------------------------
 
-[98]
+[94]
 
 The MIT License (MIT)
 
@@ -8130,7 +7752,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[99]
+[95]
 
 Copyright (c) 2015 Edward Barnard
 
@@ -8154,7 +7776,7 @@ SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[100]
+[96]
 
 Copyright (c) 2015 nwin
 
@@ -8184,7 +7806,7 @@ DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[101]
+[97]
 
 Apache License
                            Version 2.0, January 2004
@@ -8390,7 +8012,7 @@ Apache License
 
 ------------------------------------------------------------------------
 
-[102]
+[98]
 
 Copyright (c) 2023 Jacob Pratt et al.
 
@@ -8414,7 +8036,7 @@ SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[103]
+[99]
 
 MIT License
 
@@ -8440,7 +8062,7 @@ SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[104]
+[100]
 
 The MIT License (MIT)
 
@@ -8468,7 +8090,7 @@ THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[105]
+[101]
 
 MIT License
 
@@ -8494,7 +8116,7 @@ SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[106]
+[102]
 
 Copyright (c) 2020 Osspial
 
@@ -8510,7 +8132,7 @@ Permission is granted to anyone to use this software for any purpose, including 
 
 ------------------------------------------------------------------------
 
-[107]
+[103]
 
 MIT License
 
@@ -8536,7 +8158,7 @@ SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[108]
+[104]
 
 Copyright (c) 2017 The Spade Developers
 Copyright (c) 2020 The GeoRust Project Developers
@@ -8567,7 +8189,7 @@ DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[109]
+[105]
 
 The MIT License (MIT)
 
@@ -8593,7 +8215,7 @@ SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[110]
+[106]
 
 The MIT License (MIT)
 
@@ -8619,7 +8241,7 @@ THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[111]
+[107]
 
 MIT License
 
@@ -8645,7 +8267,7 @@ SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[112]
+[108]
 
 Copyright (c) 2016-2019 Ulrik Sverdrup "bluss" and scopeguard developers
 
@@ -8675,7 +8297,7 @@ DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[113]
+[109]
 
 Apache License
                            Version 2.0, January 2004
@@ -8881,7 +8503,7 @@ Apache License
 
 ------------------------------------------------------------------------
 
-[114]
+[110]
 
 Copyright (c) Individual contributors
 
@@ -8905,7 +8527,7 @@ SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[115]
+[111]
 
 Copyright (c) 2015
 
@@ -8935,7 +8557,7 @@ DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[116]
+[112]
 
 Apache License
                            Version 2.0, January 2004
@@ -9141,7 +8763,7 @@ Apache License
 
 ------------------------------------------------------------------------
 
-[117]
+[113]
 
 MIT License
 
@@ -9167,7 +8789,7 @@ SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[118]
+[114]
 
 Copyright (c) 2016-2026 The RustCrypto Project Developers
 Copyright (c) 2016 Artyom Pavlov
@@ -9200,7 +8822,7 @@ DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[119]
+[115]
 
 Copyright 2015 Nicholas Allegra (comex).
 
@@ -9218,7 +8840,7 @@ limitations under the License.
 
 ------------------------------------------------------------------------
 
-[120]
+[116]
 
 The MIT License (MIT)
 
@@ -9244,7 +8866,7 @@ THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[121]
+[117]
 
 MIT License
 
@@ -9270,7 +8892,7 @@ SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[122]
+[118]
 
 Copyright 2012-2016 The Rust Project Developers.
 Copyright 2016-2026 Frank Denis.
@@ -9282,7 +8904,7 @@ option.
 
 ------------------------------------------------------------------------
 
-[123]
+[119]
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -9304,7 +8926,7 @@ SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[124]
+[120]
 
 Copyright (c) 2018 The Servo Project Developers
 
@@ -9334,7 +8956,7 @@ DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[125]
+[121]
 
 Apache License
                            Version 2.0, January 2004
@@ -9540,7 +9162,7 @@ Apache License
 
 ------------------------------------------------------------------------
 
-[126]
+[122]
 
 Copyright 2022 Kirill Chibisov
 
@@ -9564,7 +9186,7 @@ SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[127]
+[123]
 
 Copyright (c) 2017 The Spade Developers
 
@@ -9594,7 +9216,7 @@ DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[128]
+[124]
 
 Copyright (c) 2017 Robert Grosse
 
@@ -9624,13 +9246,13 @@ DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[129]
+[125]
 
 MIT OR Apache-2.0 OR Zlib
 
 ------------------------------------------------------------------------
 
-[130]
+[126]
 
 MIT License
 
@@ -9644,7 +9266,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ------------------------------------------------------------------------
 
-[131]
+[127]
 
 Copyright (c) 2021 Chris Denton.
 
@@ -9660,7 +9282,7 @@ Permission is granted to anyone to use this software for any purpose, including 
 
 ------------------------------------------------------------------------
 
-[132]
+[128]
 
 Copyright (c) 2012-2013 Mozilla Foundation
 
@@ -9690,7 +9312,7 @@ DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[133]
+[129]
 
 The MIT License (MIT)
 
@@ -9718,7 +9340,7 @@ SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[134]
+[130]
 
 Copyright 2016 Nika Layzell
 
@@ -9730,7 +9352,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ------------------------------------------------------------------------
 
-[135]
+[131]
 
 SPDXVersion: SPDX-2.1
 DataLicense: CC0-1.0
@@ -9753,7 +9375,7 @@ Creator: Person: Daniel Thompson-Yvetot
 
 ------------------------------------------------------------------------
 
-[136]
+[132]
 
 The MIT License (MIT)
 
@@ -9786,7 +9408,7 @@ DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[137]
+[133]
 
 Copyright (c) 2015 Keegan McAllister
 
@@ -9816,7 +9438,7 @@ DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[138]
+[134]
 
 Copyright (c) Jacob Pratt et al.
 
@@ -9840,7 +9462,7 @@ SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[139]
+[135]
 
 MIT License
 
@@ -9866,7 +9488,7 @@ SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[140]
+[136]
 
 Copyright (c) 2019 Tokio Contributors
 
@@ -9896,37 +9518,13 @@ DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[141]
-
-SPDXVersion: SPDX-2.1
-DataLicense: CC0-1.0
-PackageName: tray-icon
-DataFormat: SPDXRef-1
-PackageSupplier: Organization: The Tauri Programme in the Commons Conservancy
-PackageHomePage: https://tauri.app
-PackageLicenseDeclared: Apache-2.0
-PackageLicenseDeclared: MIT
-PackageCopyrightText: 2020-2022, The Tauri Programme in the Commons Conservancy
-PackageSummary: <text>Create tray icons for desktop applications.
-                </text>
-PackageComment: <text>The package includes the following libraries; see
-Relationship information.
-                </text>
-Created: 2022-12-05T09:00:00Z
-PackageDownloadLocation: git://github.com/tauri-apps/tray-icon
-PackageDownloadLocation: git+https://github.com/tauri-apps/tray-icon.git
-PackageDownloadLocation: git+ssh://github.com/tauri-apps/tray-icon.git
-Creator: Person: Daniel Thompson-Yvetot
-
-------------------------------------------------------------------------
-
-[142]
+[137]
 
 MIT OR Apache-2.0
 
 ------------------------------------------------------------------------
 
-[143]
+[138]
 
 Apache License
                         Version 2.0, January 2004
@@ -10132,7 +9730,7 @@ limitations under the License.
 
 ------------------------------------------------------------------------
 
-[144]
+[139]
 
 The MIT License (MIT)
 
@@ -10158,7 +9756,7 @@ SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[145]
+[140]
 
 UNICODE LICENSE V3
 
@@ -10202,7 +9800,7 @@ authorization of the copyright holder.
 
 ------------------------------------------------------------------------
 
-[146]
+[141]
 
 Licensed under the Apache License, Version 2.0
 <LICENSE-APACHE or
@@ -10214,7 +9812,7 @@ according to those terms.
 
 ------------------------------------------------------------------------
 
-[147]
+[142]
 
 MIT License
 
@@ -10240,7 +9838,7 @@ SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[148]
+[143]
 
 Copyright Mozilla Foundation
 
@@ -10265,7 +9863,7 @@ the individual files for PD/CC0-dedicated sections).
 
 ------------------------------------------------------------------------
 
-[149]
+[144]
 
 Copyright Mozilla Foundation
 
@@ -10295,7 +9893,7 @@ DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[150]
+[145]
 
 Copyright Mozilla Foundation
 
@@ -10342,7 +9940,7 @@ licensed under the Apache License, Version 2.0 <LICENSE-APACHE> or
 
 ------------------------------------------------------------------------
 
-[151]
+[146]
 
 Copyright (c) 2014 The Rust Project Developers
 Copyright (c) 2018 Ashley Mannix, Christopher Armstrong, Dylan DPC, Hunar Roop Kahlon
@@ -10373,7 +9971,7 @@ DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[152]
+[147]
 
 The MIT License (MIT)
 Copyright (c) 2017-2018 Sergio Benitez
@@ -10397,7 +9995,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[153]
+[148]
 
 The MIT License (MIT)
 
@@ -10423,7 +10021,7 @@ SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[154]
+[149]
 
 Apache License
                            Version 2.0, January 2004
@@ -10629,7 +10227,7 @@ Apache License
 
 ------------------------------------------------------------------------
 
-[155]
+[150]
 
 MIT License
 
@@ -10655,7 +10253,7 @@ SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[156]
+[151]
 
 MIT License
 
@@ -10681,7 +10279,7 @@ SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[157]
+[152]
 
 MIT License
 
@@ -10707,7 +10305,7 @@ SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[158]
+[153]
 
 MIT License
 
@@ -10733,7 +10331,7 @@ SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[159]
+[154]
 
 MIT License
 
@@ -10759,7 +10357,7 @@ SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[160]
+[155]
 
 SPDXVersion: SPDX-2.1
 DataLicense: CC0-1.0
@@ -10783,7 +10381,7 @@ Creator: Person: Daniel Thompson-Yvetot
 
 ------------------------------------------------------------------------
 
-[161]
+[156]
 
 Apache License
                            Version 2.0, January 2004
@@ -10989,7 +10587,7 @@ Apache License
 
 ------------------------------------------------------------------------
 
-[162]
+[157]
 
 MIT License
 
@@ -11015,7 +10613,7 @@ MIT License
 
 ------------------------------------------------------------------------
 
-[163]
+[158]
 
 Permission is hereby granted, free of charge, to any person obtaining
 a copy of this software and associated documentation files (the
@@ -11038,7 +10636,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[164]
+[159]
 
 Copyright (c) 2015 Igor Shaula
 
@@ -11062,7 +10660,7 @@ THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[165]
+[160]
 
 MIT License
 
@@ -11088,7 +10686,7 @@ SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[166]
+[161]
 
 SPDXVersion: SPDX-2.1
 DataLicense: CC0-1.0
@@ -11113,7 +10711,7 @@ Creator: Person: Daniel Thompson-Yvetot
 
 ------------------------------------------------------------------------
 
-[167]
+[162]
 
 Copyright (c) 2018-2026 The RustCrypto Project Developers
 
@@ -11143,7 +10741,7 @@ DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[168]
+[163]
 
 Copyright (c) 2019-2026 The RustCrypto Project Developers
 
@@ -11173,7 +10771,7 @@ DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[169]
+[164]
 
 The MIT License (MIT)
 
@@ -11199,7 +10797,7 @@ SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[170]
+[165]
 
 (C) 2024 Trifecta Tech Foundation 
 
@@ -11223,7 +10821,7 @@ freely, subject to the following restrictions:
 
 ------------------------------------------------------------------------
 
-[171]
+[166]
 
 MIT License
 
@@ -11249,7 +10847,7 @@ SOFTWARE.
 
 ------------------------------------------------------------------------
 
-[172]
+[167]
 
 zlib License
 
@@ -11273,7 +10871,7 @@ freely, subject to the following restrictions:
 
 ------------------------------------------------------------------------
 
-[173]
+[168]
 
 Schrift im Werkzeug „Körper → Text“: DejaVu Sans Bold (Ausschnitt), https://dejavu-fonts.github.io/
 Umgewandelt in src/schrift-dejavu.ts. Lizenz der Schrift:
@@ -11325,7 +10923,7 @@ org.
 
 ------------------------------------------------------------------------
 
-[174]
+[169]
 
 Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
 
