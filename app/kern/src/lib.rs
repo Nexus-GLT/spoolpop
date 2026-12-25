@@ -17,6 +17,7 @@ pub mod fehlerbericht;
 pub mod form;
 pub mod scan;
 pub mod freischnitt;
+pub mod grenzen;
 pub mod schichtweise;
 pub mod schneiden;
 pub mod stl;
@@ -277,6 +278,11 @@ pub fn farbe_hex(f: [u8; 3]) -> String {
 
 /// Lädt eine Modelldatei anhand ihrer Endung.
 pub fn laden(pfad: &Path) -> Result<Modell, Fehler> {
+    // Letztes Netz: stolpert ein Leser über eine kaputte Datei, gibt es eine Meldung
+    std::panic::catch_unwind(|| nach_endung_laden(pfad)).unwrap_or_else(|_| Err(format_fehler("der Inhalt ergibt keinen Sinn")))
+}
+
+fn nach_endung_laden(pfad: &Path) -> Result<Modell, Fehler> {
     let endung = pfad
         .extension()
         .and_then(|e| e.to_str())
@@ -287,19 +293,22 @@ pub fn laden(pfad: &Path) -> Result<Modell, Fehler> {
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_else(|| "Modell".into());
     match endung.as_str() {
-        "3mf" => dreimf::lesen(&std::fs::read(pfad).map_err(Fehler::Datei)?, &name),
-        "stl" => stl::lesen(&std::fs::read(pfad).map_err(Fehler::Datei)?, &name),
+        "3mf" => dreimf::lesen(&grenzen::datei_lesen(pfad)?, &name),
+        "stl" => stl::lesen(&grenzen::datei_lesen(pfad)?, &name),
         "obj" | "glb" | "gltf" => {
             let ordner = pfad.parent().map(Path::to_path_buf).unwrap_or_default();
-            let holen = |n: &str| std::fs::read(ordner.join(n)).ok();
-            let daten = std::fs::read(pfad).map_err(Fehler::Datei)?;
-            match endung.as_str() {
+            let vorrat = grenzen::Vorrat::neu();
+            let holen = |n: &str| grenzen::verweis_lesen(&ordner, n, &vorrat);
+            let daten = grenzen::datei_lesen(pfad)?;
+            let modell = match endung.as_str() {
                 "obj" => scan::obj_lesen(&daten, &name, &holen),
                 "glb" => scan::glb_lesen(&daten, &name, &holen),
                 _ => scan::gltf_lesen(&daten, None, &name, &holen),
-            }
+            };
+            vorrat.pruefen()?;
+            modell
         }
-        "zip" => scan::zip_lesen(&std::fs::read(pfad).map_err(Fehler::Datei)?, &name),
+        "zip" => scan::zip_lesen(&grenzen::datei_lesen(pfad)?, &name),
         "usdz" => Err(Fehler::NichtUnterstuetzt(
             "USDZ kann Spoolpop nicht öffnen. Bitte den Scan als GLB oder OBJ exportieren.".into(),
         )),

@@ -3,13 +3,14 @@
 
 use std::collections::HashMap;
 
-use crate::{format_fehler, grundfilamente, Fehler, Modell, Platte, Quelle, Teil};
+use crate::{format_fehler, grenzen, grundfilamente, Fehler, Modell, Platte, Quelle, Teil};
 
 #[derive(Default)]
 struct Sammler {
     positionen: Vec<[f32; 3]>,
     dreiecke: Vec<[u32; 3]>,
     index: HashMap<[u32; 3], u32>,
+    zaehler: grenzen::Zaehler,
 }
 
 impl Sammler {
@@ -23,7 +24,7 @@ impl Sammler {
     }
 
     fn dreieck(&mut self, a: [f32; 3], b: [f32; 3], c: [f32; 3]) {
-        if [a, b, c].iter().flatten().any(|v| !v.is_finite()) {
+        if ![a, b, c].into_iter().all(grenzen::koordinate_ok) {
             return;
         }
         let d = [self.punkt(a), self.punkt(b), self.punkt(c)];
@@ -38,6 +39,7 @@ fn binaer(daten: &[u8], sammler: &mut Sammler) -> Result<(), Fehler> {
     if 84 + anzahl * 50 > daten.len() {
         return Err(format_fehler("STL ist kürzer als angegeben"));
     }
+    sammler.zaehler.dreiecke(anzahl)?;
     let f = |o: usize| f32::from_le_bytes(daten[o..o + 4].try_into().unwrap());
     let p = |o: usize| [f(o), f(o + 4), f(o + 8)];
     for i in 0..anzahl {
@@ -54,7 +56,7 @@ fn text(daten: &[u8], sammler: &mut Sammler) -> Result<(), Fehler> {
         let mut w = zeile.split_whitespace();
         match w.next() {
             Some("vertex") => {
-                let k: Vec<f32> = w.filter_map(|x| x.parse().ok()).collect();
+                let k: Vec<f32> = w.filter_map(|x| x.parse().ok()).take(4).collect();
                 if k.len() != 3 {
                     return Err(format_fehler("STL-Punkt ohne drei Koordinaten"));
                 }
@@ -62,6 +64,7 @@ fn text(daten: &[u8], sammler: &mut Sammler) -> Result<(), Fehler> {
             }
             Some("endloop") => {
                 if ecken.len() == 3 {
+                    sammler.zaehler.dreiecke(1)?;
                     sammler.dreieck(ecken[0], ecken[1], ecken[2]);
                 }
                 ecken.clear();

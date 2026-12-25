@@ -5,8 +5,11 @@ Entwicklungs-Tagebuch: was in welcher Version dazukam (Deutsch). Für Nutzer sie
 
 Aufbau: Tauri 2, Rechenkern in Rust, Oberfläche in TypeScript mit three.js.
 
-## Stand: 0.9.21
+## Stand: 0.9.22
 
+- **Modelle robuster öffnen** (0.9.22): Beschädigte und übergroße Dateien bringen eine klare Meldung. Grenzen: Datei 1 GB,
+  20 Mio. Dreiecke (3MF etwa 11 Mio.), 1.000 Druckplatten, 100.000 Einzelteile (`kern/src/grenzen.rs`). Texturen und
+  Materialdateien lädt Spoolpop aus dem Ordner des Modells und seinen Unterordnern.
 - **Hilfen nachgezogen** (0.9.21): Vorführungen für „Rand nachziehen“ und „Ränder glätten“, Texte an die sechs
   Aufgaben angepasst. Ein Test prüft, dass jedes Werkzeug mit Knopf eine Vorführung und jeder Satz einen Ton hat.
 - **Umranden** (0.9.20): Linie folgt dem Farbrand und wird geglättet (`src/umranden.ts`).

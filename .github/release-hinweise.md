@@ -1,5 +1,10 @@
 **Beta / Vorabversion** – zum Ausprobieren, ohne Gewähr. / *Beta pre-release – for testing, no warranty.*
 
+### Neu in 0.9.22
+
+- **Modelle robuster öffnen:** Beschädigte und übergroße Dateien bringen jetzt eine klare Meldung. Bitte aktualisieren.
+- **Grenzen:** Dateien bis 1 GB und 20 Millionen Dreiecke, 3MF bis etwa 11 Millionen.
+
 ### Neu seit 0.9.15
 
 - **Eine Oberfläche statt zwei:** Der Umschalter Einfach/Werkstatt ist weg. Links stehen sechs Aufgaben: Öffnen, Reparieren, Färben, Formen, Teilen, Drucken.
@@ -18,6 +23,10 @@
 
 Spoolpop läuft komplett auf deinem Rechner und baut keine Verbindung ins Internet auf. Siehe [Datenschutz](../../blob/main/DATENSCHUTZ.md).
 Fehler gefunden? Bitte [hier melden](../../issues/new/choose).
+
+### What's new in 0.9.22
+
+More robust opening of damaged or oversized model files, with clear messages. Please update. Limits: 1 GB and 20 million triangles per file, about 11 million for 3MF.
 
 ### What's new since 0.9.15
 

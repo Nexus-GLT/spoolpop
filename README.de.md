@@ -15,7 +15,7 @@
 
 > **Hobbyprojekt, ohne Gewähr.** Spoolpop ist ein privates Freizeitprojekt. Es wird nach bestem Wissen entwickelt, aber ohne jede Garantie. Prüfe deine Modelle vor dem Druck im Slicer. Für Fehldrucke, verbrauchtes Filament oder Schäden an Druckern wird keine Haftung übernommen (siehe [Lizenz](LICENSE)).
 
-> **Beta-Phase:** Spoolpop ist noch in Version 0.9.21. Es kann noch Fehler geben. Rückmeldungen sind sehr willkommen!
+> **Beta-Phase:** Spoolpop ist noch in Version 0.9.22. Es kann noch Fehler geben. Rückmeldungen sind sehr willkommen!
 
 ## Was ist Spoolpop?
 
@@ -45,7 +45,7 @@ Alles läuft auf deinem Rechner. Spoolpop braucht kein Konto, kein Internet und 
 ## Herunterladen und installieren
 
 1. Öffne die Seite [Releases](https://github.com/Nexus-GLT/spoolpop/releases).
-2. Lade die Datei `Spoolpop_0.9.21_x64-setup.exe` herunter (ca. 7 MB).
+2. Lade die Datei `Spoolpop_0.9.22_x64-setup.exe` herunter (ca. 7 MB).
 3. Starte die Datei. Spoolpop installiert sich nur für dein Benutzerkonto, Administrator-Rechte sind nicht nötig.
 
 **Voraussetzungen:** Windows 10 oder 11 (64 Bit). Spoolpop nutzt die Windows-Webansicht WebView2, die bei Windows 11 schon dabei ist; unter Windows 10 lädt der Installer sie bei Bedarf nach.
@@ -53,7 +53,7 @@ Alles läuft auf deinem Rechner. Spoolpop braucht kein Konto, kein Internet und 
 **Echtheit prüfen:** Auf der Release-Seite steht zu jeder Datei eine SHA-256-Prüfsumme. So vergleichst du sie in PowerShell:
 
 ```powershell
-Get-FileHash .\Spoolpop_0.9.21_x64-setup.exe -Algorithm SHA256
+Get-FileHash .\Spoolpop_0.9.22_x64-setup.exe -Algorithm SHA256
 ```
 
 **Warnungen beim Herunterladen:** Solange der Installer noch nicht signiert ist, kann Chrome die Datei als „unsicher“ markieren und Windows SmartScreen meldet „Der Computer wurde durch Windows geschützt“. Klicke dann auf **Weitere Informationen** und **Trotzdem ausführen**. Lade Spoolpop nur von dieser GitHub-Seite herunter.
