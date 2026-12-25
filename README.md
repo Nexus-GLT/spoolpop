@@ -15,7 +15,7 @@
 
 > **Hobby project, no warranty.** Spoolpop is a private spare-time project. It is built with care but comes without any warranty. Always check your models in the slicer before printing. No liability is accepted for failed prints, wasted filament or damage to printers (see [License](LICENSE)).
 
-> **Beta:** Spoolpop is at version 0.9.21. Expect some rough edges. Feedback is very welcome!
+> **Beta:** Spoolpop is at version 0.9.22. Expect some rough edges. Feedback is very welcome!
 
 ## What is Spoolpop?
 
@@ -45,7 +45,7 @@ Everything runs on your computer. Spoolpop needs no account, no internet connect
 ## Download and install
 
 1. Go to [Releases](https://github.com/Nexus-GLT/spoolpop/releases).
-2. Download `Spoolpop_0.9.21_x64-setup.exe` (about 7 MB).
+2. Download `Spoolpop_0.9.22_x64-setup.exe` (about 7 MB).
 3. Run it. Spoolpop installs for your user account only; no administrator rights needed.
 
 **Requirements:** Windows 10 or 11 (64-bit). Spoolpop uses Microsoft Edge WebView2, which ships with Windows 11; on Windows 10 the installer downloads it if needed.
@@ -53,7 +53,7 @@ Everything runs on your computer. Spoolpop needs no account, no internet connect
 **Verify the download:** every file on the release page has a SHA-256 checksum. Compare it in PowerShell:
 
 ```powershell
-Get-FileHash .\Spoolpop_0.9.21_x64-setup.exe -Algorithm SHA256
+Get-FileHash .\Spoolpop_0.9.22_x64-setup.exe -Algorithm SHA256
 ```
 
 **Download warnings:** as long as the installer is not signed yet, Chrome may flag it and Windows SmartScreen shows "Windows protected your PC". Click **More info**, then **Run anyway**. Only download Spoolpop from this GitHub page.

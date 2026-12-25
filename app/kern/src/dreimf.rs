@@ -3,10 +3,11 @@
 //! (`basematerials`, `colorgroup`).
 
 use std::collections::HashMap;
-use std::io::{Cursor, Read};
+use std::io::Cursor;
 
 use roxmltree::{Document, Node, ParsingOptions};
 
+use crate::grenzen::{self, begrenzt_lesen, kurz, Vorrat, Zaehler};
 use crate::{bemalung, format_fehler, grundfilamente, haeufigstes, hex_farbe, Fehler, Filament, Modell, Platte, Quelle, Teil};
 
 /// 3MF-Transformation: 3×3-Drehanteil zeilenweise, dann Verschiebung (Zeilenvektor-Konvention).
@@ -75,6 +76,7 @@ struct Archiv<'a> {
     zip: zip::ZipArchive<Cursor<&'a [u8]>>,
     /// klein geschriebener Pfad → Pfad im Archiv
     namen: HashMap<String, String>,
+    vorrat: Vorrat,
 }
 
 fn pfad_normal(pfad: &str) -> String {
@@ -90,26 +92,38 @@ impl<'a> Archiv<'a> {
             .filter_map(|n| n.ok())
             .map(|n| (pfad_normal(&n), n.into_owned()))
             .collect();
-        Ok(Archiv { zip, namen })
+        Ok(Archiv { zip, namen, vorrat: Vorrat::neu() })
     }
 
+    /// Eine Modelldatei (mit Netzen, darf groß sein)
+    fn modelltext(&mut self, pfad: &str) -> Result<Option<String>, Fehler> {
+        self.text_bis(pfad, u64::MAX)
+    }
+
+    /// Eine Einstellungsdatei
     fn text(&mut self, pfad: &str) -> Result<Option<String>, Fehler> {
+        self.text_bis(pfad, grenzen::EINSTELLUNGEN_MAX)
+    }
+
+    fn text_bis(&mut self, pfad: &str, max: u64) -> Result<Option<String>, Fehler> {
         let Some(name) = self.namen.get(&pfad_normal(pfad)).cloned() else { return Ok(None) };
-        let mut datei = self
-            .zip
-            .by_name(&name)
-            .map_err(|e| format_fehler(format!("{name}: {e}")))?;
-        let mut text = String::new();
-        datei
-            .read_to_string(&mut text)
-            .map_err(|e| format_fehler(format!("{name}: {e}")))?;
-        Ok(Some(text))
+        let unlesbar = |e: &dyn std::fmt::Display| format_fehler(format!("{}: {e}", kurz(&name)));
+        let datei = self.zip.by_name(&name).map_err(|e| unlesbar(&e))?;
+        let angegeben = datei.size();
+        let daten = begrenzt_lesen(datei, angegeben, max.min(self.vorrat.rest())).map_err(|e| match e {
+            Fehler::Datei(e) => unlesbar(&e),
+            e => e,
+        })?;
+        self.vorrat.verbrauchen(daten.len());
+        String::from_utf8(daten).map(Some).map_err(|e| unlesbar(&e))
     }
 }
 
-fn xml(text: &str) -> Result<Document<'_>, Fehler> {
-    let optionen = ParsingOptions { allow_dtd: true, ..ParsingOptions::default() };
-    Document::parse_with_options(text, optionen).map_err(|e| format_fehler(format!("XML: {e}")))
+fn xml<'a>(text: &'a str, zaehler: &Zaehler) -> Result<Document<'a>, Fehler> {
+    grenzen::xml_pruefen(text, zaehler)?;
+    // Eine DTD kann winzige Dateien auf Gigabytes aufblasen, 3MF verbietet sie ohnehin
+    let optionen = ParsingOptions { allow_dtd: false, ..ParsingOptions::default() };
+    Document::parse_with_options(text, optionen).map_err(|e| format_fehler(format!("XML: {}", kurz(&e.to_string()))))
 }
 
 /// Attribut nach lokalem Namen, egal mit welchem Namensraum-Präfix.
@@ -135,6 +149,8 @@ struct Netz {
     farbe: Vec<Option<(u32, u32)>>,
     /// Bemalung je Dreieck (Bambu `paint_color` oder Prusa `mmu_segmentation`)
     bemalung: Vec<Option<Box<str>>>,
+    /// Länge aller Bemalungstexte zusammen
+    bemalung_zeichen: usize,
 }
 
 struct Komponente {
@@ -165,8 +181,8 @@ struct ModellDatei {
     rang: usize,
 }
 
-fn modelldatei_lesen(text: &str) -> Result<ModellDatei, Fehler> {
-    let doc = xml(text)?;
+fn modelldatei_lesen(text: &str, zaehler: &Zaehler) -> Result<ModellDatei, Fehler> {
+    let doc = xml(text, zaehler)?;
     let wurzel = doc.root_element();
     let mut datei = ModellDatei::default();
     for m in kinder(wurzel, "metadata") {
@@ -205,7 +221,7 @@ fn modelldatei_lesen(text: &str) -> Result<ModellDatei, Fehler> {
                         let mut liste = Vec::new();
                         for c in kinder(komp, "component") {
                             liste.push(Komponente {
-                                pfad: attr(&c, "path").map(str::to_string),
+                                pfad: attr(&c, "path").map(teilpfad).transpose()?,
                                 objekt: zahl(attr(&c, "objectid"))
                                     .ok_or_else(|| format_fehler("Komponente ohne objectid"))?,
                                 matrix: matrix_lesen(attr(&c, "transform"))?,
@@ -218,7 +234,7 @@ fn modelldatei_lesen(text: &str) -> Result<ModellDatei, Fehler> {
                     datei.objekte.insert(
                         id,
                         Objekt {
-                            name: attr(&k, "name").map(str::to_string),
+                            name: attr(&k, "name").map(kurz),
                             art: attr(&k, "type").unwrap_or("model").to_string(),
                             inhalt,
                         },
@@ -235,6 +251,14 @@ fn modelldatei_lesen(text: &str) -> Result<ModellDatei, Fehler> {
         }
     }
     Ok(datei)
+}
+
+/// Verweis auf eine andere Datei im Archiv. Er wird je Kopie gemerkt, darf also nicht endlos sein.
+fn teilpfad(pfad: &str) -> Result<String, Fehler> {
+    if pfad.len() > 1000 {
+        return Err(format_fehler("Verweis auf eine Teil-Datei ist zu lang"));
+    }
+    Ok(pfad.to_string())
 }
 
 fn netz_lesen(netz: Node, standardfarbe: Option<(u32, u32)>) -> Result<Netz, Fehler> {
@@ -259,6 +283,7 @@ fn netz_lesen(netz: Node, standardfarbe: Option<(u32, u32)>) -> Result<Netz, Feh
             };
             n.farbe.push(farbe);
             let bemalung = attr(&d, "paint_color").or_else(|| attr(&d, "mmu_segmentation"));
+            n.bemalung_zeichen += bemalung.map_or(0, str::len);
             n.bemalung.push(bemalung.filter(|b| !b.is_empty()).map(Into::into));
         }
     }
@@ -300,7 +325,7 @@ fn extruder(wert: &str) -> Option<u8> {
 }
 
 fn model_settings_lesen(text: &str) -> Result<BambuEinstellungen, Fehler> {
-    let doc = xml(text)?;
+    let doc = xml(text, &Zaehler::default())?;
     let mut e = BambuEinstellungen::default();
     let wurzel = doc.root_element();
     for o in kinder(wurzel, "object") {
@@ -308,7 +333,7 @@ fn model_settings_lesen(text: &str) -> Result<BambuEinstellungen, Fehler> {
         let mut obj = BambuObjekt::default();
         for (k, v) in metadaten(o) {
             match k {
-                "name" => obj.name = Some(v.to_string()),
+                "name" => obj.name = Some(kurz(v)),
                 "extruder" => obj.extruder = extruder(v),
                 _ => {}
             }
@@ -318,7 +343,7 @@ fn model_settings_lesen(text: &str) -> Result<BambuEinstellungen, Fehler> {
             let mut teil = BambuTeil { art: attr(&p, "subtype").unwrap_or("normal_part").to_string(), ..Default::default() };
             for (k, v) in metadaten(p) {
                 match k {
-                    "name" => teil.name = Some(v.to_string()),
+                    "name" => teil.name = Some(kurz(v)),
                     "extruder" => teil.extruder = extruder(v),
                     "matrix" => teil.gespiegelt = teil_matrix_spiegelt(v),
                     _ => {}
@@ -334,7 +359,7 @@ fn model_settings_lesen(text: &str) -> Result<BambuEinstellungen, Fehler> {
         for (k, v) in metadaten(platte) {
             match k {
                 "plater_id" => nummer = v.trim().parse::<u32>().map(|n| n.saturating_sub(1)).unwrap_or(nummer),
-                "plater_name" => name = v.to_string(),
+                "plater_name" => name = kurz(v),
                 _ => {}
             }
         }
@@ -352,6 +377,9 @@ fn model_settings_lesen(text: &str) -> Result<BambuEinstellungen, Fehler> {
                 e.platten_zuordnung.insert((obj, instanz), nummer);
             }
         }
+        if nummer as usize >= grenzen::PLATTEN_MAX {
+            return Err(grenzen::zu_gross("sie hat mehr als 1.000 Druckplatten"));
+        }
         if e.platten_namen.len() <= nummer as usize {
             e.platten_namen.resize(nummer as usize + 1, String::new());
         }
@@ -368,7 +396,7 @@ struct Projekt {
 fn textliste(json: &serde_json::Value, name: &str) -> Vec<String> {
     json.get(name)
         .and_then(|v| v.as_array())
-        .map(|a| a.iter().filter_map(|x| x.as_str().map(str::to_string)).collect())
+        .map(|a| a.iter().filter_map(|x| x.as_str().map(kurz)).collect())
         .unwrap_or_default()
 }
 
@@ -388,6 +416,7 @@ fn filamente_aus_json(json: &serde_json::Value) -> Option<Vec<Filament>> {
     Some(
         farben
         .iter()
+        .take(255) // Filamentnummern passen in ein Byte
         .enumerate()
         .map(|(i, f)| Filament {
             farbe: hex_farbe(f).unwrap_or([200, 200, 200]),
@@ -451,6 +480,7 @@ struct Rohteil {
 struct Leser<'a> {
     archiv: Archiv<'a>,
     dateien: HashMap<String, ModellDatei>,
+    zaehler: Zaehler,
 }
 
 impl<'a> Leser<'a> {
@@ -459,9 +489,9 @@ impl<'a> Leser<'a> {
         if !self.dateien.contains_key(&schluessel) {
             let text = self
                 .archiv
-                .text(pfad)?
+                .modelltext(pfad)?
                 .ok_or_else(|| format_fehler(format!("Teil-Datei {pfad} fehlt")))?;
-            let mut datei = modelldatei_lesen(&text)?;
+            let mut datei = modelldatei_lesen(&text, &self.zaehler)?;
             datei.rang = self.dateien.len();
             self.dateien.insert(schluessel.clone(), datei);
         }
@@ -480,17 +510,22 @@ impl<'a> Leser<'a> {
         if tiefe > 16 {
             return Err(format_fehler("Komponenten sind zu tief verschachtelt"));
         }
-        let datei = self.datei(pfad)?;
+        self.datei(pfad)?;
+        let datei = &self.dateien[&pfad_normal(pfad)];
         let obj = datei
             .objekte
             .get(&objekt)
             .ok_or_else(|| format_fehler(format!("Objekt {objekt} fehlt in {pfad}")))?;
         match &obj.inhalt {
-            Inhalt::Netz(_) => {
+            Inhalt::Netz(n) => {
+                self.zaehler.dreiecke(n.dreiecke.len())?;
+                self.zaehler.punkte(n.punkte.len())?;
+                self.zaehler.bemalung(n.bemalung_zeichen)?;
                 aus.push(Rohteil { datei: pfad_normal(pfad), objekt, matrix, teil_id: teil_id.unwrap_or(objekt) });
                 Ok(())
             }
             Inhalt::Komponenten(liste) => {
+                self.zaehler.komponenten(liste.len())?;
                 let schritte: Vec<(String, u32, Matrix)> = liste
                     .iter()
                     .map(|k| (k.pfad.clone().unwrap_or_else(|| pfad.to_string()), k.objekt, verketten(&k.matrix, &matrix)))
@@ -506,11 +541,11 @@ impl<'a> Leser<'a> {
 
 fn hauptdatei_finden(archiv: &mut Archiv) -> Result<String, Fehler> {
     if let Some(rels) = archiv.text("_rels/.rels")? {
-        let doc = xml(&rels)?;
+        let doc = xml(&rels, &Zaehler::default())?;
         for r in doc.descendants().filter(|n| n.has_tag_name(("http://schemas.openxmlformats.org/package/2006/relationships", "Relationship")) || n.tag_name().name() == "Relationship") {
             if attr(&r, "Type").is_some_and(|t| t.ends_with("/3dmodel")) {
                 if let Some(ziel) = attr(&r, "Target") {
-                    return Ok(ziel.to_string());
+                    return teilpfad(ziel);
                 }
             }
         }
@@ -527,13 +562,17 @@ pub fn lesen(daten: &[u8], name: &str) -> Result<Modell, Fehler> {
         None => None,
     };
     let einstellungen_text = archiv.text("Metadata/project_settings.config")?;
+    if let Some(t) = &einstellungen_text {
+        grenzen::json_pruefen(t.as_bytes())?;
+    }
     let projekt = einstellungen_text.as_deref().and_then(project_settings_lesen);
 
-    let mut leser = Leser { archiv, dateien: HashMap::new() };
+    let mut leser = Leser { archiv, dateien: HashMap::new(), zaehler: Zaehler::default() };
     let bauteile = leser.datei(&haupt)?.bauteile.clone();
     if bauteile.is_empty() {
         return Err(format_fehler("die Datei enthält keine Bauteile"));
     }
+    leser.zaehler.komponenten(bauteile.len())?;
 
     let mut quelle = if bambu.is_some() { Quelle::BambuProjekt } else { Quelle::Standard3mf };
     let bett = projekt.as_ref().map(|p| p.bett).unwrap_or(crate::drucker::aktuell().bett);
@@ -581,6 +620,9 @@ pub fn lesen(daten: &[u8], name: &str) -> Result<Modell, Fehler> {
             let grund = b_teil.and_then(|t| t.extruder).or(b_obj.and_then(|o| o.extruder)).unwrap_or(1);
 
             let positionen: Vec<[f32; 3]> = netz.punkte.iter().map(|p| anwenden(&r.matrix, *p)).collect();
+            if !positionen.iter().all(|p| grenzen::koordinate_ok(*p)) {
+                return Err(format_fehler("ein Punkt hat eine ungültige Lage"));
+            }
             let gespiegelt = determinante(&r.matrix) < 0.0;
             let dreiecke: Vec<[u32; 3]> = netz
                 .dreiecke

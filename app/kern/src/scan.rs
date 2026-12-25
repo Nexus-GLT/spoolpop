@@ -7,10 +7,13 @@
 //! Achsen: glTF und die OBJ-Dateien der Handy-Scanner stehen mit y nach oben und in Metern.
 //! Die Werkstatt rechnet mit z nach oben und in mm.
 
-use std::collections::HashMap;
+use std::borrow::Cow;
+use std::cell::{Cell, RefCell};
+use std::collections::{HashMap, HashSet};
 
 use serde_json::Value;
 
+use crate::grenzen::{self, begrenzt_lesen, koordinate_ok, kurz, Vorrat, Zaehler};
 use crate::{format_fehler, grundfilamente, Fehler, Modell, Platte, Quelle, Teil};
 
 /// Liefert eine Datei, auf die das Modell verweist (Textur, MTL, BIN), oder None
@@ -25,9 +28,27 @@ struct Bild {
     px: Vec<u8>,
 }
 
+/// Bildpunkte und Bytes, die für Texturen noch übrig sind
+struct Bildvorrat {
+    punkte: Cell<u64>,
+    bytes: Cell<u64>,
+}
+
+impl Bildvorrat {
+    fn neu() -> Self {
+        Bildvorrat { punkte: Cell::new(grenzen::BILDPUNKTE_MAX), bytes: Cell::new(grenzen::BILDDATEN_MAX) }
+    }
+}
+
 impl Bild {
-    fn laden(daten: &[u8]) -> Option<Bild> {
-        let bild = image::load_from_memory(daten).ok()?.to_rgb8();
+    /// `frei`: was alle Texturen zusammen noch belegen dürfen. Die Größe steht im Kopf des Bildes
+    /// und wird geprüft, bevor es ausgepackt wird.
+    fn laden(daten: &[u8], frei: &Bildvorrat) -> Option<Bild> {
+        frei.bytes.set(frei.bytes.get().checked_sub(daten.len() as u64)?);
+        let leser = || image::ImageReader::new(std::io::Cursor::new(daten)).with_guessed_format().ok();
+        let (b, h) = leser()?.into_dimensions().ok()?;
+        frei.punkte.set(frei.punkte.get().checked_sub(b as u64 * h as u64)?);
+        let bild = leser()?.decode().ok()?.to_rgb8();
         let (b, h) = (bild.width() as usize, bild.height() as usize);
         (b > 0 && h > 0).then(|| Bild { b, h, px: bild.into_raw() })
     }
@@ -127,17 +148,23 @@ impl Sammler {
         Sammler { name: name.to_string(), ..Default::default() }
     }
 
-    fn punkt(&mut self, p: [f32; 3]) -> u32 {
+    /// Nummer des Punkts, oder None, wenn seine Lage keine brauchbare Zahl ist
+    fn punkt(&mut self, p: [f32; 3]) -> Option<u32> {
+        if !koordinate_ok(p) {
+            return None;
+        }
         // +0.0 macht aus −0 eine 0, damit beide gleich zählen
         let schluessel = p.map(|x| (x + 0.0).to_bits());
         let n = self.positionen.len() as u32;
-        *self.punkte.entry(schluessel).or_insert_with(|| {
+        Some(*self.punkte.entry(schluessel).or_insert_with(|| {
             self.positionen.push(p);
             n
-        })
+        }))
     }
 
-    fn dreieck(&mut self, d: [u32; 3], farbe: Option<[u8; 3]>) {
+    fn dreieck(&mut self, d: [Option<u32>; 3], farbe: Option<[u8; 3]>) {
+        let [Some(a), Some(b), Some(c)] = d else { return };
+        let d = [a, b, c];
         if d[0] == d[1] || d[1] == d[2] || d[0] == d[2] {
             return;
         }
@@ -205,7 +232,13 @@ fn naehte_schliessen(s: &mut Sammler) {
     s.farben = farben;
 }
 
+/// Mehr Hinweise liest niemand; präparierte Dateien könnten Hunderttausende auslösen
+const HINWEISE_MAX: usize = 20;
+
 fn modell_bauen(name: &str, mut sammler: Vec<Sammler>, mut hinweise: Vec<String>) -> Result<Modell, Fehler> {
+    let mut gesehen = HashSet::new();
+    hinweise.retain(|h| gesehen.insert(h.clone()));
+    hinweise.truncate(HINWEISE_MAX);
     for s in sammler.iter_mut() {
         naehte_schliessen(s);
     }
@@ -324,8 +357,9 @@ fn prozent_dekodieren(s: &str) -> String {
     let mut i = 0;
     while i < b.len() {
         if b[i] == b'%' && i + 2 < b.len() {
-            if let Ok(x) = u8::from_str_radix(&s[i + 1..i + 3], 16) {
-                aus.push(x);
+            let ziffer = |b: u8| (b as char).to_digit(16);
+            if let (Some(x), Some(y)) = (ziffer(b[i + 1]), ziffer(b[i + 2])) {
+                aus.push((x * 16 + y) as u8);
                 i += 3;
                 continue;
             }
@@ -360,14 +394,34 @@ fn base64(text: &str) -> Option<Vec<u8>> {
     Some(aus)
 }
 
-/// Inhalt einer Adresse aus glTF/OBJ: eingebettet (data:) oder Datei daneben
+/// Zeigt die Adresse auf etwas außerhalb des Modellordners?
+fn adresse_verboten(uri: &str) -> bool {
+    !uri.starts_with("data:") && grenzen::verweis_teile(&prozent_dekodieren(uri)).is_none()
+}
+
+/// Hinweis zu einer Datei, die nicht geladen wurde: gesperrter Verweis oder `sonst`
+fn fehlt_hinweis(uri: &str, sonst: String) -> String {
+    if adresse_verboten(uri) {
+        format!(
+            "Das Modell verweist auf „{}“ außerhalb seines Ordners. Spoolpop lädt das zu deiner Sicherheit nicht. Leg die Datei neben das Modell, wenn du sie brauchst.",
+            kurz(uri)
+        )
+    } else {
+        sonst
+    }
+}
+
+/// Inhalt einer Adresse aus glTF/OBJ: eingebettet (data:) oder Datei daneben. Führt der Verweis
+/// woandershin, zählt nur noch der Dateiname: viele Programme schreiben volle Pfade hinein,
+/// und die Textur liegt trotzdem neben dem Modell.
 fn adresse_holen(uri: &str, holen: Holen) -> Option<Vec<u8>> {
     if let Some(rest) = uri.strip_prefix("data:") {
         let (kopf, daten) = rest.split_once(',')?;
         return if kopf.ends_with(";base64") { base64(daten) } else { Some(prozent_dekodieren(daten).into_bytes()) };
     }
     let name = prozent_dekodieren(uri).replace('\\', "/");
-    holen(&name).or_else(|| holen(name.rsplit('/').next()?))
+    let versuch = |n: &str| grenzen::verweis_teile(n).and_then(|_| holen(n));
+    versuch(&name).or_else(|| name.rsplit('/').next().filter(|k| *k != name).and_then(versuch))
 }
 
 // ---------------------------------------------------------------------------------------
@@ -386,7 +440,7 @@ pub fn glb_lesen(daten: &[u8], name: &str, holen: Holen) -> Result<Modell, Fehle
     let mut bin: Option<&[u8]> = None;
     let mut o = 12;
     while let (Some(laenge), Some(art)) = (u32_bei(o), u32_bei(o + 4)) {
-        let inhalt = daten.get(o + 8..o + 8 + laenge as usize).ok_or_else(|| format_fehler("GLB-Datei ist abgeschnitten"))?;
+        let inhalt = daten.get(o + 8..).and_then(|d| d.get(..laenge as usize)).ok_or_else(|| format_fehler("GLB-Datei ist abgeschnitten"))?;
         match art {
             0x4E4F_534A if json.is_none() => json = Some(inhalt),
             0x004E_4942 if bin.is_none() => bin = Some(inhalt),
@@ -401,6 +455,7 @@ pub fn glb_lesen(daten: &[u8], name: &str, holen: Holen) -> Result<Modell, Fehle
 struct Zugriff<'a> {
     g: &'a Value,
     puffer: Vec<Option<Vec<u8>>>,
+    zaehler: Zaehler,
 }
 
 fn zahl(v: &Value, feld: &str, vorgabe: u64) -> u64 {
@@ -419,7 +474,7 @@ impl Zugriff<'_> {
         let puffer = puffer.ok_or_else(|| format_fehler("Datenpuffer fehlt (fehlt die .bin-Datei?)"))?;
         let start = zahl(v, "byteOffset", 0) as usize;
         let laenge = zahl(v, "byteLength", 0) as usize;
-        let daten = puffer.get(start..start + laenge).ok_or_else(|| format_fehler("bufferView zeigt aus dem Puffer heraus"))?;
+        let daten = puffer.get(start..).and_then(|p| p.get(..laenge)).ok_or_else(|| format_fehler("bufferView zeigt aus dem Puffer heraus"))?;
         Ok((daten, zahl(v, "byteStride", 0) as usize))
     }
 
@@ -446,16 +501,23 @@ impl Zugriff<'_> {
             return Err(Fehler::NichtUnterstuetzt("Diese GLB-Datei nutzt „sparse accessors“, die kann Spoolpop nicht lesen.".into()));
         }
         let normiert = normieren || a.get("normalized").and_then(Value::as_bool).unwrap_or(false);
-        let mut aus = vec![0.0; anzahl * komp];
+        // Erst prüfen, ob es die Zahlen wirklich gibt, dann Speicher anfordern
+        let gesamt = anzahl.saturating_mul(komp);
+        self.zaehler.zahlen(gesamt)?;
         let Some(ansicht) = a.get("bufferView").and_then(Value::as_u64) else {
-            return Ok((aus, komp));
+            return Ok((vec![0.0; gesamt], komp));
         };
         let (daten, schritt) = self.ansicht(ansicht as usize)?;
         let schritt = if schritt == 0 { komp * groesse } else { schritt };
+        if schritt < komp * groesse {
+            return Err(format_fehler("accessor überlappt sich selbst"));
+        }
         let versatz = zahl(a, "byteOffset", 0) as usize;
-        if anzahl > 0 && versatz + (anzahl - 1) * schritt + komp * groesse > daten.len() {
+        let ende = (anzahl.saturating_sub(1)).checked_mul(schritt).and_then(|n| n.checked_add(versatz)?.checked_add(komp * groesse));
+        if anzahl > 0 && ende.is_none_or(|e| e > daten.len()) {
             return Err(format_fehler("accessor ist länger als seine Daten"));
         }
+        let mut aus = vec![0.0; gesamt];
         for i in 0..anzahl {
             for k in 0..komp {
                 let o = versatz + i * schritt + k * groesse;
@@ -555,8 +617,41 @@ fn gespiegelt(m: &Matrix) -> bool {
     det < 0.0
 }
 
+/// Führt ein Knoten über seine Kinder wieder zu sich selbst?
+fn hat_kreis(knoten: &[Value]) -> bool {
+    let kinder = |n: usize| liste(&knoten[n], "children");
+    // 0 = neu, 1 = gerade unterwegs, 2 = fertig
+    let mut stand = vec![0u8; knoten.len()];
+    for start in 0..knoten.len() {
+        if stand[start] != 0 {
+            continue;
+        }
+        stand[start] = 1;
+        let mut weg = vec![(start, 0)];
+        while let Some((n, i)) = weg.last_mut() {
+            let Some(k) = kinder(*n).get(*i) else {
+                stand[*n] = 2;
+                weg.pop();
+                continue;
+            };
+            *i += 1;
+            let Some(k) = k.as_u64().map(|k| k as usize).filter(|k| *k < knoten.len()) else { continue };
+            match stand[k] {
+                0 => {
+                    stand[k] = 1;
+                    weg.push((k, 0));
+                }
+                1 => return true,
+                _ => {}
+            }
+        }
+    }
+    false
+}
+
 /// Liest glTF (JSON, dazu der BIN-Teil einer GLB-Datei)
 pub fn gltf_lesen(json: &[u8], bin: Option<&[u8]>, name: &str, holen: Holen) -> Result<Modell, Fehler> {
+    grenzen::json_pruefen(json)?;
     let g: Value = serde_json::from_slice(json).map_err(|e| format_fehler(format!("glTF-Inhalt unlesbar: {e}")))?;
     let mut hinweise = Vec::new();
     for e in liste(&g, "extensionsRequired").iter().filter_map(Value::as_str) {
@@ -568,6 +663,11 @@ pub fn gltf_lesen(json: &[u8], bin: Option<&[u8]>, name: &str, holen: Holen) -> 
     }
 
     // Datenpuffer
+    for uri in liste(&g, "buffers").iter().filter_map(|b| b.get("uri")).filter_map(Value::as_str) {
+        if adresse_verboten(uri) {
+            return Err(format_fehler(fehlt_hinweis(uri, String::new())));
+        }
+    }
     let puffer = liste(&g, "buffers")
         .iter()
         .enumerate()
@@ -577,26 +677,29 @@ pub fn gltf_lesen(json: &[u8], bin: Option<&[u8]>, name: &str, holen: Holen) -> 
             None => None,
         })
         .collect();
-    let z = Zugriff { g: &g, puffer };
+    let z = Zugriff { g: &g, puffer, zaehler: Zaehler::default() };
 
     // Bilder werden erst geladen, wenn ein Material sie braucht
     let mut bilder: Vec<Bild> = Vec::new();
+    let frei = Bildvorrat::neu();
     let mut bild_nr: HashMap<usize, Option<usize>> = HashMap::new();
     let mut bild_laden = |quelle: usize, hinweise: &mut Vec<String>| -> Option<usize> {
         *bild_nr.entry(quelle).or_insert_with(|| {
             let bild = liste(&g, "images").get(quelle)?;
+            let uri = bild.get("uri").and_then(Value::as_str);
             let daten = if let Some(v) = bild.get("bufferView").and_then(Value::as_u64) {
-                z.ansicht(v as usize).ok().map(|(d, _)| d.to_vec())
+                z.ansicht(v as usize).ok().map(|(d, _)| Cow::Borrowed(d))
             } else {
-                bild.get("uri").and_then(Value::as_str).and_then(|u| adresse_holen(u, holen))
+                uri.and_then(|u| adresse_holen(u, holen)).map(Cow::Owned)
             };
-            match daten.as_deref().and_then(Bild::laden) {
+            match daten.as_deref().and_then(|d| Bild::laden(d, &frei)) {
                 Some(b) => {
                     bilder.push(b);
                     Some(bilder.len() - 1)
                 }
                 None => {
-                    hinweise.push("Eine Textur ließ sich nicht lesen (nur PNG und JPEG gehen), dort fehlen die Farben.".into());
+                    let sonst = "Eine Textur ließ sich nicht lesen (nur PNG und JPEG gehen), dort fehlen die Farben.".to_string();
+                    hinweise.push(if daten.is_none() { fehlt_hinweis(uri.unwrap_or("data:"), sonst) } else { sonst });
                     None
                 }
             }
@@ -629,13 +732,16 @@ pub fn gltf_lesen(json: &[u8], bin: Option<&[u8]>, name: &str, holen: Holen) -> 
 
     // Knoten durchlaufen (Szene, sonst alle Wurzeln)
     let knoten = liste(&g, "nodes");
+    if hat_kreis(knoten) {
+        return Err(format_fehler("die Teile verweisen im Kreis aufeinander"));
+    }
     let wurzeln: Vec<usize> = match g.get("scenes").and_then(Value::as_array).filter(|s| !s.is_empty()) {
         Some(szenen) => {
             let s = &szenen[(zahl(&g, "scene", 0) as usize).min(szenen.len() - 1)];
             liste(s, "nodes").iter().filter_map(Value::as_u64).map(|n| n as usize).collect()
         }
         None => {
-            let kinder: Vec<usize> = knoten.iter().flat_map(|n| liste(n, "children").iter().filter_map(Value::as_u64)).map(|n| n as usize).collect();
+            let kinder: HashSet<usize> = knoten.iter().flat_map(|n| liste(n, "children").iter().filter_map(Value::as_u64)).map(|n| n as usize).collect();
             (0..knoten.len()).filter(|i| !kinder.contains(i)).collect()
         }
     };
@@ -648,6 +754,8 @@ pub fn gltf_lesen(json: &[u8], bin: Option<&[u8]>, name: &str, holen: Holen) -> 
             continue;
         }
         let welt = mal(&eltern, &knoten_matrix(n));
+        // Ein Knoten darf mehrfach vorkommen, jede Kopie zählt
+        z.zaehler.komponenten(1 + liste(n, "children").len())?;
         for k in liste(n, "children").iter().filter_map(Value::as_u64) {
             stapel.push((k as usize, welt, tiefe + 1));
         }
@@ -659,10 +767,11 @@ pub fn gltf_lesen(json: &[u8], bin: Option<&[u8]>, name: &str, holen: Holen) -> 
             .flatten()
             .filter_map(Value::as_str)
             .find(|s| !nichtssagend(s))
-            .map(|s| s.trim().to_string())
+            .map(|s| kurz(s.trim()))
             .unwrap_or_else(|| objektname.clone());
         let mut s = Sammler::neu(&teilname);
         let umdrehen = gespiegelt(&welt);
+        z.zaehler.komponenten(liste(netz, "primitives").len())?;
         for prim in liste(netz, "primitives") {
             if prim.get("extensions").is_some_and(|e| e.get("KHR_draco_mesh_compression").is_some()) {
                 return Err(Fehler::NichtUnterstuetzt(
@@ -675,8 +784,12 @@ pub fn gltf_lesen(json: &[u8], bin: Option<&[u8]>, name: &str, holen: Holen) -> 
             }
             let attr = prim.get("attributes");
             let Some(pos_nr) = attr.and_then(|a| a.get("POSITION")).and_then(Value::as_u64) else { continue };
-            let (pos, _) = z.zahlen(pos_nr as usize, false)?;
-            let punkte: Vec<u32> = pos.chunks_exact(3).map(|p| s.punkt(achsen(anwenden(&welt, [p[0], p[1], p[2]]), 1000.0))).collect();
+            let (pos, komp) = z.zahlen(pos_nr as usize, false)?;
+            if komp != 3 {
+                return Err(format_fehler("Punkte ohne drei Koordinaten"));
+            }
+            z.zaehler.punkte(pos.len() / 3)?;
+            let punkte: Vec<Option<u32>> = pos.chunks_exact(3).map(|p| s.punkt(achsen(anwenden(&welt, [p[0], p[1], p[2]]), 1000.0))).collect();
             let stoff = prim.get("material").and_then(Value::as_u64).and_then(|m| stoffe.get(m as usize)).cloned();
             let uv = match &stoff {
                 Some(Stoff { bild: Some(_), texcoord, .. }) => attr
@@ -684,6 +797,7 @@ pub fn gltf_lesen(json: &[u8], bin: Option<&[u8]>, name: &str, holen: Holen) -> 
                     .and_then(Value::as_u64)
                     .map(|nr| z.zahlen(nr as usize, false))
                     .transpose()?
+                    .filter(|(d, komp)| *komp == 2 && d.len() / 2 >= punkte.len())
                     .map(|(d, _)| d),
                 _ => None,
             };
@@ -691,7 +805,8 @@ pub fn gltf_lesen(json: &[u8], bin: Option<&[u8]>, name: &str, holen: Holen) -> 
                 .and_then(|a| a.get("COLOR_0"))
                 .and_then(Value::as_u64)
                 .map(|nr| z.zahlen(nr as usize, true))
-                .transpose()?;
+                .transpose()?
+                .filter(|(d, komp)| (3..=4).contains(komp) && d.len() / komp >= punkte.len());
             let indizes: Vec<u32> = match prim.get("indices").and_then(Value::as_u64) {
                 Some(i) => z.zahlen(i as usize, false)?.0.into_iter().map(|x| x as u32).collect(),
                 None => (0..punkte.len() as u32).collect(),
@@ -703,6 +818,7 @@ pub fn gltf_lesen(json: &[u8], bin: Option<&[u8]>, name: &str, holen: Holen) -> 
                 6 => (2..indizes.len()).map(|i| [indizes[0], indizes[i - 1], indizes[i]]).collect(),
                 _ => indizes.chunks_exact(3).map(|d| [d[0], d[1], d[2]]).collect(),
             };
+            z.zaehler.dreiecke(dreiecke.len())?;
             for mut d in dreiecke {
                 if d.iter().any(|&i| i as usize >= punkte.len()) {
                     return Err(format_fehler("Dreieck zeigt auf einen Punkt, den es nicht gibt"));
@@ -770,7 +886,7 @@ fn textur_name(rest: &str) -> Option<String> {
     (!name.is_empty()).then_some(name)
 }
 
-fn mtl_lesen(text: &str, holen: Holen, bilder: &mut Vec<Bild>, hinweise: &mut Vec<String>) -> HashMap<String, ObjStoff> {
+fn mtl_lesen(text: &str, holen: Holen, bilder: &mut Vec<Bild>, frei: &Bildvorrat, hinweise: &mut Vec<String>) -> HashMap<String, ObjStoff> {
     let mut stoffe: HashMap<String, ObjStoff> = HashMap::new();
     let mut aktuell: Option<String> = None;
     let mut geladen: HashMap<String, Option<usize>> = HashMap::new();
@@ -784,7 +900,7 @@ fn mtl_lesen(text: &str, holen: Holen, bilder: &mut Vec<Bild>, hinweise: &mut Ve
                 stoffe.entry(rest.to_string()).or_default();
             }
             "Kd" => {
-                let w: Vec<f32> = rest.split_whitespace().filter_map(|x| x.parse().ok()).collect();
+                let w: Vec<f32> = rest.split_whitespace().filter_map(|x| x.parse().ok()).take(3).collect();
                 if let (Some(n), 3..) = (aktuell.as_ref(), w.len()) {
                     stoffe.entry(n.clone()).or_default().farbe = Some([w[0], w[1], w[2]].map(|x| x * 255.0));
                 }
@@ -794,16 +910,19 @@ fn mtl_lesen(text: &str, holen: Holen, bilder: &mut Vec<Bild>, hinweise: &mut Ve
                 let bild = *geladen.entry(datei.clone()).or_insert_with(|| {
                     match adresse_holen(&datei, holen) {
                         None => {
-                            hinweise.push(format!("Die Textur „{datei}“ fehlt. Sie muss neben der OBJ-Datei liegen (oder mit ihr in einer ZIP-Datei)."));
+                            hinweise.push(fehlt_hinweis(
+                                &datei,
+                                format!("Die Textur „{}“ fehlt. Sie muss neben der OBJ-Datei liegen (oder mit ihr in einer ZIP-Datei).", kurz(&datei)),
+                            ));
                             None
                         }
-                        Some(d) => match Bild::laden(&d) {
+                        Some(d) => match Bild::laden(&d, frei) {
                             Some(b) => {
                                 bilder.push(b);
                                 Some(bilder.len() - 1)
                             }
                             None => {
-                                hinweise.push(format!("Die Textur „{datei}“ ließ sich nicht lesen (nur PNG und JPEG gehen)."));
+                                hinweise.push(format!("Die Textur „{}“ ließ sich nicht lesen (nur PNG und JPEG gehen).", kurz(&datei)));
                                 None
                             }
                         },
@@ -822,16 +941,22 @@ pub fn obj_lesen(daten: &[u8], name: &str, holen: Holen) -> Result<Modell, Fehle
     let text = String::from_utf8_lossy(daten);
     let mut hinweise = Vec::new();
     let mut bilder: Vec<Bild> = Vec::new();
+    let frei = Bildvorrat::neu();
+    let zaehler = Zaehler::default();
     let mut stoffe: HashMap<String, ObjStoff> = HashMap::new();
+    let mut mtl_gelesen: HashSet<String> = HashSet::new();
     let mut punkte: Vec<[f64; 3]> = Vec::new();
     let mut ecken_farben: Vec<Option<[f32; 3]>> = Vec::new();
     let mut uvs: Vec<[f32; 2]> = Vec::new();
     // Flächen erst sammeln, die Größe (m oder mm) steht erst am Ende fest
-    let mut flaechen: Vec<([usize; 3], [Option<usize>; 3], Option<String>)> = Vec::new();
-    let mut stoff: Option<String> = None;
+    let mut flaechen: Vec<([usize; 3], [Option<usize>; 3], Option<usize>)> = Vec::new();
+    // Namen der Materialien aus „usemtl“; die Flächen merken sich nur die Nummer
+    let mut stoffnamen: Vec<String> = Vec::new();
+    let mut stoffnummern: HashMap<String, usize> = HashMap::new();
+    let mut stoff: Option<usize> = None;
     let index = |t: &str, anzahl: usize| -> Option<usize> {
         let i: i64 = t.parse().ok()?;
-        let i = if i < 0 { anzahl as i64 + i } else { i - 1 };
+        let i = if i < 0 { (anzahl as i64).checked_add(i)? } else { i - 1 };
         (0..anzahl as i64).contains(&i).then_some(i as usize)
     };
     for (nr, zeile) in text.lines().enumerate() {
@@ -840,7 +965,8 @@ pub fn obj_lesen(daten: &[u8], name: &str, holen: Holen) -> Result<Modell, Fehle
         let rest = rest.trim();
         match wort {
             "v" => {
-                let w: Vec<f64> = rest.split_whitespace().filter_map(|x| x.parse().ok()).collect();
+                zaehler.punkte(1)?;
+                let w: Vec<f64> = rest.split_whitespace().filter_map(|x| x.parse().ok()).take(6).collect();
                 if w.len() < 3 {
                     return Err(format_fehler(format!("Zeile {}: Punkt ohne drei Zahlen", nr + 1)));
                 }
@@ -851,11 +977,15 @@ pub fn obj_lesen(daten: &[u8], name: &str, holen: Holen) -> Result<Modell, Fehle
                 }));
             }
             "vt" => {
-                let w: Vec<f32> = rest.split_whitespace().filter_map(|x| x.parse().ok()).collect();
+                let w: Vec<f32> = rest.split_whitespace().filter_map(|x| x.parse().ok()).take(2).collect();
+                if uvs.len() as u64 >= grenzen::PUNKTE_MAX {
+                    return Err(grenzen::zu_gross("sie hat zu viele Texturpunkte"));
+                }
                 // OBJ zählt v von unten, Bilder von oben
                 uvs.push([w.first().copied().unwrap_or(0.0), 1.0 - w.get(1).copied().unwrap_or(0.0)]);
             }
             "f" => {
+                zaehler.dreiecke(rest.split_whitespace().count().saturating_sub(2))?;
                 let ecken: Vec<(usize, Option<usize>)> = rest
                     .split_whitespace()
                     .map(|e| {
@@ -868,17 +998,28 @@ pub fn obj_lesen(daten: &[u8], name: &str, holen: Holen) -> Result<Modell, Fehle
                     .ok_or_else(|| format_fehler(format!("Zeile {}: Fläche zeigt auf einen Punkt, den es nicht gibt", nr + 1)))?;
                 for i in 2..ecken.len() {
                     let e = [ecken[0], ecken[i - 1], ecken[i]];
-                    flaechen.push((e.map(|x| x.0), e.map(|x| x.1), stoff.clone()));
+                    flaechen.push((e.map(|x| x.0), e.map(|x| x.1), stoff));
                 }
             }
-            "usemtl" => stoff = Some(rest.to_string()),
-            "mtllib" => {
+            "usemtl" => {
+                let nr = stoffnummern.get(rest).copied().unwrap_or_else(|| {
+                    stoffnamen.push(rest.to_string());
+                    stoffnummern.insert(rest.to_string(), stoffnamen.len() - 1);
+                    stoffnamen.len() - 1
+                });
+                stoff = Some(nr);
+            }
+            "mtllib" if mtl_gelesen.insert(rest.to_string()) => {
                 let daten = adresse_holen(rest, holen)
                     .or_else(|| rest.split_whitespace().find_map(|n| adresse_holen(n, holen)));
                 match daten {
-                    Some(d) => stoffe.extend(mtl_lesen(&String::from_utf8_lossy(&d), holen, &mut bilder, &mut hinweise)),
-                    None => hinweise.push(format!(
-                        "Die Materialdatei „{rest}“ fehlt. Sie und die Textur müssen neben der OBJ-Datei liegen (oder mit ihr in einer ZIP-Datei)."
+                    Some(d) => stoffe.extend(mtl_lesen(&String::from_utf8_lossy(&d), holen, &mut bilder, &frei, &mut hinweise)),
+                    None => hinweise.push(fehlt_hinweis(
+                        rest,
+                        format!(
+                            "Die Materialdatei „{}“ fehlt. Sie und die Textur müssen neben der OBJ-Datei liegen (oder mit ihr in einer ZIP-Datei).",
+                            kurz(rest)
+                        ),
                     )),
                 }
             }
@@ -895,9 +1036,9 @@ pub fn obj_lesen(daten: &[u8], name: &str, holen: Holen) -> Result<Modell, Fehle
     let faktor = if groesste < 5.0 { 1000.0 } else { 1.0 };
     let objektname = dateistamm(name);
     let mut s = Sammler::neu(&objektname);
-    let neu: Vec<u32> = punkte.iter().map(|&p| s.punkt(achsen(p, faktor))).collect();
+    let neu: Vec<Option<u32>> = punkte.iter().map(|&p| s.punkt(achsen(p, faktor))).collect();
     for (p, uv, st) in flaechen {
-        let st = st.as_ref().and_then(|n| stoffe.get(n));
+        let st = st.and_then(|n| stoffe.get(&stoffnamen[n]));
         let farbe = match (st.and_then(|s| s.bild), uv) {
             (Some(b), [Some(a), Some(c), Some(d)]) => Some(als_byte(bilder[b].mittel([uvs[a], uvs[c], uvs[d]]))),
             _ => match p.map(|i| ecken_farben[i]) {
@@ -915,10 +1056,11 @@ pub fn obj_lesen(daten: &[u8], name: &str, holen: Holen) -> Result<Modell, Fehle
 
 pub fn zip_lesen(daten: &[u8], name: &str) -> Result<Modell, Fehler> {
     let mut archiv = zip::ZipArchive::new(std::io::Cursor::new(daten)).map_err(|e| format_fehler(format!("ZIP-Datei unlesbar: {e}")))?;
-    let mut dateien: HashMap<String, Vec<u8>> = HashMap::new();
-    let mut modell: Option<(String, String)> = None;
+    // Erst nur das Verzeichnis lesen und danach entpacken, was das Modell wirklich braucht
+    let mut dateien: HashMap<String, usize> = HashMap::new();
+    let mut modell: Option<(String, String, usize)> = None;
     for i in 0..archiv.len() {
-        let mut eintrag = archiv.by_index(i).map_err(|e| format_fehler(format!("ZIP-Datei unlesbar: {e}")))?;
+        let eintrag = archiv.by_index(i).map_err(|e| format_fehler(format!("ZIP-Datei unlesbar: {e}")))?;
         let pfad = String::from_utf8_lossy(eintrag.name_raw()).replace('\\', "/");
         if eintrag.is_dir() || pfad.starts_with("__MACOSX") {
             continue;
@@ -929,33 +1071,43 @@ pub fn zip_lesen(daten: &[u8], name: &str) -> Result<Modell, Fehler> {
         }
         let endung = kurz.rsplit_once('.').map(|x| x.1.to_ascii_lowercase()).unwrap_or_default();
         if modell.is_none() && matches!(endung.as_str(), "obj" | "glb" | "gltf") {
-            modell = Some((kurz.clone(), endung));
+            modell = Some((kurz.clone(), endung, i));
         }
-        let mut inhalt = Vec::new();
-        std::io::Read::read_to_end(&mut eintrag, &mut inhalt).map_err(|e| format_fehler(format!("ZIP-Datei unlesbar: {e}")))?;
-        dateien.insert(kurz.to_lowercase(), inhalt);
+        dateien.insert(kurz.to_lowercase(), i);
     }
-    let Some((datei, endung)) = modell else {
+    let Some((datei, endung, nr)) = modell else {
         return Err(Fehler::NichtUnterstuetzt("In der ZIP-Datei steckt kein Modell (OBJ, GLB oder glTF).".into()));
+    };
+    let vorrat = Vorrat::neu();
+    let archiv = RefCell::new(archiv);
+    let entpacken = |nr: usize, max: u64| {
+        let mut archiv = archiv.borrow_mut();
+        let eintrag = archiv.by_index(nr).map_err(|e| format_fehler(format!("ZIP-Datei unlesbar: {e}")))?;
+        let angegeben = eintrag.size();
+        begrenzt_lesen(eintrag, angegeben, max)
     };
     let holen = |n: &str| -> Option<Vec<u8>> {
         let kurz = n.replace('\\', "/").rsplit('/').next()?.to_lowercase();
-        dateien.get(&kurz).cloned()
+        let nr = *dateien.get(&kurz)?;
+        vorrat.holen(|max| entpacken(nr, max))
     };
-    let inhalt = dateien.get(&datei.to_lowercase()).cloned().unwrap_or_default();
+    let inhalt = entpacken(nr, vorrat.rest())?;
+    vorrat.verbrauchen(inhalt.len());
     let anzeige = format!("{name} ({datei})");
-    match endung.as_str() {
+    let modell = match endung.as_str() {
         "obj" => obj_lesen(&inhalt, &anzeige, &holen),
         "glb" => glb_lesen(&inhalt, &anzeige, &holen),
         _ => gltf_lesen(&inhalt, None, &anzeige, &holen),
-    }
+    };
+    vorrat.pruefen()?;
+    modell
 }
 
 /// Zwei Dreiecke mit Scanfarben (für Tests anderer Module)
 #[cfg(test)]
 pub(crate) fn tests_modell() -> Modell {
     let mut s = Sammler::neu("t");
-    let p: Vec<u32> = [[0., 0., 0.], [1., 0., 0.], [0., 1., 0.], [1., 1., 0.]].map(|p| s.punkt(p)).to_vec();
+    let p: Vec<Option<u32>> = [[0., 0., 0.], [1., 0., 0.], [0., 1., 0.], [1., 1., 0.]].map(|p| s.punkt(p)).to_vec();
     s.dreieck([p[0], p[1], p[2]], Some([10, 20, 30]));
     s.dreieck([p[1], p[3], p[2]], Some([40, 50, 60]));
     modell_bauen("t.glb", vec![s], Vec::new()).expect("Testmodell")

@@ -1,7 +1,7 @@
 {
   "name": "farb-werkstatt",
   "license": "MIT",
-  "version": "0.9.21",
+  "version": "0.9.22",
   "type": "module",
   "scripts": {
     "dev": "vite",
