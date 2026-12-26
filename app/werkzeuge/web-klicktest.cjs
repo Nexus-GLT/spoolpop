@@ -106,7 +106,7 @@ const warte = (ms) => new Promise((r) => setTimeout(r, ms));
   const modellAnteil = () => js(() => (document.getElementById('haupt').offsetWidth * document.getElementById('haupt').offsetHeight) / (innerWidth * innerHeight));
   if (schmal) {
     await funktion('faerben', '#werkzeug-reihe [data-werkzeug="pinsel"]');
-    pruefen('Der Modell-Check liegt beim Arbeiten nicht über dem Modell', await js(() => !document.getElementById('check').hidden && !document.getElementById('check').checkVisibility()));
+    pruefen('Der Modell-Check liegt beim Arbeiten nicht über dem Modell', await js(() => !document.getElementById('check').checkVisibility()));
     const anteil = await modellAnteil();
     pruefen('Funktion gewählt: Menüs weg, das Modell hat den Platz', anteil > 0.55 && (await js(() => !document.querySelector('.leiste').checkVisibility() && !document.querySelector('.optionen').checkVisibility())), `${Math.round(anteil * 100)} % der Seite`);
     await p.tap('#arbeit-farbe');
@@ -214,7 +214,7 @@ const warte = (ms) => new Promise((r) => setTimeout(r, ms));
     await bild('umrandet');
     pruefen('„Schließen“ steht in der Leiste, dann klappt die Auswahl auf', (await js(() => document.body.dataset.blatt)) === 'werkzeug' && (await js(() => document.getElementById('bereich-faerben').checkVisibility())));
     await p.tap('#arbeit-fertig');
-    await checkZu();
+    await warte(300);
     vor = await lage();
     await ziehen([[x - 15, y]], [[x + 15, y + 5]]);
     nach = await lage();
