@@ -1,8 +1,10 @@
-// Fingerbedienung einschalten (nur Browser-Fassung). Die Anordnung der Knöpfe bleibt vorerst wie am PC.
+// Bedienung für iPad und iPhone einschalten (nur Browser-Fassung)
 
 import type { Ansicht } from '../ansicht.ts';
 import type { Maler } from '../malen.ts';
+import { anordnen } from './anordnung.ts';
 import { Gesten } from './gesten.ts';
+import { worteAnpassen } from './worte.ts';
 
 export function touchStarten(a: { ansicht: Ansicht; maler: Maler; verlauf: { stand: number } }) {
   if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('./offline.js').catch((e) => console.warn('[Spoolpop] Ohne Internet geht hier nicht:', e));
@@ -10,17 +12,46 @@ export function touchStarten(a: { ansicht: Ansicht; maler: Maler; verlauf: { sta
   const haupt = document.getElementById('haupt')!;
   const gesten = new Gesten(haupt, a.ansicht, a.maler, a.verlauf, () => document.getElementById('zurueck')!.click());
   if (!window.matchMedia('(any-pointer: coarse)').matches) return;
+  document.body.classList.add('touch');
 
+  const knoepfe = document.createElement('div');
+  knoepfe.id = 'finger-knoepfe';
+  const schalter = (id: string, text: string, setzen: (an: boolean) => void) => {
+    const k = document.createElement('button');
+    k.id = id;
+    k.className = 'knopf';
+    k.textContent = text;
+    const stellen = (an: boolean) => {
+      setzen(an);
+      k.setAttribute('aria-pressed', String(an));
+      k.classList.toggle('p', an);
+    };
+    k.addEventListener('click', () => stellen(k.getAttribute('aria-pressed') !== 'true'));
+    stellen(false);
+    knoepfe.append(k);
+    return { k, stellen };
+  };
   // Ist das Modell groß im Bild, gibt es kein „daneben“ mehr zum Drehen
-  const k = document.createElement('button');
-  k.id = 'finger-drehen';
-  k.className = 'knopf';
-  k.textContent = 'Drehen';
-  k.setAttribute('aria-pressed', 'false');
-  k.addEventListener('click', () => {
-    gesten.nurAnsicht = !gesten.nurAnsicht;
-    k.setAttribute('aria-pressed', String(gesten.nurAnsicht));
-    k.classList.toggle('p', gesten.nurAnsicht);
+  const drehen = schalter('finger-drehen', 'Nur drehen', (an) => (gesten.nurAnsicht = an));
+  // Ersatz für Strg+Klick, in der Ansicht und in der Liste der Objekte
+  const mehrere = schalter('finger-mehrere', 'Mehrere', (an) => (gesten.mehrere = an));
+  haupt.append(knoepfe);
+  document.getElementById('objekte')!.addEventListener(
+    'click',
+    (e) => {
+      if (!gesten.mehrere || !e.isTrusted) return;
+      e.stopPropagation();
+      e.preventDefault();
+      e.target!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true }));
+    },
+    true,
+  );
+
+  worteAnpassen();
+  anordnen((werkzeug) => {
+    drehen.stellen(false);
+    mehrere.stellen(false);
+    drehen.k.hidden = werkzeug === '';
+    mehrere.k.hidden = werkzeug !== 'objekt';
   });
-  haupt.append(k);
 }

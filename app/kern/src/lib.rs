@@ -327,7 +327,9 @@ pub fn laden_daten(name: &str, daten: &[u8], neben: &[(String, Vec<u8>)]) -> Res
         let (_, inhalt) = neben.iter().find(|(m, _)| m.eq_ignore_ascii_case(gesucht))?;
         vorrat.holen(|max| grenzen::begrenzt_lesen(inhalt.as_slice(), inhalt.len() as u64, max))
     };
-    nach_endung_lesen(&endung, name, || grenzen::begrenzt_lesen(daten, daten.len() as u64, grenzen::DATEI_MAX), holen)
+    let mut m = nach_endung_lesen(&endung, name, || grenzen::begrenzt_lesen(daten, daten.len() as u64, grenzen::DATEI_MAX), holen)?;
+    m.netz_heilen();
+    Ok(m)
 }
 
 fn nach_endung_lesen(

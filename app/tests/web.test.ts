@@ -2,6 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { hauptdatei } from '../src/web/auswahl.ts';
 import { zuViel, SICHERUNG } from '../src/web/ablage.ts';
+import TEXTE from '../src/vorfuehrung-texte.json' with { type: 'json' };
+import { formFuer } from '../src/touch/anordnung.ts';
+import { umschreiben } from '../src/touch/worte.ts';
 import { schwenken, type Blick, type Punkt, type Rahmen } from '../src/touch/zweifinger.ts';
 
 const MB = 1024 * 1024;
@@ -36,4 +39,28 @@ test('Zwei Finger: die Stelle zwischen den Fingern bleibt zwischen den Fingern',
 test('Zwei Finger: Zoom bleibt in den Grenzen', () => {
   const neu = schwenken({ ziel: [0, 0, 0], abstand: 2 }, r, [{ x: 0, y: 0 }, { x: 30, y: 0 }], [{ x: 0, y: 0 }, { x: 600, y: 0 }], [1, 10]);
   assert.equal(neu.abstand, 1);
+});
+
+test('Anordnung: iPad quer, iPad und iPhone hochkant, iPhone quer', () => {
+  assert.equal(formFuer(1080, 810), 'breit');
+  assert.equal(formFuer(810, 1080), 'hoch');
+  assert.equal(formFuer(390, 664), 'hoch');
+  assert.equal(formFuer(750, 340), 'flach');
+});
+
+test('Texte: aus Klick und Maus wird Tippen und Finger', () => {
+  assert.equal(umschreiben('Klick aufs Modell schneidet waagerecht in dieser Höhe.'), 'Tippen aufs Modell schneidet waagerecht in dieser Höhe.');
+  assert.equal(umschreiben('Klick auf das Bild, das am besten aussieht. Dann „Übernehmen“.'), 'Tipp auf das Bild, das am besten aussieht. Dann „Übernehmen“.');
+  assert.equal(umschreiben('Klick auf ein Objekt wählt es, Strg+Klick weitere dazu.'), 'Tippen auf ein Objekt wählt es, mit „Mehrere“ weitere dazu.');
+  assert.equal(umschreiben('Mit gedrückter Maus über die Stelle fahren'), 'Mit dem Finger über die Stelle fahren');
+});
+
+test('Texte: in den Vorführungen bleibt nichts von der Maus übrig, und zweimal umschreiben ändert nichts', () => {
+  const saetze = JSON.stringify(TEXTE).match(/"[^"]{12,}"/g)!;
+  assert.ok(saetze.length > 50);
+  for (const s of saetze) {
+    const t = umschreiben(s);
+    assert.ok(!/Maus|[Kk]lick|Rädchen|Strg/.test(t), t);
+    assert.equal(umschreiben(t), t);
+  }
 });

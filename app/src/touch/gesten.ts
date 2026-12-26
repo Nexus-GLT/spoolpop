@@ -38,6 +38,8 @@ type Lage =
 export class Gesten {
   /** Knopf „Drehen“: ein Finger bewegt nur die Ansicht */
   nurAnsicht = false;
+  /** Knopf „Mehrere“: Antippen wählt dazu (wie Strg+Klick) */
+  mehrere = false;
   private lage: Lage = { art: 'ruhe' };
   private readonly finger = new Map<number, Zeiger>();
   private stiftZuletzt = -Infinity;
@@ -195,19 +197,21 @@ export class Gesten {
   private klick(id: number, p: Punkt, knopf: 0 | 2) {
     // Erst schweben, dann drücken: Manche Werkzeuge rechnen ihre Vorschau beim Schweben
     this.maus('pointermove', id, p, -1, 0);
-    this.maus('pointerdown', id, p, knopf, knopf === 2 ? 2 : 1);
+    this.maus('pointerdown', id, p, knopf, knopf === 2 ? 2 : 1, this.mehrere && knopf === 0);
     this.maus('pointerup', id, p, knopf, 0);
     this.weg(id, p);
   }
 
   /** Nach dem Loslassen schwebt nichts mehr über dem Modell: Pinselkreis und Vorschau aus */
   private weg(id: number, p: Punkt) {
+    // Beim Ansehen bleibt die angetippte Schicht oder Messstelle stehen
+    if (this.maler.e.werkzeug === 'ansicht') return;
     this.maus('pointerleave', id, p, -1, 0);
   }
 
-  private maus(typ: string, id: number, p: Punkt, knopf: number, knoepfe: number) {
+  private maus(typ: string, id: number, p: Punkt, knopf: number, knoepfe: number, strg = false) {
     this.ansicht.leinwand.dispatchEvent(
-      new PointerEvent(typ, { clientX: p.x, clientY: p.y, button: knopf, buttons: knoepfe, bubbles: typ !== 'pointerleave', cancelable: true, pointerId: id, pointerType: 'mouse', isPrimary: true }),
+      new PointerEvent(typ, { clientX: p.x, clientY: p.y, button: knopf, buttons: knoepfe, bubbles: typ !== 'pointerleave', cancelable: true, pointerId: id, pointerType: 'mouse', isPrimary: true, ctrlKey: strg }),
     );
   }
 

@@ -1,4 +1,4 @@
-/* Nur in der Browser-Fassung für iPad und iPhone */
+/* Nur in der Browser-Fassung für iPad und iPhone. Anordnung je nach Bildschirm: anordnung.ts */
 html,
 body {
   overscroll-behavior: none;
@@ -9,6 +9,7 @@ body {
   /* kein Doppeltipp-Zoom der ganzen Seite, Rollen in Listen bleibt */
   touch-action: manipulation;
   -webkit-touch-callout: none;
+  -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -17,11 +18,468 @@ body {
   touch-action: none;
 }
 
-#finger-drehen {
+/* ---------- Für alle Größen: Tippflächen ab 44 Pixel */
+body.touch {
+  height: 100dvh;
+  --oben: env(safe-area-inset-top, 0px);
+  --unten: env(safe-area-inset-bottom, 0px);
+}
+body.touch :is(input[type='text'], input[type='number'], select, textarea) {
+  /* unter 16 Pixel zoomt Safari beim Eintippen die Seite */
+  font-size: 16px;
+  min-height: 44px;
+}
+body.touch :is(.knopf, .chip, .ak, .link, .feld-zurueck, .scan-wahl, .insel, .objekt, .zuletzt-eintrag, summary) {
+  min-height: 44px;
+}
+body.touch :is(.knopf, .chip, .ak) {
+  min-width: 44px;
+}
+body.touch summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+body.touch :is(.schalter label, .schalter-zeile, .fang-menue label) {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+body.touch :is(input[type='checkbox'], input[type='radio']) {
+  width: 24px;
+  height: 24px;
+  flex: none;
+}
+body.touch input[type='range'] {
+  height: 44px;
+  /* waagerecht ziehen stellt ein, senkrecht rollt die Liste weiter */
+  touch-action: pan-y;
+}
+body.touch input[type='range']::-webkit-slider-thumb {
+  width: 28px;
+  height: 28px;
+}
+body.touch .zu {
+  min-width: 44px;
+  min-height: 44px;
+}
+body.touch .palette-kreise {
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 4px;
+}
+body.touch .palette-kreis {
+  width: 44px;
+  height: 44px;
+}
+body.touch .palette-kreis i {
+  width: 34px;
+  height: 34px;
+}
+body.touch .optionen :is(.hinweis, .satz, .schalter, .regler) {
+  font-size: 14px;
+}
+/* größere Fläche um das kleine „i“ */
+body.touch .zeig-info::after {
+  content: '';
   position: absolute;
-  left: 14px;
-  bottom: 14px;
+  inset: -11px;
+}
+
+/* Nur mit der Maus sinnvoll */
+body.touch :is(.nadel, .rand-griff, .tipp, #speichern, .oeffnen-gruppe .zuletzt-pfeil, .immer-da [data-werkzeug='ansicht']),
+body.touch .start-einfach > p.klein {
+  display: none;
+}
+body.touch .oeffnen-gruppe,
+body.touch header > :is(#check-knopf, #bericht-knopf, .marke, .plattenwahl select) {
+  display: none;
+}
+
+/* Über dem Modell: Die Lücken zwischen den Knöpfen gehören dem Finger */
+body.touch .ansicht-werkzeuge,
+body.touch .ansicht-werkzeuge > div:not(.fang-menue),
+#finger-knoepfe {
+  pointer-events: none;
+}
+body.touch .ansicht-werkzeuge :is(button, .wuerfel-rahmen),
+#finger-knoepfe button {
+  pointer-events: auto;
+}
+/* Einrasten gilt nur beim Umranden und Schneiden */
+body.touch:not([data-werkzeug='bereich'], [data-werkzeug='schneiden']) .ansicht-knoepfe:has(#fang-knopf) {
+  display: none;
+}
+#finger-knoepfe {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
   z-index: 6;
-  min-width: 96px;
+  display: flex;
+  gap: 10px;
+}
+#finger-weiter {
+  position: absolute;
+  right: 14px;
+  bottom: 12px;
+  z-index: 6;
   min-height: 48px;
+}
+body.touch:is([data-form='breit'], [data-blatt='werkzeug'], .doppelt) #finger-weiter {
+  display: none;
+}
+body.touch[data-form='flach'] #finger-weiter {
+  right: auto;
+  left: 128px;
+}
+#finger-knoepfe button {
+  min-height: 48px;
+}
+
+/* Vorführungen: Hand ohne Maus, kleiner Helfer, damit das Modell zu sehen bleibt */
+body.touch .zeig-maus {
+  display: none;
+}
+body.touch main:has(.zeig-untertitel:not([hidden])) :is(.meldung, #finger-knoepfe) {
+  display: none;
+}
+body.touch:is([data-form='hoch'], [data-form='flach']) main > .maskottchen {
+  --breite: 56px;
+  left: 6px;
+  bottom: 6px;
+}
+body.touch:is([data-form='hoch'], [data-form='flach']) .zeig-untertitel {
+  left: 74px;
+  bottom: 8px;
+  max-width: calc(100% - 82px);
+  padding: 6px 10px;
+  border-width: 2px;
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+/* ---------- „⋯“ */
+#mehr-knopf {
+  font-size: 20px;
+  line-height: 1;
+}
+#mehr-menue {
+  position: fixed;
+  top: calc(56px + var(--oben));
+  right: 10px;
+  z-index: 60;
+  min-width: 240px;
+  padding: 6px;
+  border: 2px solid var(--tusche);
+  border-radius: 14px;
+  background: var(--leiste);
+  box-shadow: 0 10px 30px #0005;
+}
+.mehr-eintrag {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  font-weight: 700;
+  text-align: left;
+}
+.mehr-eintrag:active {
+  background: var(--hauch);
+}
+
+/* ---------- Umschalter zwischen Werkzeug und Farben */
+#reiter {
+  display: none;
+  gap: 8px;
+  padding: 0 10px;
+  align-items: center;
+  background: var(--leiste);
+}
+.reiter {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: none;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.reiter.an {
+  background: var(--karte);
+  border-color: var(--tusche);
+}
+.reiter::after {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border: solid currentColor;
+  border-width: 0 2.5px 2.5px 0;
+  transform: translateY(3px) rotate(-135deg);
+}
+.reiter.an::after {
+  transform: translateY(-2px) rotate(45deg);
+}
+.reiter i {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--tusche);
+}
+
+/* ---------- breit: iPad quer */
+body.touch[data-form='breit'] {
+  grid-template-rows: calc(56px + var(--oben)) 1fr calc(30px + var(--unten));
+  grid-template-columns: 76px 246px 1fr 232px;
+}
+body.touch[data-form='breit'] .leiste .werkzeug {
+  width: 62px;
+  height: 60px;
+}
+body.touch header {
+  padding: var(--oben) 12px 0;
+  gap: 10px;
+}
+body.touch[data-form='breit'] .filamente {
+  padding: 14px 10px;
+}
+
+/* ---------- hoch und flach: gemeinsames */
+body.touch:is([data-form='hoch'], [data-form='flach']) :is(footer, .logo, .leiste > .luecke, .leiste > #zurueck, .leiste > #vor) {
+  display: none;
+}
+body.touch:is([data-form='hoch'], [data-form='flach']) header :is(#zurueck-oben, #vor-oben) {
+  display: inline-flex !important;
+  align-items: center;
+  font-size: 0;
+  gap: 0;
+}
+body.touch:is([data-form='hoch'], [data-form='flach']) header .datei {
+  margin: 0;
+  font-size: 13px;
+}
+body.touch:is([data-form='hoch'], [data-form='flach']) #zwei-d {
+  display: none;
+}
+body.touch:is([data-form='hoch'], [data-form='flach']) .ansicht-werkzeuge {
+  top: 4px;
+  right: 6px;
+}
+body.touch:is([data-form='hoch'], [data-form='flach']) #wuerfel-platz {
+  height: 96px;
+}
+body.touch:is([data-form='hoch'], [data-form='flach']) .wuerfel-rahmen {
+  zoom: 0.8;
+}
+body.touch:is([data-form='hoch'], [data-form='flach']) .check {
+  top: auto;
+  bottom: 8px;
+  left: 8px;
+  right: 8px;
+  width: auto;
+  max-width: 420px;
+  max-height: 55%;
+}
+body.touch:is([data-form='hoch'], [data-form='flach']) .meldung {
+  bottom: 70px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+}
+body.touch:is([data-form='hoch'], [data-form='flach']) .start {
+  overflow: auto;
+  justify-content: safe center;
+  pointer-events: auto;
+  padding: 12px;
+}
+
+/* Der Reiter nennt die Aufgabe schon */
+body.touch[data-form='hoch'] :is(#gruppe-titel, #einfach-titel) {
+  display: none;
+}
+/* iPhone: Messen und Schichten nebeneinander, nur mit kleinem Namen */
+body.touch:is([data-form='hoch']:not(.doppelt), [data-form='flach']) .ansicht-knoepfe.immer-da {
+  flex-direction: row;
+  justify-content: center;
+}
+body.touch:is([data-form='hoch']:not(.doppelt), [data-form='flach']) .ansicht-knoepfe.immer-da .ak.werkzeug {
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+  width: 54px;
+  height: 48px;
+  padding: 0;
+}
+body.touch:is([data-form='hoch']:not(.doppelt), [data-form='flach']) .ansicht-knoepfe.immer-da small {
+  font-size: 9.5px;
+}
+body.touch:is([data-form='hoch']:not(.doppelt), [data-form='flach']) .ansicht-knoepfe .zeig-info {
+  display: none;
+}
+
+body.touch:is([data-form='hoch']:not(.doppelt), [data-form='flach']) .ansicht-knoepfe:has(#start-ansicht) {
+  position: absolute;
+  top: 8px;
+  right: 116px;
+}
+body.touch:is([data-form='hoch']:not(.doppelt), [data-form='flach']) #fang-menue-knopf {
+  display: none;
+}
+#start-ansicht {
+  font-size: 18px;
+}
+body.touch .check-liste button {
+  min-height: 44px;
+}
+body.touch[data-form='hoch']:not(.doppelt) .druckerwahl-karten .start-wahl {
+  padding: 12px 4px;
+}
+
+/* Startseite: noch kein Modell, also auch nichts zum Umschalten */
+body.touch:has(#start:not([hidden])) :is(#reiter, #ansicht-werkzeuge) {
+  visibility: hidden;
+}
+body.touch .start-einfach {
+  max-width: 100%;
+  padding: 16px;
+}
+body.touch #start .start-wahl {
+  width: auto;
+  flex: 1 1 130px;
+  max-width: 190px;
+}
+body.touch .start-karten {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+body.touch[data-form='hoch']:not(.doppelt) .start-karten {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+body.touch[data-form='hoch']:not(.doppelt) #start .start-wahl {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  align-items: center;
+  width: 100%;
+  min-height: 72px;
+  padding: 8px 12px;
+  max-width: none;
+  text-align: left;
+}
+body.touch[data-form='hoch']:not(.doppelt) #start .start-wahl > span {
+  grid-row: 1 / 3;
+}
+body.touch[data-form='flach'] .start-logo {
+  display: none;
+}
+
+/* ---------- hoch: iPhone und iPad hochkant */
+body.touch[data-form='hoch'] {
+  --blatt: min(40dvh, 320px);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: calc(56px + var(--oben)) 1fr 50px var(--blatt) calc(66px + var(--unten));
+}
+body.touch[data-form='hoch'][data-blatt='zu'] {
+  --blatt: 0px;
+}
+body.touch[data-form='hoch'] > * {
+  grid-column: 1;
+}
+body.touch[data-form='hoch'] header {
+  grid-row: 1;
+}
+body.touch[data-form='hoch'] main {
+  grid-row: 2;
+}
+body.touch[data-form='hoch'] #reiter {
+  grid-row: 3;
+  display: flex;
+  border-top: var(--strich) solid var(--tusche);
+}
+body.touch[data-form='hoch'] :is(.optionen, .filamente) {
+  grid-row: 4;
+  border: none;
+  padding: 14px 14px 10px;
+}
+body.touch[data-form='hoch'] .leiste {
+  grid-row: 5;
+  flex-direction: row;
+  justify-content: space-around;
+  align-items: flex-start;
+  gap: 0;
+  padding: 4px 4px 0;
+  border-right: none;
+  border-top: var(--strich) solid var(--tusche);
+}
+body.touch[data-form='hoch'] .leiste .werkzeug {
+  flex: 1;
+  max-width: 96px;
+  height: 56px;
+  margin: 0 2px;
+}
+body.touch[data-form='hoch']:not(.doppelt, [data-blatt='werkzeug']) .optionen,
+body.touch[data-form='hoch']:not(.doppelt, [data-blatt='farben']) .filamente,
+body.touch[data-form='hoch'][data-blatt='zu'] :is(.optionen, .filamente) {
+  display: none;
+}
+/* iPad hochkant: Platz für beides nebeneinander */
+body.touch.doppelt[data-form='hoch'] {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+body.touch.doppelt[data-form='hoch'] > :not(.optionen) {
+  grid-column: 1 / 3;
+}
+body.touch.doppelt[data-form='hoch'] > aside.filamente {
+  grid-column: 2;
+  border-left: var(--strich) solid var(--tusche);
+}
+
+/* ---------- flach: iPhone quer */
+body.touch[data-form='flach'] {
+  --links: 0px;
+  --rechts: 0px;
+  grid-template-rows: calc(48px + var(--oben)) 1fr;
+  grid-template-columns: calc(58px + env(safe-area-inset-left, 0px)) var(--links) 1fr var(--rechts);
+}
+body.touch[data-form='flach'][data-blatt='werkzeug'] {
+  --links: 270px;
+}
+body.touch[data-form='flach'][data-blatt='farben'] {
+  --rechts: 240px;
+}
+body.touch[data-form='flach'] .leiste {
+  gap: 0;
+  padding: 2px 0 0 env(safe-area-inset-left, 0px);
+  justify-content: space-around;
+  overflow: auto;
+}
+body.touch[data-form='flach'] .leiste .werkzeug {
+  width: 54px;
+  height: 46px;
+  min-height: 44px;
+}
+body.touch[data-form='flach']:not([data-blatt='werkzeug']) .optionen,
+body.touch[data-form='flach']:not([data-blatt='farben']) .filamente {
+  display: none;
+}
+body.touch[data-form='flach'] #reiter {
+  display: flex;
+  grid-area: 2 / 3;
+  align-self: end;
+  justify-self: end;
+  z-index: 7;
+  margin: 0 8px 8px;
+  padding: 2px;
+  border: 2px solid var(--tusche);
+  border-radius: 14px;
+}
+body.touch[data-form='flach'] .reiter {
+  padding: 0 12px;
 }

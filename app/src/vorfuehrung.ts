@@ -7,7 +7,9 @@
 
 import * as THREE from 'three';
 import type { Ansicht } from './ansicht.ts';
+import { imWeb } from './bruecke.ts';
 import { Maskottchen } from './maskottchen.ts';
+import { nurLesen } from './touch/worte.ts';
 import TEXTE from './vorfuehrung-texte.json';
 
 export interface VorfuehrDienste {
@@ -935,7 +937,8 @@ export class Vorfuehrung {
       ton.addEventListener('ended', ende);
       ton.addEventListener('error', ohneTon);
       ton.addEventListener('pause', ende);
-      ton.play().catch(ohneTon);
+      if (imWeb && nurLesen(text)) ohneTon();
+      else ton.play().catch(ohneTon);
     });
   }
 

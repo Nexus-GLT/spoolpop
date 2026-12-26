@@ -1,11 +1,11 @@
 // Klick-Test der Browser-Fassung auf nachgestelltem iPad und iPhone, mit echten Berührungen:
 //   npm run web:build && npx vite preview --mode web --outDir dist-web --port 4180 &
-//   node werkzeuge/web-klicktest.cjs [ipad|iphone] [Ordner für Bilder]
+//   node werkzeuge/web-klicktest.cjs [ipad|ipad-hoch|iphone|iphone-quer|iphone-klein] [Ordner für Bilder]
 // Braucht Playwright mit Chromium. Safari selbst ersetzt das nicht.
 const { chromium, devices } = require('playwright');
 const wer = process.argv[2] ?? 'ipad';
 const ordner = process.argv[3] ?? '/tmp';
-const GERAET = { ipad: 'iPad (gen 7) landscape', iphone: 'iPhone 14' }[wer];
+const GERAET = { ipad: 'iPad (gen 7) landscape', 'ipad-hoch': 'iPad (gen 7)', iphone: 'iPhone 14', 'iphone-quer': 'iPhone 14 landscape', 'iphone-klein': 'iPhone SE' }[wer];
 
 let rot = 0;
 const pruefen = (was, ok, dazu = '') => {
@@ -17,17 +17,9 @@ const warte = (ms) => new Promise((r) => setTimeout(r, ms));
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const { defaultBrowserType: _, ...geraet } = devices[GERAET];
-  // Ohne Anordnung fürs iPhone ist die Seite breiter als der Schirm und würde verkleinert gezeigt
-  if (wer === 'iphone') geraet.isMobile = false;
   const c = await b.newContext({ ...geraet, deviceScaleFactor: 1, acceptDownloads: true });
   // Der Modell-Check klappt über der Ansicht auf und läge den Fingern im Weg
   await c.addInitScript((k) => localStorage.setItem(k, '0'), 'fw-check');
-  // Bis es eine Anordnung fürs iPhone gibt: Seitenleisten von selbst ausblenden, sonst bleibt nichts fürs Modell
-  if (wer === 'iphone')
-    await c.addInitScript(() => {
-      localStorage.setItem('fw-leiste-links', 'auto');
-      localStorage.setItem('fw-leiste-rechts', 'auto');
-    });
   const p = await c.newPage();
   const fehler = [];
   p.on('console', (m) => (m.type() === 'error' || (m.type() === 'warning' && !m.text().includes('GPU stall'))) && fehler.push(m.text().slice(0, 300)));
@@ -83,6 +75,19 @@ const warte = (ms) => new Promise((r) => setTimeout(r, ms));
   pruefen('Beispiel geöffnet', true);
   await bild('modell');
 
+  // Aufgabe, Farbe und Blatt wie ein Mensch antippen
+  const schmal = (await js(() => document.body.dataset.form)) !== 'breit';
+  await p.tap('[data-gruppe="faerben"]');
+  if (schmal && !(await js(() => document.body.classList.contains('doppelt')))) await p.tap('#reiter-farben');
+  const vorherFarbe = await js(() => window.__farbWerkstatt.maler.e.filament);
+  await p.tap('#slots .palette-kreis >> nth=9');
+  await warte(500);
+  pruefen('Farbe antippen wählt sie', (await js(() => window.__farbWerkstatt.maler.e.filament)) !== vorherFarbe && (await js(() => window.__farbWerkstatt.maler.e.werkzeug)) === 'pinsel');
+  if (schmal && (await js(() => document.body.dataset.blatt)) !== 'zu') await p.tap('#reiter-werkzeug');
+  await warte(500);
+  const seite = await js(() => ({ breite: innerWidth, inhalt: document.documentElement.scrollWidth, w: document.getElementById('haupt').offsetWidth, h: document.getElementById('haupt').offsetHeight }));
+  pruefen('Alles passt in die Breite, Platz fürs Modell', seite.inhalt <= seite.breite && seite.w * seite.h > 0.4 * (await js(() => innerWidth * innerHeight)), `${seite.w} × ${seite.h}`);
+
   // Stelle auf dem Modell und daneben suchen
   const orte = await js(() => {
     const a = window.__farbWerkstatt.ansicht;
@@ -109,11 +114,6 @@ const warte = (ms) => new Promise((r) => setTimeout(r, ms));
   }
   const [x, y] = orte.auf;
 
-  // Pinsel mit deutlich anderer Farbe
-  await js(() => {
-    window.__farbWerkstatt.maler.e.werkzeug = 'pinsel';
-    window.__farbWerkstatt.maler.e.filament = 3;
-  });
   let vor = await lage();
   await ziehen([[x - 15, y]], [[x + 15, y + 5]]);
   let nach = await lage();
@@ -161,11 +161,32 @@ const warte = (ms) => new Promise((r) => setTimeout(r, ms));
   pruefen('Knopf „Drehen“: Finger auf dem Modell dreht', nach.stand === vor.stand && anders(vor.kamera, nach.kamera));
   await js(() => document.getElementById('finger-drehen').click());
 
-  // Speichern: Datei kommt als Download oder zum Teilen
-  await js(() => document.getElementById('speichern').click());
+  // Umranden: Punkte antippen, langes Drücken nimmt den letzten zurück
+  await js(() => document.querySelector('#werkzeug-reihe [data-werkzeug="bereich"]').click());
+  await warte(300);
+  const punkte = () => js(() => window.__farbWerkstatt.maler.bereich.entwurf);
+  for (const [dx, dy] of [[-14, -6], [14, -6], [14, 10]]) await tippen(x + dx, y + dy);
+  const drei = await punkte();
+  await tippen(x, y + 4, 650);
+  pruefen('Umranden: drei Punkte, langes Drücken nimmt einen zurück', drei > 0 && (await punkte()) > 0 && (await punkte()) < drei, `${drei} → ${await punkte()}`);
+  if (schmal && !(await js(() => document.body.classList.contains('doppelt')))) {
+    if ((await js(() => document.body.dataset.blatt)) !== 'zu') await p.tap('#reiter-werkzeug');
+    await tippen(x + 4, y + 14);
+    await bild('umranden');
+    await p.tap('#finger-weiter');
+    await warte(700);
+    await bild('umrandet');
+    pruefen('Knopf über dem Modell schließt die Umrandung, dann klappt die Auswahl auf', (await js(() => document.body.dataset.blatt)) === 'werkzeug' && (await js(() => document.getElementById('bereich-faerben').checkVisibility())));
+    await js(() => document.getElementById('reiter-werkzeug').click());
+  } else await js(() => document.getElementById('bereich-abbrechen').click());
+  await js(() => document.querySelector('#werkzeug-reihe [data-werkzeug="pinsel"]').click());
+
+  // „Fertig“: Datei kommt als Download oder zum Teilen
+  await js(() => document.getElementById('bambu').click());
   for (let i = 0; i < 40 && !(await js(() => !!document.querySelector('.weitergeben'))); i++) {
     await warte(500);
-    await fensterZu();
+    // Die Prüf-Ampel meldet die Fehler des Übungs-Pilzes: trotzdem weiter
+    if (!(await js(() => { const k = [...document.querySelectorAll('#fenster:not([hidden]) button')].find((q) => q.textContent.includes('Trotzdem')); k?.click(); return !!k; }))) await fensterZu();
   }
   await bild('gespeichert');
   const [datei] = await Promise.all([
