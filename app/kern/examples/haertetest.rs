@@ -872,6 +872,9 @@ fn ein_modell(nr: u64, ordner: Option<&Path>, tmp: &Path) {
     l.schritt("schichten", || {
         let h = [0, 1, 2, 3].map(|i| mitte[2] + 0.2 * i as f64 + 0.013);
         let mitten: Vec<f64> = h.windows(2).map(|w| (w[0] + w[1]) / 2.).collect();
+        if h[3] > hi[2] {
+            return Aus::Nein("Modell zu flach für drei Schichten".into());
+        }
         let u = match schichtweise::umrisse(&m, 0, &mitten) {
             Err(e) => return nein(e),
             Ok(u) => u,

@@ -534,7 +534,7 @@ pub fn objekte_auseinandernehmen(m: &Modell, objekte: &[u32], platte: u32) -> Re
     }
     if alle.len() <= objekte.iter().collect::<std::collections::BTreeSet<_>>().len() {
         return Err(Fehler::NichtUnterstuetzt(
-            "Hier gibt es nichts auseinanderzunehmen: das Objekt besteht nur aus einem Stück. Zum Zerteilen „Trennen“ nehmen."
+            "Hier gibt es nichts auseinanderzunehmen: das Objekt besteht nur aus einem Stück. Zum Zerteilen nimm „Teilen“."
                 .into(),
         ));
     }

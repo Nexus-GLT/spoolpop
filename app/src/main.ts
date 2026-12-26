@@ -2144,7 +2144,7 @@ function schichtFarbenHtml(laengen: Map<number, number> | undefined, vorne = '')
 
 /**
  * Schichten in ihren Druckfarben zeigen: in „Ansehen“ die Schicht unter der Maus (oder die beim
- * Durchgehen gewählte, dann ist der Rest etwas dunkler), in „Trennen“ die beiden Schichten am Schnitt.
+ * Durchgehen gewählte, dann ist der Rest etwas dunkler), in „Teilen“ die beiden Schichten am Schnitt.
  */
 function schichtMarkeZeigen() {
   const w = aktivesWerkzeug();
@@ -6340,7 +6340,7 @@ function einfachZeigen() {
     knopf(papierkorb ? (papierkorbZahl ? 'Fertig mit Löschen' : 'Doch nicht löschen') : 'Stück löschen', 'papierkorb', { sym: 'loeschen', an: papierkorb, titel: 'Danach auf jedes Stück klicken, das weg soll' });
   }
   if (aufgabe === 'trennen' && modell && !einfachWahl) {
-    // ohne Werkzeug: trotzdem Löschen anbieten (oben schon), Auslegen steht im Bereich „Trennen“
+    // ohne Werkzeug: trotzdem Löschen anbieten (oben schon), Auslegen steht im Bereich „Teilen“
   }
   unter.hidden = unter.childElementCount === 0;
 }

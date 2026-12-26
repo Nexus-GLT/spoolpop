@@ -660,6 +660,59 @@ fn tischreste(punkte: &[V], dreiecke: &[[u32; 3]], punkt: V, n: V) -> (Vec<bool>
     (gruppe.iter().map(|&g| weg[g as usize]).collect(), weg.iter().filter(|&&w| w).count())
 }
 
+/// Was nach dem Füllen noch offen ist (Ränder, die sich an Kanten verzweigen): Die überzähligen
+/// Kantenrichtungen bilden immer geschlossene Züge. Jeder wird in einfache Schleifen zerlegt und mit
+/// einem Fächer geschlossen. Je Schleife: die Deckel und ein Dreieck am Rand (für die Farbe).
+fn rest_schliessen(punkte: &mut Vec<V>, dreiecke: &[[u32; 3]], drin: impl Fn(usize) -> bool) -> Vec<(Vec<[u32; 3]>, u32)> {
+    let mut zahl: std::collections::BTreeMap<(u32, u32), (i32, u32)> = Default::default();
+    for (i, d) in dreiecke.iter().enumerate().filter(|(i, _)| drin(*i)) {
+        for j in 0..3 {
+            let (a, b) = (d[j], d[(j + 1) % 3]);
+            let e = zahl.entry((a.min(b), a.max(b))).or_insert((0, i as u32));
+            e.0 += if a < b { 1 } else { -1 };
+        }
+    }
+    // Ab jeder Ecke die Kanten, die der Deckel braucht (gegen die Richtung im Netz)
+    let mut weiter: std::collections::BTreeMap<u32, Vec<(u32, u32)>> = Default::default();
+    for (&(a, b), &(n, d)) in &zahl {
+        let (von, nach) = if n > 0 { (b, a) } else { (a, b) };
+        for _ in 0..n.unsigned_abs() {
+            weiter.entry(von).or_default().push((nach, d));
+        }
+    }
+    let mut aus = Vec::new();
+    let starts: Vec<u32> = weiter.keys().copied().collect();
+    for start in starts {
+        while weiter.get(&start).is_some_and(|w| !w.is_empty()) {
+            let mut weg: Vec<(u32, u32)> = Vec::new();
+            let mut stelle: HashMap<u32, usize> = HashMap::new();
+            let mut v = start;
+            while let Some((nach, d)) = weiter.get_mut(&v).and_then(|w| w.pop()) {
+                stelle.insert(v, weg.len());
+                weg.push((v, d));
+                v = nach;
+                let Some(&ab) = stelle.get(&v) else { continue };
+                let schleife = weg.split_off(ab);
+                for (p, _) in &schleife {
+                    stelle.remove(p);
+                }
+                let am_rand = schleife[0].1;
+                let n = schleife.len();
+                let deckel = if n == 3 {
+                    vec![[schleife[0].0, schleife[1].0, schleife[2].0]]
+                } else {
+                    let summe = schleife.iter().fold([0.0; 3], |s, (p, _)| add(s, punkte[*p as usize]));
+                    let m = punkte.len() as u32;
+                    punkte.push(mul(summe, 1.0 / n as f64));
+                    (0..n).map(|i| [schleife[i].0, schleife[(i + 1) % n].0, m]).collect()
+                };
+                aus.push((deckel, am_rand));
+            }
+        }
+    }
+    aus
+}
+
 /// Krümel entfernen und Löcher schließen in einem Teil. `None`, wenn nichts zu tun war.
 /// `schnitt`: Ebene des Bodenschnitts (Punkt, Normale); Tischreste darüber fallen immer weg.
 fn teil_aufraeumen(t: &Teil, a: &Auftrag, schnitt: Option<(V, V)>, bericht: &mut Bericht, unsicher: &mut usize, wirr: &mut usize) -> Option<Teil> {
@@ -695,9 +748,9 @@ fn teil_aufraeumen(t: &Teil, a: &Auftrag, schnitt: Option<(V, V)>, bericht: &mut
     }
     if a.loecher {
         // Krümel, die bleiben sollen, bekommen keine Deckel
-        let drin: Vec<bool> = herkunft.iter().map(|&h| !kr[h as usize]).collect();
-        let (rs, w) = raender(&dreiecke, &drin);
-        *wirr += w;
+        let mut drin: Vec<bool> = herkunft.iter().map(|&h| !kr[h as usize]).collect();
+        let (rs, _) = raender(&dreiecke, &drin);
+        let netz_vorher = dreiecke.len();
         for r in &rs {
             // Flicken, der die Krümmung ringsum weiterführt; wo das nicht geht, ein einfacher Deckel
             let (deckel, art) = match flicken::flicken(&mut punkte, &dreiecke, &r.punkte) {
@@ -722,6 +775,50 @@ fn teil_aufraeumen(t: &Teil, a: &Auftrag, schnitt: Option<(V, V)>, bericht: &mut
             bericht.loecher += 1;
             geaendert = true;
         }
+        for (deckel, am_rand) in rest_schliessen(&mut punkte, &dreiecke, |i| i >= netz_vorher || drin[i]) {
+            // Ein einzelnes Dreieck oder Viereck sitzt immer richtig, größere Fächer soll man ansehen
+            *unsicher += (deckel.len() > 4) as usize;
+            for d in deckel {
+                herkunft.push(herkunft[am_rand as usize]);
+                neu.push(true);
+                dreiecke.push(d);
+            }
+            bericht.loecher += 1;
+            geaendert = true;
+        }
+        // Ein Deckel genau auf einem vorhandenen Dreieck (Rückseite an Rückseite) hat kein Inneres
+        let mut paare: HashMap<[u32; 3], [Vec<usize>; 2]> = HashMap::new();
+        for (i, d) in dreiecke.iter().enumerate() {
+            let k = (0..3).min_by_key(|&k| d[k]).unwrap_or(0);
+            let (a, b, c) = (d[k], d[(k + 1) % 3], d[(k + 2) % 3]);
+            paare.entry([a, b.min(c), b.max(c)]).or_default()[(b > c) as usize].push(i);
+        }
+        let mut weg = vec![false; dreiecke.len()];
+        for [vorn, hinten] in paare.values() {
+            for (&x, &y) in vorn.iter().zip(hinten) {
+                if x >= netz_vorher || y >= netz_vorher {
+                    weg[x] = true;
+                    weg[y] = true;
+                }
+            }
+        }
+        if weg.contains(&true) {
+            fn uebrig<T>(v: &mut Vec<T>, weg: &[bool]) {
+                let mut i = 0;
+                v.retain(|_| {
+                    i += 1;
+                    !weg[i - 1]
+                });
+            }
+            let mut drin_neu: Vec<bool> = (0..dreiecke.len()).map(|i| i >= netz_vorher || drin[i]).collect();
+            uebrig(&mut drin_neu, &weg);
+            uebrig(&mut dreiecke, &weg);
+            uebrig(&mut herkunft, &weg);
+            uebrig(&mut neu, &weg);
+            drin = drin_neu;
+        } else {
+            drin.resize(dreiecke.len(), true);
+        }
         // Liegt eine Deckelkante auf einer Netzkante, bekommt sie eigene Punkte
         let mut geteilt = Vec::new();
         verfeinern::entflechten(&mut punkte, &mut dreiecke, |alt| geteilt.push(alt));
@@ -731,6 +828,8 @@ fn teil_aufraeumen(t: &Teil, a: &Auftrag, schnitt: Option<(V, V)>, bericht: &mut
             neu.push(true);
             geaendert = true;
         }
+        let drin: Vec<[u32; 3]> = dreiecke.iter().enumerate().filter(|(i, _)| drin.get(*i) != Some(&false)).map(|x| *x.1).collect();
+        *wirr += (verfeinern::offene_kanten(&drin) > 0) as usize;
     }
     if !geaendert {
         return None;
@@ -821,7 +920,11 @@ pub fn aufraeumen(m: &Modell, a: &Auftrag) -> Result<(Modell, Bericht), Fehler> 
     modell.teile.retain(|t| !t.dreiecke.is_empty());
     bericht.kruemel = bericht.kruemel.max(kruemel_vorher);
     if modell.teile.is_empty() {
-        return Err(teilen::fehler("Nach dem Aufräumen bliebe nichts übrig. Bitte den Boden niedriger schneiden."));
+        return Err(teilen::fehler(if bericht.boden {
+            "Nach dem Aufräumen bliebe nichts übrig. Bitte den Boden niedriger schneiden."
+        } else {
+            "Dem Modell fehlt zu viel: Es besteht nur noch aus einzelnen Flächen, daraus lässt sich kein Körper bauen. Hol dir die Datei am besten neu."
+        }));
     }
     if offen > 0 && !a.loecher {
         bericht.hinweise.push("Der Boden ist an einer Stelle offen geblieben, weil der Scan dort schon ein Loch hatte. „Löcher schließen“ macht ihn zu.".into());
@@ -848,9 +951,9 @@ pub fn aufraeumen(m: &Modell, a: &Auftrag) -> Result<(Modell, Bericht), Fehler> 
     }
     if wirr > 0 {
         bericht.hinweise.push(format!(
-            "{} {} ließ sich nicht schließen, weil das Netz dort verzweigt ist. Bambu Studio repariert das meist beim Slicen.",
+            "{} {} nicht ganz zu, weil das Netz dort verzweigt ist. Bambu Studio repariert das meist beim Slicen.",
             wirr,
-            if wirr == 1 { "Rand" } else { "Ränder" }
+            if wirr == 1 { "Teil ging" } else { "Teile gingen" }
         ));
     }
     if bericht.kruemel == 0 && bericht.loecher == 0 && bericht.geheilt == 0 && !bericht.boden {
