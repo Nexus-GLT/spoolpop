@@ -15,6 +15,16 @@ Aufbau: Tauri 2, Rechenkern in Rust, Oberfläche in TypeScript mit three.js.
 - **Bedienung:** alte Absagen verschwinden beim Werkzeugwechsel, Hinweis bei Modellen, die nicht auf die Platte passen
   oder winzig sind. Stürzt eine Rechnung ab, kommt eine Meldung (`rechnen` in `src-tauri/src/main.rs`).
 
+## Weniger auf einmal (26.12.2026, noch ohne Versionsnummer)
+
+- **Füllen** hat drei Weiten: „Bis zur Kante“ (Knick ab 25°, Voreinstellung), „Gleiche Farbe“ (Voreinstellung bei
+  mehrfarbigen Modellen) und „Ganzes Teil“ (`Fuellweite` in `src/malen.ts`, `ganzesTeil` in `src/fuellen.ts`).
+- **Ein Startbild** mit zwei Karten. Nach dem Drucker fragt Spoolpop erst beim ersten Speichern oder Drucken.
+- **Farben:** zuerst die im Modell und zwölf beliebte, die ganze Palette hinter „Alle Farben zeigen“.
+- **Modell-Check** als eine Zeile mit „Reparieren“ und „Ansehen“ (`schmaleZeile` in `src/modellcheck.ts`).
+- **Seltene Werkzeuge** stehen je Aufgabe hinter „Mehr“ (`UNTER_MEHR` in `src/main.ts`), freie Schnitte unter „Mehr Arten“.
+- **„Passend machen“** verkleinert zu große Modelle auf die Platte, winzige wachsen auf 5 cm.
+
 ## Stand: 0.9.22
 
 - **Modelle robuster öffnen** (0.9.22): Beschädigte und übergroße Dateien bringen eine klare Meldung. Grenzen: Datei 1 GB,

@@ -2867,9 +2867,6 @@ body.einfach label.regler:has(#form-groesse) {
 }
 
 /* Rundgang (0.9.12) */
-#start-rundgang {
-  margin-top: 14px;
-}
 
 /* ------------------------------------------------------------ Weniger auf einmal (Vereinfachung nach dem Härtetest) */
 .start-karten.zwei {
