@@ -192,8 +192,8 @@ export function anordnen(finger: Finger) {
 
   // Der Modell-Check braucht den Platz über dem Blatt
   new MutationObserver(() => {
-    if (form !== 'breit' && !$('check').hidden) zeigen('zu');
-  }).observe($('check'), { attributes: true, attributeFilter: ['hidden'] });
+    if (form !== 'breit' && !$('check').hidden && !$('check').classList.contains('schmal')) zeigen('zu');
+  }).observe($('check'), { attributes: true, attributeFilter: ['hidden', 'class'] });
 
   // Noch einmal auf dieselbe Aufgabe: Blatt zu, sonst auf
   let vorher: string | undefined;

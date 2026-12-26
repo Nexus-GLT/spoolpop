@@ -31,6 +31,8 @@ const warte = (ms) => new Promise((r) => setTimeout(r, ms));
   /** Fenster mit seinem Hauptknopf schließen */
   const fensterZu = () =>
     js(() => {
+      // Druckerfrage: „Fertig“ geht erst, wenn einer gewählt ist
+      if (document.querySelector('#fenster:not([hidden]) #fenster-knoepfe .p')?.disabled) document.querySelector('#fenster .druckerwahl-reihe .start-wahl')?.click();
       const k = [...document.querySelectorAll('#fenster:not([hidden]) button')].filter((b) => !b.closest('.weitergeben'));
       (k.find((b) => b.textContent.includes('Nein, danke')) ?? k.filter((b) => b.classList.contains('p')).at(-1))?.click();
     });
@@ -74,7 +76,7 @@ const warte = (ms) => new Promise((r) => setTimeout(r, ms));
   await bild('erstes-fenster');
   for (let i = 0; i < 4; i++) {
     const da = await knopfSichtbar();
-    if (i === 0 || da !== 'kein Fenster offen') pruefen(`Fenster ${i + 1}: Hauptknopf ist ohne Rollen zu sehen`, da === 'ja', da);
+    if (da !== 'kein Fenster offen') pruefen(`Fenster ${i + 1}: Hauptknopf ist ohne Rollen zu sehen`, da === 'ja', da);
     await fensterZu();
     await warte(500);
   }

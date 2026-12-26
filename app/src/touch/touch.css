@@ -577,3 +577,14 @@ body.touch[data-form='flach'] .arbeit-reihe:last-child {
 body.touch[data-form='flach'] #arbeit-groesse {
   margin-left: 0;
 }
+/* Modell-Check als Zeile: direkt über den Aufgaben, beim Arbeiten stört sie nur */
+body.touch:is([data-form='hoch'], [data-form='flach']) .check.schmal {
+  right: auto;
+  max-width: calc(100% - 16px);
+}
+body.touch[data-stufe='arbeit'] .check.schmal {
+  display: none;
+}
+body.touch:is([data-form='hoch'], [data-form='flach']) .check.schmal:not([hidden]) ~ .meldung {
+  bottom: 74px;
+}
