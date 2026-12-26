@@ -2925,3 +2925,6 @@ body.einfach label.regler:has(#form-groesse) {
 .palette-gewaehlt > span {
   flex: 1 1 150px;
 }
+.palette-kreis.gewaehlt {
+  margin: 0;
+}

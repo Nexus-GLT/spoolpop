@@ -895,7 +895,19 @@ $('modellhinweise').addEventListener('click', (e) => {
   const nrs = objekteJetzt.map((o) => o.nr);
   void modellAendern(
     'Ändere die Größe …',
-    () => objektSkalieren(nrs, platteNr, [f, f, f]),
+    async () => {
+      // Der Rechenkern ändert je Schritt höchstens auf das Hundertfache
+      const schritt = (rest: number) => Math.min(100, Math.max(0.01, rest));
+      let k = schritt(f);
+      let rest = f / k;
+      let r = await objektSkalieren(nrs, platteNr, [k, k, k]);
+      while (Math.abs(rest - 1) > 1e-9) {
+        k = schritt(rest);
+        rest /= k;
+        r = await objektSkalieren(nrs, platteNr, [k, k, k]);
+      }
+      return r;
+    },
     (b) => gutMelden(`Jetzt ist das Modell ${b.masse.map(zahlMm).join(' × ')} mm groß. „Zurück“ nimmt es zurück.`),
     true,
   ).then(() => ansicht.blick('iso'));
