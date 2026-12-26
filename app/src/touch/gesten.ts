@@ -99,7 +99,7 @@ export class Gesten {
       fang,
     );
     // iPhone und iPad: keine Lupe, kein Markieren, kein Zoomen der ganzen Seite
-    rahmen.addEventListener('touchstart', (e) => e.target === this.ansicht.leinwand && this.maler.e.werkzeug !== 'ansicht' && e.preventDefault(), { passive: false });
+    rahmen.addEventListener('touchstart', (e) => e.cancelable && e.target === this.ansicht.leinwand && this.maler.e.werkzeug !== 'ansicht' && e.preventDefault(), { passive: false });
     document.addEventListener('gesturestart', (e) => e.preventDefault());
   }
 

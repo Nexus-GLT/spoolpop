@@ -105,6 +105,7 @@ const zufall = () => {
   const ende = Date.now() + Number(process.env.SEKUNDEN ?? 75) * 1000;
   let n = 0;
   const benutzt = new Set();
+  const werkzeuge = new Set();
   for (; n < schritte && Date.now() < ende; n++) {
     const m = await js(() => {
       const r = document.querySelector('#haupt canvas').getBoundingClientRect();
@@ -114,7 +115,21 @@ const zufall = () => {
     const ort = () => [m.x + m.w * (0.2 + 0.6 * zufall()), m.y + m.h * (0.2 + 0.6 * zufall())];
     const w = zufall();
     try {
-      if (w < 0.6) {
+      if (n % 12 === 0) {
+        // Reiner Zufall bleibt oft in Fenstern und Menüs hängen: regelmäßig eine neue Funktion wählen
+        const neu = await js((z) => {
+          if (document.querySelector('.fenster-huelle:not([hidden])')) return null;
+          if (document.body.dataset.stufe === 'arbeit') document.getElementById('arbeit-fertig').click();
+          const gruppen = [...document.querySelectorAll('.leiste [data-gruppe]')].filter((k) => !k.disabled);
+          gruppen[Math.floor(z[0] * gruppen.length)]?.click();
+          const alle = [...document.querySelectorAll('#werkzeug-reihe [data-werkzeug]')].filter((k) => !k.disabled && k.checkVisibility());
+          const k = alle[Math.floor(z[1] * alle.length)];
+          k?.click();
+          return k?.dataset.werkzeug ?? null;
+        }, [zufall(), zufall()]);
+        protokoll.push(`<${neu}>`);
+        if (neu) werkzeuge.add(neu);
+      } else if (w < 0.45) {
         const alle = await knoepfe();
         const k = alle[Math.floor(zufall() * alle.length)];
         if (!k) {
@@ -148,7 +163,8 @@ const zufall = () => {
     }
   }
   if (funde.size) await p.screenshot({ path: `/tmp/zufall-${wer}-${anfang}.png` }).catch(() => {});
-  console.log(`${funde.size ? '✗' : '✓'} ${wer} Anfang ${anfang}: ${n} Schritte, ${benutzt.size} verschiedene Knöpfe, ${funde.size} Funde`);
+  console.log(`${funde.size ? '✗' : '✓'} ${wer} Anfang ${anfang}: ${n} Schritte, ${benutzt.size} Knöpfe, ${werkzeuge.size} Werkzeuge, ${funde.size} Funde`);
+  if (process.env.REDEN) console.log([...werkzeuge].join(" "));
   for (const [was, weg] of funde) console.log(`   ${was}\n      ${weg}`);
   await b.close();
   process.exit(funde.size ? 1 : 0);

@@ -13,7 +13,8 @@ Dieselbe Oberfläche wie im Programm, nur ohne Tauri. Der Rechenkern läuft als 
 - `app/src/web/`: ersetzt die Tauri-Pakete (`vite.config.ts`, `--mode web`). Dateien liegen in der Ablage des Browsers, hinaus gehen sie nur über „Teilen“ oder „Sichern“. `offline.js` lässt die Seite ohne Internet starten.
 - `app/src/touch/`: `gesten.ts` macht aus Fingern und Stift Mausbewegungen, `anordnung.ts` und `touch.css` verteilen dieselben Knöpfe für iPad und iPhone, `worte.ts` schreibt Texte von Maus auf Finger um. Auf kleinen Schirmen gilt: erst eine Funktion aussuchen, dann verschwinden alle Menüs bis „Fertig“. Die Werkzeuge bleiben unverändert.
 - Im Rechenkern deshalb außerhalb von Tests kein `Instant::now()` und keine Dateizugriffe auf Rechenwegen: Beides gibt es im Browser nicht.
-- Bauen: einmal `rustup target add wasm32-unknown-unknown`, dann in `app/`: `npm run web:build`. Prüfen: `werkzeuge/web-klicktest.cjs` (Aufruf steht oben in der Datei).
+- Bauen: einmal `rustup target add wasm32-unknown-unknown`, dann in `app/`: `npm run web:build`. Prüfen: `werkzeuge/web-klicktest.cjs` (Aufruf steht oben in der Datei). Zufallsklicks: `werkzeuge/web-zufall.cjs`.
+- Große Modelle: Der Speicher des Rechenkerns wächst nur, er schrumpft nie. Deshalb zählt die Spitze. 3MF-Netze liest `kern/src/netztext.rs` direkt aus dem Text (der XML-Leser bekommt nur das Gerippe), geschrieben werden sie stückweise. Bei 2 Mio. Dreiecken braucht die Seite im nachgestellten iPhone rund 1,1 GB. Ab 2,5 Mio. wird vorher gefragt (`src/web/groesse.ts`). Beendet das Gerät die Seite beim Öffnen, steht beim nächsten Start der Grund da.
 - Noch offen: Probe in echtem Safari, große Modelle auf dem iPhone, Stimme der Vorführungen (Sätze über die Maus bleiben stumm und stehen nur da).
 
 ## Härtetest (ab 26.12.2026, noch ohne Versionsnummer)
