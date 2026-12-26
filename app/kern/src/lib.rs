@@ -18,6 +18,7 @@ pub mod form;
 pub mod scan;
 pub mod freischnitt;
 pub mod grenzen;
+pub mod heilen;
 pub mod schichtweise;
 pub mod schneiden;
 pub mod stl;
@@ -140,6 +141,21 @@ impl Modell {
             }
         }
         (min, max)
+    }
+
+    /// Richtet beim Öffnen kleine Netzfehler (siehe [`heilen`]). Fein bemalte Teile bleiben, wie
+    /// sie sind, damit keine Bemalung verloren geht.
+    pub fn netz_heilen(&mut self) {
+        let mut zahl = 0;
+        for t in self.teile.iter_mut() {
+            if let Some((neu, _)) = heilen::heilen(t, false) {
+                *t = neu;
+                zahl += 1;
+            }
+        }
+        if zahl > 0 {
+            self.hinweise.push("Im Netz des Modells waren kleine Fehler. Spoolpop hat sie beim Öffnen behoben, am Aussehen ändert sich nichts.".into());
+        }
     }
 
     /// Modelle aus anderen Programmen mittig auf die Druckplatte stellen
@@ -279,7 +295,12 @@ pub fn farbe_hex(f: [u8; 3]) -> String {
 /// Lädt eine Modelldatei anhand ihrer Endung.
 pub fn laden(pfad: &Path) -> Result<Modell, Fehler> {
     // Letztes Netz: stolpert ein Leser über eine kaputte Datei, gibt es eine Meldung
-    std::panic::catch_unwind(|| nach_endung_laden(pfad)).unwrap_or_else(|_| Err(format_fehler("der Inhalt ergibt keinen Sinn")))
+    std::panic::catch_unwind(|| {
+        let mut m = nach_endung_laden(pfad)?;
+        m.netz_heilen();
+        Ok(m)
+    })
+    .unwrap_or_else(|_| Err(format_fehler("der Inhalt ergibt keinen Sinn")))
 }
 
 fn nach_endung_laden(pfad: &Path) -> Result<Modell, Fehler> {

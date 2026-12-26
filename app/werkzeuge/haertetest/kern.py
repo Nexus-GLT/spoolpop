@@ -60,7 +60,7 @@ for (s, e), l in sorted(schlimm.items(), key=lambda x: -len(x[1])):
     print(f"  {e:8} {s:32} {len(l):4}  (davon heile Modelle {heil})  z. B. Nr. {l[0][0]} {l[0][1]}/{l[0][2]}: {l[0][6][:110]}")
 print("Absagen bei heilen Modellen:")
 nein = collections.Counter((z[3].rstrip("0123456789-"), z[6][:100]) for z in alle if z[4] == "nein" and z[2] == "heil")
-for (s, t), n in nein.most_common(30):
+for (s, t), n in nein.most_common(16):
     print(f"  {n:4} {s}: {t}")
 print("Langsamste Schritte:")
 for z in sorted(alle, key=lambda z: -int(z[5]))[:8]:

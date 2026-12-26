@@ -104,6 +104,8 @@ pub struct Bericht {
     pub kruemel: usize,
     pub loecher: usize,
     pub boden: bool,
+    /// Teile, in denen kleine Netzfehler gerichtet wurden (verdrehte, doppelte, lose Dreiecke)
+    pub geheilt: usize,
     /// Ein Stück Tisch wurde abgeschnitten
     pub tisch: bool,
     /// Um so viel (Grad) gedreht, damit der Boden flach liegt
@@ -393,6 +395,24 @@ fn bodenebene(m: &Modell, lo: V, hi: V) -> (V, V, Option<Tisch>) {
     }
 }
 
+/// Schließt der Deckel (für die obere Seite) genau die Schleifen? Jede Schleifenkante einmal in der
+/// richtigen Richtung, alle anderen Kanten paarweise.
+fn deckel_passt(deckel: &[[u32; 3]], schleifen: &[&Vec<u32>]) -> bool {
+    let mut zahl: HashMap<(u32, u32), i32> = HashMap::new();
+    let mut dazu = |a: u32, b: u32| if a < b { *zahl.entry((a, b)).or_default() += 1 } else { *zahl.entry((b, a)).or_default() -= 1 };
+    for d in deckel {
+        for j in 0..3 {
+            dazu(d[j], d[(j + 1) % 3]);
+        }
+    }
+    for s in schleifen {
+        for j in 0..s.len() {
+            dazu(s[(j + 1) % s.len()], s[j]);
+        }
+    }
+    zahl.values().all(|&z| z == 0)
+}
+
 /// Schneidet ein Teil an der Ebene und behält, was darüber liegt. Geschlossene Schnittränder
 /// bekommen eine ebene Fläche; offene (der Scan war dort schon löchrig) bleiben offen, die
 /// schließt danach „Löcher schließen“. Dazu die Zahl der offenen Schnittränder.
@@ -446,38 +466,56 @@ fn unten_abschneiden(t: &Teil, punkt: V, n: V) -> (Teil, usize) {
     };
     let mut punkte = punkte;
     let behalten = dreiecke.len();
-    // Schnittflächen: alle geschlossenen Schleifen zusammen eben triangulieren (gerade/ungerade)
+    // Schnittflächen: am liebsten alle geschlossenen Schleifen zusammen eben (gerade/ungerade, so
+    // bleiben Hohlräume offen). Stecken Körper ineinander, passt das nicht zu ihren Rändern; dann
+    // jeder Körper für sich, zuletzt jede Schleife für sich.
     if !schleifen.is_empty() {
         let u = einheit(kreuz(n, if n[0].abs() < 0.6 { [1.0, 0.0, 0.0] } else { [0.0, 1.0, 0.0] }));
         let v = kreuz(n, u);
         let eben = |p: V| [dot(sub(p, punkt), u), dot(sub(p, punkt), v)];
-        let q: Vec<Vec<[f64; 2]>> = schleifen.iter().map(|s| s.iter().map(|&i| eben(punkte[i as usize])).collect()).collect();
-        let global: Vec<u32> = schleifen.concat();
-        let mut deckel: Vec<[u32; 3]> = Vec::new();
-        match teilen::triangulieren_alle(&q, &[], None) {
-            Some((p2, ds)) => {
-                for d in ds {
-                    let g = d.map(|i| {
-                        if i < global.len() {
-                            global[i]
-                        } else {
-                            punkte.push(add(punkt, add(mul(u, p2[i][0]), mul(v, p2[i][1]))));
-                            (punkte.len() - 1) as u32
-                        }
-                    });
-                    deckel.push(g);
-                }
+        let versuch = |punkte: &mut Vec<V>, wahl: &[&Vec<u32>]| -> Option<Vec<[u32; 3]>> {
+            let q: Vec<Vec<[f64; 2]>> = wahl.iter().map(|s| s.iter().map(|&i| eben(punkte[i as usize])).collect()).collect();
+            let global: Vec<u32> = wahl.iter().flat_map(|s| s.iter().copied()).collect();
+            let (p2, ds) = teilen::triangulieren_alle(&q, &[], None)?;
+            if p2.len() != global.len() {
+                return None;
             }
+            // Die Fläche zeigt nach unten (aus dem Stück heraus)
+            let deckel: Vec<[u32; 3]> = ds
+                .iter()
+                .map(|d| {
+                    let g = d.map(|i| global[i]);
+                    if dot(teilen::normale(punkte, g), n) > 0.0 { teilen::umgedreht(g) } else { g }
+                })
+                .collect();
+            deckel_passt(&deckel, wahl).then_some(deckel)
+        };
+        let alle: Vec<&Vec<u32>> = schleifen.iter().collect();
+        match versuch(&mut punkte, &alle) {
+            Some(d) => dreiecke.extend(d),
             None => {
+                let (gruppe, _) = teilen::alle_gruppen(&dreiecke);
+                let mut schale = vec![u32::MAX; punkte.len()];
+                for (d, g) in dreiecke.iter().zip(&gruppe) {
+                    for &e in d {
+                        schale[e as usize] = *g;
+                    }
+                }
+                let mut je: std::collections::BTreeMap<u32, Vec<&Vec<u32>>> = Default::default();
                 for s in &schleifen {
-                    deckel.extend(teilen::deckel(&mut punkte, s, None).0);
+                    je.entry(schale[s[0] as usize]).or_default().push(s);
+                }
+                for wahl in je.values() {
+                    if let Some(d) = versuch(&mut punkte, wahl) {
+                        dreiecke.extend(d);
+                        continue;
+                    }
+                    for s in wahl {
+                        // Der Deckel passt so zur unteren Seite, hier bleibt die obere
+                        dreiecke.extend(teilen::deckel(&mut punkte, s, None).0.into_iter().map(teilen::umgedreht));
+                    }
                 }
             }
-        }
-        // Die Fläche zeigt nach unten (aus dem Stück heraus)
-        for d in deckel {
-            let d = if dot(teilen::normale(&punkte, d), n) > 0.0 { teilen::umgedreht(d) } else { d };
-            dreiecke.push(d);
         }
     }
     // Farben der Schnittfläche vom nächsten Dreieck darüber
@@ -684,6 +722,15 @@ fn teil_aufraeumen(t: &Teil, a: &Auftrag, schnitt: Option<(V, V)>, bericht: &mut
             bericht.loecher += 1;
             geaendert = true;
         }
+        // Liegt eine Deckelkante auf einer Netzkante, bekommt sie eigene Punkte
+        let mut geteilt = Vec::new();
+        verfeinern::entflechten(&mut punkte, &mut dreiecke, |alt| geteilt.push(alt));
+        for alt in geteilt {
+            herkunft.push(herkunft[alt]);
+            neu[alt] = true;
+            neu.push(true);
+            geaendert = true;
+        }
     }
     if !geaendert {
         return None;
@@ -723,6 +770,15 @@ pub fn aufraeumen(m: &Modell, a: &Auftrag) -> Result<(Modell, Bericht), Fehler> 
     let (lo, hi) = umriss(m);
     let mut modell = m.clone();
     let (mut unsicher, mut wirr) = (0, 0);
+    // Doppelte, verdrehte und lose Dreiecke zuerst richten: sonst sind Ränder nicht zu verfolgen
+    if a.loecher {
+        for t in modell.teile.iter_mut() {
+            if let Some((neu, _)) = crate::heilen::heilen(t, true) {
+                *t = neu;
+                bericht.geheilt += 1;
+            }
+        }
+    }
     // Krümel wie im Befund zählen: manche fallen schon mit dem Boden weg
     let kruemel_vorher: usize = if a.kruemel { m.teile.iter().map(|t| kruemel_finden(&punkte64(t), &t.dreiecke).1).sum() } else { 0 };
 
@@ -797,7 +853,7 @@ pub fn aufraeumen(m: &Modell, a: &Auftrag) -> Result<(Modell, Bericht), Fehler> 
             if wirr == 1 { "Rand" } else { "Ränder" }
         ));
     }
-    if bericht.kruemel == 0 && bericht.loecher == 0 && !bericht.boden {
+    if bericht.kruemel == 0 && bericht.loecher == 0 && bericht.geheilt == 0 && !bericht.boden {
         return Err(teilen::fehler("Es gab nichts aufzuräumen."));
     }
     Ok((modell, bericht))

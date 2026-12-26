@@ -949,7 +949,7 @@ fn ein_modell(nr: u64, ordner: Option<&Path>, tmp: &Path) {
         Err(e) => nein(e),
         Ok((n, _)) => {
             let (a, b) = (volumen(&m.teile[0]), volumen(&n.teile[0]));
-            if (a - b).abs() > a.abs() * 1e-3 + 1e-3 { Aus::Falsch(format!("gespiegelt: Volumen {a:.3} -> {b:.3}")) } else { ergebnis(Ok(n)) }
+            if dicht && (a - b).abs() > a.abs() * 1e-3 + 1e-3 { Aus::Falsch(format!("gespiegelt: Volumen {a:.3} -> {b:.3}")) } else { ergebnis(Ok(n)) }
         }
     });
     l.schritt("objekt-kopieren", || ergebnis(form::objekt_kopieren(&m, &o, 0).and_then(|(n, _)| auslegen::objekte_anordnen(&n, 0)).map(|x| x.0)));

@@ -386,6 +386,9 @@ pub struct Auseinander {
     pub aus_stuecken: usize,
 }
 
+/// Mehr lose Stücke werden nicht zu einzelnen Objekten
+const STUECKE_MAX: usize = 300;
+
 /// Getrennte Stücke eines Teils: zusammenhängende Schalen; Schalen, die in einer anderen liegen
 /// (Hohlraum), bleiben bei ihr. Jedes Ergebnis: Liste von Dreiecksnummern.
 fn lose_stuecke(t: &Teil) -> Vec<Vec<usize>> {
@@ -399,7 +402,7 @@ fn lose_stuecke(t: &Teil) -> Vec<Vec<usize>> {
     }
     let punkte: Vec<crate::teilen::V> = t.positionen.iter().map(|p| [p[0] as f64, p[1] as f64, p[2] as f64]).collect();
     let netz = |s: &Vec<usize>| -> Vec<[u32; 3]> { s.iter().map(|&i| t.dreiecke[i]).collect() };
-    let groesse = |s: &Vec<usize>| -> f64 {
+    let kasten = |s: &Vec<usize>| {
         let (mut lo, mut hi) = ([f64::MAX; 3], [f64::MIN; 3]);
         for &i in s {
             for &e in &t.dreiecke[i] {
@@ -409,14 +412,18 @@ fn lose_stuecke(t: &Teil) -> Vec<Vec<usize>> {
                 }
             }
         }
-        (hi[0] - lo[0]) * (hi[1] - lo[1]) * (hi[2] - lo[2])
+        (lo, hi)
     };
     // Größte zuerst: eine Schale kann nur in einer größeren liegen
-    schalen.sort_by(|a, b| groesse(b).total_cmp(&groesse(a)));
+    let mut mit_kasten: Vec<_> = schalen.into_iter().map(|s| (kasten(&s), s)).collect();
+    let groesse = |(lo, hi): &([f64; 3], [f64; 3])| (hi[0] - lo[0]) * (hi[1] - lo[1]) * (hi[2] - lo[2]);
+    mit_kasten.sort_by(|a, b| groesse(&b.0).total_cmp(&groesse(&a.0)));
+    let (kaesten, schalen): (Vec<_>, Vec<_>) = mit_kasten.into_iter().unzip();
+    let umschliesst = |i: usize, j: usize| (0..3).all(|k| kaesten[i].0[k] <= kaesten[j].0[k] && kaesten[i].1[k] >= kaesten[j].1[k]);
     let mut gehoert: Vec<usize> = (0..schalen.len()).collect();
     for j in 1..schalen.len() {
         let probe = punkte[t.dreiecke[schalen[j][0]][0] as usize];
-        if let Some(i) = (0..j).find(|&i| gehoert[i] == i && crate::schneiden::drinnen(&punkte, &netz(&schalen[i]), probe)) {
+        if let Some(i) = (0..j).find(|&i| gehoert[i] == i && umschliesst(i, j) && crate::schneiden::drinnen(&punkte, &netz(&schalen[i]), probe)) {
             gehoert[j] = i;
         }
     }
@@ -493,6 +500,12 @@ pub fn objekte_auseinandernehmen(m: &Modell, objekte: &[u32], platte: u32) -> Re
             if stuecke.len() < 2 {
                 teile.push(t.clone());
                 continue;
+            }
+            if stuecke.len() > STUECKE_MAX {
+                return Err(Fehler::NichtUnterstuetzt(format!(
+                    "Das Modell besteht aus {} losen Stücken, so viele einzelne Objekte wären nicht mehr zu bedienen. Räum es zuerst mit „Reparieren“ → „Ausbessern“ auf.",
+                    stuecke.len()
+                )));
             }
             aus_stuecken += stuecke.len();
             let mut namen: Vec<String> = Vec::new();

@@ -1107,7 +1107,9 @@ struct Einlage {
 }
 
 /// Senkt eine Fläche um `tiefe` ins Modell. `schleifen` mit der Fläche links.
-fn einlage(punkte: &mut Vec<V>, dreiecke: &[[u32; 3]], flaeche: &[u32], schleifen: &[Vec<u32>], tiefe: f64) -> Einlage {
+///
+/// `None`, wenn ein Rand nicht nur an dieser Fläche liegt (das Modell hat dort ein Loch).
+fn einlage(punkte: &mut Vec<V>, dreiecke: &[[u32; 3]], flaeche: &[u32], schleifen: &[Vec<u32>], tiefe: f64) -> Option<Einlage> {
     // Punktnormalen nur aus der Fläche (flächengewichtet), mit Gehrung an Knicken
     let mut summe: HashMap<u32, V> = HashMap::new();
     for &t in flaeche {
@@ -1150,14 +1152,14 @@ fn einlage(punkte: &mut Vec<V>, dreiecke: &[[u32; 3]], flaeche: &[u32], schleife
     for s in schleifen {
         for i in 0..s.len() {
             let (a, b) = (s[i], s[(i + 1) % s.len()]);
-            let (a2, b2) = (unten[&a], unten[&b]);
+            let (a2, b2) = (*unten.get(&a)?, *unten.get(&b)?);
             stueck.push([b, a, a2]);
             stueck.push([b, a2, b2]);
             gegen.push([b, a2, a]);
             gegen.push([b, b2, a2]);
         }
     }
-    Einlage { stueck, gegen }
+    Some(Einlage { stueck, gegen })
 }
 
 // ------------------------------------------------------------------ Teilen
@@ -1246,6 +1248,10 @@ pub(crate) fn teil_bauen(vorlage: &Teil, name: String, punkte: &[V], dreiecke: &
     // Scanfarben gehen mit, damit man sie auch nach dem Schneiden noch verteilen kann
     crate::farben::scanfarben_uebertragen(vorlage, &mut t);
     t
+}
+
+fn loch_im_weg() -> Fehler {
+    fehler("Das Modell hat an dieser Farbfläche ein Loch. Schließ es zuerst mit „Reparieren“ → „Ausbessern“, dann klappt das Teilen.")
 }
 
 /// Trennt die Farbfläche am Klickpunkt als eigenes Teil ab. Liefert das neue Modell.
@@ -1384,6 +1390,8 @@ fn abtrennen(
     // Rest-Stücke: (Dreiecke, Farben, Einlage?)
     let mut reste: Vec<(Vec<[u32; 3]>, Vec<u8>, bool)> = Vec::new();
     let mut a_einlage = false;
+    // Beim Bereich: Farben der Dreiecke aus flachen Resten
+    let mut mitgenommen: HashMap<[u32; 3], u8> = HashMap::new();
 
     if bereich && nur_aufgemalt(vol_a, flaeche_r, deckel_flaeche(&alle, &punkte), schleifen.len()) {
         return Err(fehler(
@@ -1392,7 +1400,7 @@ fn abtrennen(
     }
     if !bereich && nur_aufgemalt(vol_a, flaeche_r, deckel_flaeche(&alle, &punkte), schleifen.len()) {
         // Flach aufgemalt: als Einlage absenken, der Rest bleibt ein Stück
-        let e = einlage(&mut punkte, &netz.dreiecke, &region, &schleifen, tiefe);
+        let e = einlage(&mut punkte, &netz.dreiecke, &region, &schleifen, tiefe).ok_or_else(loch_im_weg)?;
         stueck_a = e.stueck;
         a_einlage = true;
         bericht.einlagen += 1;
@@ -1411,6 +1419,7 @@ fn abtrennen(
         ds.extend(e.gegen);
         reste.push((ds, fs, false));
     } else {
+        let mut rest_gruppe: Vec<u32> = Vec::new();
         // Jede Restgruppe mit ihren Deckeln; flache Gruppen werden in A eingelassen
         for g in 0..rest_zahl {
             let flaeche_g: Vec<u32> = (0..netz.dreiecke.len() as u32).filter(|&t| rest_nr[t as usize] == g).collect();
@@ -1418,6 +1427,7 @@ fn abtrennen(
             let mut fs: Vec<u8> = flaeche_g.iter().map(|&t| netz.farbe[t as usize]).collect();
             let eigene: Vec<usize> = (0..schleifen.len()).filter(|&i| schleife_gruppe[i] == Some(g)).collect();
             if eigene.is_empty() {
+                rest_gruppe.push(g);
                 reste.push((ds, fs, false)); // berührt die Fläche nicht
                 continue;
             }
@@ -1430,10 +1440,21 @@ fn abtrennen(
             if debug {
                 eprintln!("  Gruppe {g}: {} Dreiecke, Fläche {fl:.1}, Volumen {vol:.1}, Deckel {:.1}, Schleifen {:?}, dicht {}", ds.len(), deckel_flaeche(&eigene, &punkte), eigene, verfeinern::offene_kanten(&mit_deckel));
             }
+            if bereich && rest_zahl > 1 && vol < MIN_DICKE * fl {
+                // Ein flacher Rest ohne Inhalt (kleiner Fleck mitten im Bereich) geht mit ab
+                for &i in &eigene {
+                    let deckel: HashSet<[u32; 3]> = deckel_dreiecke[i].iter().copied().collect();
+                    stueck_a.retain(|t| !deckel.contains(t));
+                }
+                mitgenommen.extend(ds.iter().copied().zip(fs));
+                stueck_a.extend(ds);
+                continue;
+            }
+            rest_gruppe.push(g);
             if !bereich && nur_aufgemalt(vol, fl, deckel_flaeche(&eigene, &punkte), eigene.len()) {
                 // Flacher Fleck in der Fläche: als Einlage in A
                 let gegen_schleifen: Vec<Vec<u32>> = eigene.iter().map(|&i| schleifen[i].iter().rev().copied().collect()).collect();
-                let e = einlage(&mut punkte, &netz.dreiecke, &flaeche_g, &gegen_schleifen, tiefe);
+                let e = einlage(&mut punkte, &netz.dreiecke, &flaeche_g, &gegen_schleifen, tiefe).ok_or_else(loch_im_weg)?;
                 for &i in &eigene {
                     let deckel: HashSet<[u32; 3]> = deckel_dreiecke[i].iter().copied().collect();
                     stueck_a.retain(|t| !deckel.contains(t));
@@ -1457,8 +1478,8 @@ fn abtrennen(
         if reste.len() > 1 {
             let mut unberuehrt = Vec::new();
             let mut beruehrt = Vec::new();
-            for (g, r) in reste.into_iter().enumerate() {
-                if schleife_gruppe.contains(&Some(g as u32)) { beruehrt.push(r) } else { unberuehrt.push(r) }
+            for (g, r) in rest_gruppe.into_iter().zip(reste) {
+                if schleife_gruppe.contains(&Some(g)) { beruehrt.push(r) } else { unberuehrt.push(r) }
             }
             let vol = |i: usize| verfeinern::volumen(&punkte, &beruehrt[i].0);
             if let Some(groesster) = (0..beruehrt.len()).max_by(|&i, &j| vol(i).total_cmp(&vol(j))) {
@@ -1469,12 +1490,18 @@ fn abtrennen(
             }
             reste = beruehrt;
         }
+        if reste.is_empty() {
+            return Err(fehler("Von dem Modell bliebe nichts Dickes übrig. Umrande ein kleineres Stück, das wirklich absteht."));
+        }
     }
     farben_a = vec![farbe; stueck_a.len()];
     if bereich {
         // Die Fläche behält ihre Farben, nur die Deckel bekommen die Hauptfarbe
         for (i, &t) in region.iter().enumerate() {
             farben_a[i] = netz.farbe[t as usize];
+        }
+        for (t, f) in stueck_a.iter().zip(farben_a.iter_mut()).skip(region.len()) {
+            *f = mitgenommen.get(t).copied().unwrap_or(*f);
         }
     }
     if farben_a.is_empty() {
