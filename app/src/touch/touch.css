@@ -341,6 +341,45 @@ body.touch[data-form='hoch']:not(.doppelt) .druckerwahl-karten .start-wahl {
   padding: 12px 4px;
 }
 
+/* Fenster: Der Inhalt rollt, die Knöpfe darunter bleiben immer sichtbar */
+body.touch .fenster {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow: hidden;
+}
+body.touch #fenster-inhalt {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  /* Platz für Rahmen und Schatten der Knöpfe, sonst sind sie am Rand abgeschnitten */
+  padding: 2px 8px 10px 2px;
+}
+body.touch[data-form='hoch']:not(.doppelt) .fenster {
+  padding: 18px 12px 14px 16px;
+}
+body.touch[data-form='flach'] .fenster {
+  padding: 12px 16px 12px;
+}
+body.touch[data-form='flach'] .fenster h2 {
+  margin-bottom: 4px;
+}
+body.touch[data-form='hoch']:not(.doppelt) .druckerwahl-reihe {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+body.touch .fenster > :not(#fenster-inhalt) {
+  flex: none;
+}
+body.touch .fenster-knoepfe {
+  margin-top: 0;
+  padding-top: 12px;
+  border-top: 2px solid var(--rand);
+}
+
 /* Startseite: noch kein Modell, also auch nichts zum Umschalten */
 body.touch:has(#start:not([hidden])) :is(#reiter, #ansicht-werkzeuge) {
   visibility: hidden;

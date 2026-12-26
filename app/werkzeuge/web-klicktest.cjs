@@ -34,6 +34,14 @@ const warte = (ms) => new Promise((r) => setTimeout(r, ms));
       const k = [...document.querySelectorAll('#fenster:not([hidden]) button')].filter((b) => !b.closest('.weitergeben'));
       (k.find((b) => b.textContent.includes('Nein, danke')) ?? k.filter((b) => b.classList.contains('p')).at(-1))?.click();
     });
+  /** Der Hauptknopf muss ohne Rollen zu sehen und zu treffen sein */
+  const knopfSichtbar = () =>
+    js(() => {
+      const k = document.querySelector('#fenster:not([hidden]) #fenster-knoepfe .p');
+      if (!k) return 'kein Fenster offen';
+      const r = k.getBoundingClientRect();
+      return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('button') === k && r.bottom <= innerHeight ? 'ja' : `Knopf bei ${Math.round(r.bottom)} von ${innerHeight}`;
+    });
   const cdp = await c.newCDPSession(p);
   const finger = (type, punkte) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: punkte.map((q, id) => ({ x: q[0], y: q[1], id })) });
   const ziehen = async (von, nach, ms = 250) => {
@@ -63,7 +71,10 @@ const warte = (ms) => new Promise((r) => setTimeout(r, ms));
   await p.goto(process.env.ADRESSE ?? 'http://localhost:4180/');
   await p.waitForFunction(() => window.__farbWerkstatt);
   await warte(1500);
+  await bild('erstes-fenster');
   for (let i = 0; i < 4; i++) {
+    const da = await knopfSichtbar();
+    if (i === 0 || da !== 'kein Fenster offen') pruefen(`Fenster ${i + 1}: Hauptknopf ist ohne Rollen zu sehen`, da === 'ja', da);
     await fensterZu();
     await warte(500);
   }
