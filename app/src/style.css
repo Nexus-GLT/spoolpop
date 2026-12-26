@@ -2960,3 +2960,9 @@ body.einfach label.regler:has(#form-groesse) {
   max-width: 100%;
   white-space: normal;
 }
+
+/* „Reparieren“ ist das längste Wort der linken Leiste und stieß unter Windows an den Rand seines Knopfs */
+.werkzeug.gruppe[data-gruppe='reparieren'] small {
+  font-size: 8.5px;
+  letter-spacing: -0.045em;
+}
