@@ -15,6 +15,19 @@ Aufbau: Tauri 2, Rechenkern in Rust, Oberfläche in TypeScript mit three.js.
 - **Bedienung:** alte Absagen verschwinden beim Werkzeugwechsel, Hinweis bei Modellen, die nicht auf die Platte passen
   oder winzig sind. Stürzt eine Rechnung ab, kommt eine Meldung (`rechnen` in `src-tauri/src/main.rs`).
 
+## Unter echtem Windows durchgespielt (26.12.2026, noch ohne Versionsnummer)
+
+- **Testwerkzeug** `app/werkzeuge/windowstest`: bedient die gebaute `spoolpop.exe` automatisch, ohne Installation. Erster
+  Lauf: Aufgaben, 480 Modelle, 30 Vorführungen und 42 Zufallsläufe ohne Absturz und ohne Hänger.
+- **Schneiden beschädigter Modelle:** Überkreuzt sich der Schnittrand, schließt ein letzter Versuch die Fläche trotzdem
+  dicht (`nachsichtig_fuellen` in `kern/src/schneiden.rs`), ohne Stifte und mit einem Hinweis.
+- **Klick auf die Oberseite** beginnt den waagerechten Schnitt in der Mitte des Teils (`src/schnittstart.ts`), vorher traf
+  die Ebene dort nichts.
+- **Drehen großer Modelle:** höchstens einmal je Bild zeichnen, auch wenn die Maus sich öfter meldet, und fein bemalte
+  Stellen in höchstens etwa 1.500 Gruppen zeichnen (`stueckGroesse` in `src/ansicht.ts`), vorher waren es bis zu 12.000.
+- **Seitenleisten:** Unter Windows nehmen Rollbalken Platz weg, dadurch waren Knöpfe abgeschnitten. Jetzt schmale
+  Rollbalken und umbrechende Knopfreihen.
+
 ## Weniger auf einmal (26.12.2026, noch ohne Versionsnummer)
 
 - **Füllen** hat drei Weiten: „Bis zur Kante“ (Knick ab 25°, Voreinstellung), „Gleiche Farbe“ (Voreinstellung bei

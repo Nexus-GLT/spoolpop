@@ -5053,7 +5053,7 @@ async function ampelVorDruck(): Promise<boolean> {
           (p) =>
             `<div class="ampel-zeile"><i class="${p.licht}" role="img" aria-label="${wort[p.licht]}">${zeichen[p.licht]}</i><span><b>${escape(p.titel)}</b>${escape(p.text)}</span>${p.tun ? `<button class="knopf klein" data-fenster="${escape(p.tun.wert)}">${escape(p.tun.text)}</button>` : ''}</div>`,
         )
-        .join('')}</div>${offen.length ? '<div class="satz">Ein Knopf rechts hilft dir beim Beheben. Danach klickst du noch einmal auf Drucken.</div>' : ''}`,
+        .join('')}</div>${offen.length ? '<div class="satz">Ein Knopf rechts hilft dir beim Beheben. Danach klickst du den Knopf zum Drucken noch einmal.</div>' : ''}`,
       [
         { text: 'Abbrechen', wert: 'nein' },
         { text: offen.length ? 'Trotzdem drucken' : 'Drucken', wert: 'drucken', haupt: !offen.length },
