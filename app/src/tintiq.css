@@ -892,9 +892,10 @@ body[data-farbe='drucken'] .an.an > span > svg.symbol:not(.tintiq),
   position: relative;
 }
 .zeig-info {
+  /* oben, damit die Beschriftung unten lesbar bleibt */
   position: absolute;
-  right: -6px;
-  bottom: -6px;
+  right: -7px;
+  top: -7px;
   z-index: 2;
   width: 19px;
   height: 19px;
@@ -916,7 +917,6 @@ body[data-farbe='drucken'] .an.an > span > svg.symbol:not(.tintiq),
 }
 .wahl .zeig-info {
   right: 8px;
-  bottom: auto;
   top: 50%;
   margin-top: -11px;
   width: 22px;

@@ -563,6 +563,8 @@ export interface AufraeumAuftrag {
 export interface AufraeumBericht {
   kruemel: number;
   loecher: number;
+  /** Teile, in denen kleine Netzfehler gerichtet wurden (verdrehte, doppelte, lose Dreiecke) */
+  geheilt: number;
   boden: boolean;
   tisch: boolean;
   /** Grad, um die der Scan gerade gestellt wurde */

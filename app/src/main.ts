@@ -2,7 +2,6 @@ import { kontextJetzt, kontextSetzen, protokoll, vorherigesProtokoll } from './m
 import * as THREE from 'three';
 import { Ansicht, type Anzeige, type Treffer } from './ansicht.ts';
 import { Vorfuehrung, zeigbar, zeigTitel } from './vorfuehrung.ts';
-import { Maskottchen } from './maskottchen.ts';
 import { type Stand, TeilBemalung, Verlauf } from './bemalung.ts';
 import {
   abgleichSetzen,
@@ -85,7 +84,7 @@ import { breiteVorschlag, GLAETT_FAKTOR, raenderGlaetten } from './randglaetten.
 import { GROESSTES_MASS, KLEINSTES_MASS, koerperHoehe, koerperNetz, type KoerperArt, type KoerperMasse } from './koerper.ts';
 import { fehlendeZeichen } from './textkoerper.ts';
 import { DEJAVU_SANS_BOLD } from './schrift-dejavu.ts';
-import { FORM_MAX, FORM_MIN, GROESSE_MAX, GROESSE_MIN, Maler, type Pinselform, type RingArt, type Schnittweise, type Werkzeug } from './malen.ts';
+import { FORM_MAX, FORM_MIN, GROESSE_MAX, GROESSE_MIN, Maler, type Fuellweite, type Pinselform, type RingArt, type Schnittweise, type Werkzeug } from './malen.ts';
 import { HUB_GRENZE, type HubRichtung } from './bereichwerkzeug.ts';
 import { befundSatz, eherFlach, lageVon } from './diagnose.ts';
 import type { Fuellart } from './fuellung.ts';
@@ -390,6 +389,15 @@ function meldung(text: string | null) {
   m.textContent = text ?? '';
   if (text) protokoll.zeile('Meldung', text);
 }
+// Eine alte Absage gehört zum alten Werkzeug: Wer ein anderes wählt, soll sie nicht weiter lesen
+document.addEventListener(
+  'click',
+  (e) => {
+    const m = $('meldung');
+    if (!m.hidden && !m.classList.contains('ok') && (e.target as HTMLElement).closest('.werkzeug')) meldung(null);
+  },
+  true,
+);
 $('meldung').addEventListener('click', (e) => {
   const m = $('meldung');
   const ziel = (e.target as HTMLElement).closest<HTMLElement>('[data-ordner]');
@@ -472,6 +480,9 @@ async function oeffnen(pfad: string, sicherung = false): Promise<boolean> {
     if (!sicherung) zuletztMerken(pfad);
     if (!sicherung && verwirft) void sicherungLoeschen().catch(() => {});
     // Scans: „Scan aufräumen“ ist schon offen und sucht dasselbe
+    // Ein buntes Modell färbt man meist Farbe für Farbe um, ein einfarbiges Fläche für Fläche
+    maler.e.fuellArt = ansicht.statistik().flaeche.filter((x) => x > 0).length > 1 ? 'farbe' : 'kante';
+    malOptionenZeigen();
     check.neuesModell(!istScan() && !vorfuehrung.laeuft);
     return true;
   } catch (e) {
@@ -677,7 +688,7 @@ function anzeigen(kameraBehalten = false) {
   $('quelle').hidden = false;
   $('quelle').textContent = QUELLEN[k.quelle];
   statistikZeigen(anzeige);
-  hinweiseZeigen();
+  hinweiseZeigen(anzeige);
   $('auseinander-regler').hidden = !ansicht.mehrteilig;
   $('scan-oeffnen').hidden = scan !== null || putzen !== null || !hatScanfarben();
   $('putzen-oeffnen').hidden = scan !== null || putzen !== null || !istScan();
@@ -718,6 +729,11 @@ function farbText(f: { name: string; farbe: string; typ: string }): string {
   return e ? `${e.art.kurz} ${e.farbe.name} · Nr. ${e.farbe.code}` : `${filamentAnzeigename(f)} ${f.farbe}`;
 }
 
+/** Beliebte Farben (PLA Basic, Bestellnummern): damit kommt man fast immer aus */
+const BELIEBT = ['10100', '10101', '10103', '10800', '10200', '10300', '10400', '10501', '10603', '10601', '10700', '10203'];
+/** „Alle Farben zeigen“ ist an */
+let alleFarben = false;
+
 function slotsZeigen(a: Anzeige) {
   if (!modell) return;
   const filamente = modell.kopf.filamente;
@@ -751,7 +767,26 @@ function slotsZeigen(a: Anzeige) {
     return wahl;
   };
   const html: string[] = [];
-  PALETTE.forEach((art, ai) => {
+  // Zuerst nur, was man meistens braucht: die Farben im Modell und zwölf beliebte
+  const imModellListe = filamente.map((f, i) => ({ f, i })).filter(({ i }) => (a.flaeche[i] ?? 0) > 0);
+  if (imModellListe.length) {
+    html.push('<div class="ams-kopf">Im Modell</div><div class="palette-kreise">');
+    for (const { f, i } of imModellListe) {
+      const e = eintragVon(f.name, f.farbe);
+      html.push(kreis(e ? kreisFuellung(e.farbe) : f.farbe, `${farbText(f)}${anteilText(i)}`, '', i + 1));
+    }
+    html.push('</div>');
+  }
+  html.push('<div class="ams-kopf">Beliebt</div><div class="palette-kreise">');
+  const basic = PALETTE[0];
+  for (const code of BELIEBT) {
+    const fi = basic.farben.findIndex((p) => p.code === code);
+    const p = basic.farben[fi];
+    const platz = platzFuer(basic, p);
+    html.push(kreis(p.farbe, `${basic.kurz} ${p.name} · Nr. ${p.code}${platz ? anteilText(platz - 1) : ''}`, `data-palette="0:${fi}"`, platz));
+  }
+  html.push(`</div><button class="chip alle-farben" id="alle-farben" aria-expanded="${alleFarben}">${alleFarben ? 'Weniger Farben' : 'Alle Farben zeigen'}</button>`);
+  if (alleFarben) PALETTE.forEach((art, ai) => {
     const plaetzeDerArt = art.farben.map((p) => platzFuer(art, p));
     const imModell = plaetzeDerArt.some((pl) => pl > 0 && (a.flaeche[pl - 1] ?? 0) > 0);
     const gewaehlt = plaetzeDerArt.includes(maler.e.filament);
@@ -766,27 +801,26 @@ function slotsZeigen(a: Anzeige) {
     });
     html.push('</div></details>');
   });
-  // Farben aus der Datei, die es in der Palette nicht gibt (nur benutzte und die gewählte)
-  const fremd = filamente
-    .map((f, i) => ({ f, i }))
-    .filter(({ f, i }) => !eintragVon(f.name, f.farbe) && ((a.flaeche[i] ?? 0) > 0 || maler.e.filament === i + 1));
-  if (fremd.length) {
-    html.push('<div class="ams-kopf">Aus der Datei</div><div class="palette-kreise">');
-    for (const { f, i } of fremd) html.push(kreis(f.farbe, `${filamentAnzeigename(f)} ${f.farbe}${anteilText(i)}`, '', i + 1));
-    html.push('</div>');
-  }
-  // Gewählte Farbe mit Bestellnummer; kommt sie im Modell vor: überall gegen eine andere tauschen
+  $('slots').innerHTML = `${html.join('')}<div class="palette-gewaehlt"></div>`;
+  letzteFlaeche = a.flaeche;
+  gewaehlteFarbeZeigen();
+}
+
+let letzteFlaeche: number[] = [];
+
+/** Gewählte Farbe mit Bestellnummer; kommt sie im Modell vor: überall gegen eine andere tauschen */
+function gewaehlteFarbeZeigen() {
+  const zeile = $('slots').querySelector<HTMLElement>('.palette-gewaehlt');
+  if (!zeile || !modell) return;
   const g = maler.e.filament;
-  const gf = filamente[g - 1];
-  if (gf) {
-    const e = eintragVon(gf.name, gf.farbe);
-    const fuellung = e ? kreisFuellung(e.farbe) : gf.farbe;
-    const tauschen = (a.flaeche[g - 1] ?? 0) > 0;
-    html.push(`<div class="palette-gewaehlt"><i style="background:${fuellung}"></i><span>${escape(farbText(gf))}</span>
-      ${tauschen ? `<button class="chip" data-aendern="${g}" title="Diese Farbe im ganzen Modell gegen eine andere tauschen"><span></span>Überall tauschen</button>` : ''}</div>`);
-  }
-  $('slots').innerHTML = html.join('');
-  $('slots').querySelectorAll('[data-aendern]').forEach((k) => symbolSetzen(k, 'faerben', 14));
+  const f = modell.kopf.filamente[g - 1];
+  zeile.hidden = !f;
+  if (!f) return;
+  const e = eintragVon(f.name, f.farbe);
+  const tauschen = (letzteFlaeche[g - 1] ?? 0) > 0;
+  zeile.innerHTML = `<i style="background:${e ? kreisFuellung(e.farbe) : f.farbe}"></i><span>${escape(farbText(f))}</span>
+    ${tauschen ? `<button class="chip" data-aendern="${g}" title="Diese Farbe im ganzen Modell gegen eine andere tauschen"><span></span>Überall tauschen</button>` : ''}`;
+  zeile.querySelectorAll('[data-aendern]').forEach((k) => symbolSetzen(k, 'faerben', 14));
 }
 
 /** So viele Farben kann ein Modell haben (Plätze im Rechenkern) */
@@ -834,16 +868,58 @@ function objekteZeigen(a: Anzeige) {
   drehenZeigen();
 }
 
-function hinweiseZeigen() {
+function hinweiseZeigen(a?: Anzeige) {
   const hinweise = [...(modell?.kopf.hinweise ?? [])];
+  let passend = '';
+  // Falsche Maßeinheit in der Datei (Zoll, Meter) oder einfach zu groß: gleich sagen, wie es weitergeht
+  if (modell && a) {
+    const [b, t] = modell.kopf.bett;
+    const lang = Math.max(a.groesse.x, a.groesse.y, a.groesse.z);
+    const knopf = (text: string) => `<button class="knopf" id="passend-machen" data-faktor="$F">${text}</button>`;
+    const warnung = (text: string, faktor: number, k: string) =>
+      `<div class="hinweis warnung">${escape(text)}</div>${knopf(k).replace('$F', String(faktor))}`;
+    if (lang > 1.5 * Math.max(b, t))
+      passend = warnung(`Das Modell ist ${zahl(Math.round(lang / 10))} cm groß und passt nicht auf die Druckplatte.`, passenderFaktor(a.groesse, b, t), 'Passend machen');
+    else if (lang > 0 && lang < 3) passend = warnung(`Das Modell ist nur ${lang.toFixed(1).replace('.', ',')} mm groß.`, 50 / lang, 'Auf 5 cm vergrößern');
+  }
   const unlesbar = bemalung.reduce((s, tb) => s + tb.unlesbar, 0);
   if (unlesbar > 0) {
     hinweise.push(
       `${zahl(unlesbar)} Dreiecke haben eine Bemalung, die Spoolpop nicht lesen kann. Sie bleiben beim Speichern unverändert, solange du dort nicht malst.`,
     );
   }
-  $('modellhinweise').innerHTML = hinweise.map((h) => `<div class="hinweis warnung">${escape(h)}</div>`).join('');
+  $('modellhinweise').innerHTML = passend + hinweise.map((h) => `<div class="hinweis warnung">${escape(h)}</div>`).join('');
 }
+
+/** Verkleinern, bis das Modell mit etwas Luft auf die Platte und unter die Decke passt */
+function passenderFaktor(g: { x: number; y: number; z: number }, bettX: number, bettY: number): number {
+  return 0.8 * Math.min(bettX / g.x, bettY / g.y, (druckerHoehe ?? 250) / g.z);
+}
+
+$('modellhinweise').addEventListener('click', (e) => {
+  const k = (e.target as HTMLElement).closest<HTMLElement>('#passend-machen');
+  if (!k || !modell || beschaeftigt) return;
+  const f = Number(k.dataset.faktor);
+  const nrs = objekteJetzt.map((o) => o.nr);
+  void modellAendern(
+    'Ändere die Größe …',
+    async () => {
+      // Der Rechenkern ändert je Schritt höchstens auf das Hundertfache
+      const schritt = (rest: number) => Math.min(100, Math.max(0.01, rest));
+      let k = schritt(f);
+      let rest = f / k;
+      let r = await objektSkalieren(nrs, platteNr, [k, k, k]);
+      while (Math.abs(rest - 1) > 1e-9) {
+        k = schritt(rest);
+        rest /= k;
+        r = await objektSkalieren(nrs, platteNr, [k, k, k]);
+      }
+      return r;
+    },
+    (b) => gutMelden(`Jetzt ist das Modell ${b.masse.map(zahlMm).join(' × ')} mm groß. „Zurück“ nimmt es zurück.`),
+    true,
+  ).then(() => ansicht.blick('iso'));
+});
 
 function escape(t: string) {
   return t.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -875,13 +951,14 @@ function werkzeugSatz(): string {
       if (!maler.drehpunktWaehlen && !werkstattReparieren && gezeigteGruppe === 'oeffnen')
         return modell ? 'Ein anderes Modell, einen Scan oder das Übungs-Beispiel öffnen.' : 'Öffne ein Modell oder einen Scan, oder übe mit dem Beispiel-Pilz.';
       if (!maler.drehpunktWaehlen && !werkstattReparieren && gezeigteGruppe === 'drucken')
-        return 'Wenn alles passt, gibt „Bambu Studio“ das Modell an den Drucker. Vorher kannst du Farbwechsel sparen, ohne AMS drucken oder prüfen.';
+        return 'Wenn alles passt, gibt „Bambu Studio“ das Modell an den Drucker. Vorher kannst du es prüfen. Unter „Mehr“ kannst du Farbwechsel sparen oder ohne AMS drucken.';
       return maler.drehpunktWaehlen
         ? 'Jetzt die Stelle am Modell anklicken, um die sich die Ansicht drehen soll.'
         : 'Links oder mit der mittleren Taste ziehen dreht, rechts ziehen verschiebt, das Rad zoomt.';
     case 'objekt':
       if (maler.flachLegen) return 'Jetzt die Fläche anklicken, die unten auf der Platte liegen soll.';
       if (papierkorb) return 'Jetzt jedes Stück anklicken, das weg soll. Danach „Fertig“ oder Esc.';
+      if (objektArt === 'drehen') return 'Objekt anklicken, dann hier unten drehen, kippen oder eine Fläche nach unten legen.';
       if (objektArt === 'groesse') return 'Objekt anklicken, dann an den bunten Griffen ziehen oder die Größe eintippen.';
       return 'Objekt anklicken und über die Platte ziehen, am gelben Griff darüber hoch oder runter. Strg+Klick wählt mehrere.';
     case 'messen':
@@ -919,7 +996,11 @@ function werkzeugSatz(): string {
     case 'fuellen':
       return e.umkehren
         ? 'Klick setzt die Fläche, die beim Darüberfahren aufleuchtet, auf die Grundfarbe zurück.'
-        : 'Klick füllt die Fläche, die beim Darüberfahren aufleuchtet. Rechtsklick nimmt eine Farbe vom Modell.';
+        : e.fuellArt === 'teil'
+          ? 'Ein Klick färbt das ganze Teil in einer Farbe.'
+          : e.fuellArt === 'farbe'
+            ? 'Ein Klick färbt alles um, was hier zusammenhängt und dieselbe Farbe hat.'
+            : 'Ein Klick färbt die Fläche bis zur nächsten Kante. Wird es zu wenig, nimm „Gleiche Farbe“ oder „Ganzes Teil“.';
     case 'formen':
       return maler.form.e.art === 'ziehen' && e.umkehren ? 'Über die Fläche streichen drückt sie hinein.' : FORMART_SATZ[maler.form.e.art];
     case 'koerper':
@@ -930,7 +1011,7 @@ function werkzeugSatz(): string {
       const b = maler.bereich;
       if (b.entwurf > 0) return b.entwurf >= 3 ? 'Weiter rund um die Stelle klicken, zum Schluss auf den ersten Punkt. Rechtsklick: letzter Punkt zurück. Raute mitten auf einer Linie ziehen: Linie wird rund.' : 'Weiter rund um die Stelle klicken. Rechtsklick: letzter Punkt zurück. Raute mitten auf einer Linie ziehen: Linie wird rund.';
       if (!b.da)
-        return 'Punkte rund um eine Stelle aufs Modell klicken, zum Schluss wieder auf den ersten. Ruht die Maus kurz auf einer Ecke (Einrasten an), merkt sich Spoolpop sie: Zu zwei gemerkten Ecken erscheint eine gestrichelte Spurlinie mit Mitte.';
+        return 'Punkte rund um eine Stelle aufs Modell klicken, zum Schluss wieder auf den ersten. Die Linie folgt von selbst den Farbgrenzen.';
       if (bereichAktion === 'fuellen')
         return b.stempelAn ? 'Auf eine heile Stelle klicken, die hierher übertragen wird. Dann „Übernehmen“.' : 'Die Stelle ist neu gefüllt. Passt die Art, dann „Übernehmen“.';
       if (bereichAktion === 'heben') return 'Regler nach rechts zieht den Bereich heraus, nach links drückt er ihn hinein.';
@@ -1017,6 +1098,15 @@ const REIHE: Partial<Record<Gruppe, string[]>> = {
   trennen: ['teilen', 'schneiden', 'schichtschnitt', 'bereich'],
   drucken: ['drucker', 'optimieren', 'farbwechsel', 'pruefen', 'bambu'],
 };
+/** Steht hinter „Mehr“: braucht man selten, zuerst sieht man nur die zwei oder drei wichtigsten */
+const UNTER_MEHR: Partial<Record<Gruppe, string[]>> = {
+  faerben: ['ring', 'randgerade', 'randglatt'],
+  formen: ['biegen', 'bereich'],
+  trennen: ['schichtschnitt', 'bereich', 'schichtreparatur'],
+  drucken: ['optimieren', 'farbwechsel'],
+};
+/** Aufgaben, bei denen „Mehr“ gerade offen ist */
+const mehrOffen = new Set<Gruppe>();
 /** Gruppen in der Leiste: die Aufgaben und „Reparieren“ (zeigt die Wahlen wie im Einfach-Modus) */
 type LeistenGruppe = Gruppe | 'reparieren';
 /** Die Aufgabe, deren Knöpfe gerade oben stehen (bleibt, wenn man über dem Modell auf Drehen oder Messen geht) */
@@ -1096,9 +1186,18 @@ function gruppenZeigen() {
   document.querySelectorAll<HTMLButtonElement>('[data-gruppe]').forEach((b) => b.classList.toggle('an', b.dataset.gruppe === zeigt));
   $('gruppe-titel').textContent = werkstattReparieren ? 'Reparieren' : GRUPPEN[g].titel;
   const reihe = REIHE[g] ?? [...(GRUPPEN[g].aktionen ?? []), ...GRUPPEN[g].werkzeuge];
+  const selten = UNTER_MEHR[g] ?? [];
+  // Das Werkzeug in der Hand bleibt immer zu sehen
+  const versteckt = (x: string) => !mehrOffen.has(g) && x !== aktiv && selten.includes(x);
+  const mehr = $('werkzeug-mehr');
+  mehr.hidden = !selten.length;
+  mehr.style.order = '99';
+  mehr.setAttribute('aria-expanded', String(mehrOffen.has(g)));
+  mehr.querySelector('span')!.textContent = mehrOffen.has(g) ? '▴' : '▾';
+  mehr.querySelector('small')!.textContent = mehrOffen.has(g) ? 'Weniger' : 'Mehr';
   document.querySelectorAll<HTMLButtonElement>('#werkzeug-reihe [data-werkzeug]').forEach((b) => {
     const ww = b.dataset.werkzeug as WerkzeugWahl;
-    b.hidden = !GRUPPEN[g].werkzeuge.includes(ww);
+    b.hidden = !GRUPPEN[g].werkzeuge.includes(ww) || versteckt(ww);
     b.style.order = String(reihe.indexOf(ww));
     b.classList.toggle('an', ww === aktiv);
   });
@@ -1173,10 +1272,13 @@ function malOptionenZeigen() {
   $('schichten-regler').querySelector('span')!.textContent = e.ringArt === 'waagerecht' ? 'Schichten' : 'Breite';
   // „An Kanten anhalten“ gilt fürs Füllen und für den Ring auf einer Farbfläche
   $('opt-fuellen').hidden = w !== 'fuellen' && !(w === 'ring' && !e.abHier && e.nurFlaeche);
+  $('fuell-arten').hidden = w !== 'fuellen';
+  $('kanten-zeile').hidden = w === 'fuellen';
+  document.querySelectorAll<HTMLButtonElement>('[data-fuellweite]').forEach((b) => b.classList.toggle('an', b.dataset.fuellweite === e.fuellArt));
   $<HTMLInputElement>('kanten').checked = e.kanten;
   $<HTMLInputElement>('winkel').value = String(e.winkel);
   $('winkel-wert').textContent = `${e.winkel}°`;
-  $('winkel-regler').hidden = !e.kanten;
+  $('fuellen-mehr').hidden = w === 'fuellen' ? e.fuellArt !== 'kante' : !e.kanten;
 
   $('opt-teilen').hidden = w !== 'teilen' && w !== 'schneiden';
   sparZeigen(w === 'teilen');
@@ -1192,6 +1294,8 @@ function malOptionenZeigen() {
   $('stift-spiel-wert').textContent = spielText(stiftSpiel);
 
   $('schnittweisen').hidden = w !== 'schneiden';
+  $('schnitt-mehr').hidden = w !== 'schneiden';
+  if (w === 'schneiden' && (e.schnittweise === 'frei' || e.schnittweise === 'koerper')) $<HTMLDetailsElement>('schnitt-mehr').open = true;
   document.querySelectorAll<HTMLButtonElement>('[data-schnittweise]').forEach((b) => b.classList.toggle('an', b.dataset.schnittweise === e.schnittweise));
   $('schnitt-hoehe').hidden = w !== 'schneiden' || e.schnittweise !== 'gerade';
   freiOptionenZeigen();
@@ -1219,6 +1323,7 @@ function malOptionenZeigen() {
   $('drehpunkt-waehlen').classList.toggle('an', maler.drehpunktWaehlen);
 
   document.querySelectorAll<HTMLElement>('.palette-kreis').forEach((s) => s.classList.toggle('gewaehlt', !!s.dataset.f && Number(s.dataset.f) === e.filament));
+  gewaehlteFarbeZeigen();
   bereichOptionenZeigen();
   koerperOptionenZeigen();
   biegenOptionenZeigen();
@@ -1872,6 +1977,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-objektart]').forEach((b) =>
     objektArt = b.dataset.objektart as Objektart;
     if (objektArt !== 'drehen') maler.flachLegen = false;
     drehenZeigen();
+    $('werkzeug-satz').textContent = werkzeugSatz();
   }),
 );
 // Größe: mm oder % eintippen, Enter (oder Feld verlassen) übernimmt
@@ -2144,7 +2250,7 @@ function schichtFarbenHtml(laengen: Map<number, number> | undefined, vorne = '')
 
 /**
  * Schichten in ihren Druckfarben zeigen: in „Ansehen“ die Schicht unter der Maus (oder die beim
- * Durchgehen gewählte, dann ist der Rest etwas dunkler), in „Trennen“ die beiden Schichten am Schnitt.
+ * Durchgehen gewählte, dann ist der Rest etwas dunkler), in „Teilen“ die beiden Schichten am Schnitt.
  */
 function schichtMarkeZeigen() {
   const w = aktivesWerkzeug();
@@ -3607,7 +3713,7 @@ function putzenZeigen() {
     return;
   }
   const teile: string[] = [];
-  if (b.kruemel) teile.push(`${b.kruemel} lose Krümel`);
+  if (b.kruemel) teile.push(`${b.kruemel} ${b.kruemel === 1 ? 'loser' : 'lose'} Krümel`);
   const loecher = b.loecher.filter((l) => !l.unten).length;
   if (loecher) teile.push(`${loecher} ${loecher === 1 ? 'Loch' : 'Löcher'}`);
   if (p.zackenZahl) teile.push(`${p.zackenZahl} ${p.zackenZahl === 1 ? 'Zacken' : 'Zacken'}`);
@@ -3623,7 +3729,7 @@ function putzenZeigen() {
   if (b.wirr) $('putzen-text').textContent += ` ${b.wirr} ${b.wirr === 1 ? 'Rand ist' : 'Ränder sind'} verzweigt und bleiben offen.`;
   kr.disabled = b.kruemel === 0;
   kr.checked = p.kruemel && !kr.disabled;
-  $('putzen-kruemel-text').textContent = b.kruemel ? `${b.kruemel} lose Krümel entfernen` : 'Keine losen Krümel';
+  $('putzen-kruemel-text').textContent = b.kruemel ? (b.kruemel === 1 ? '1 losen Krümel entfernen' : `${b.kruemel} lose Krümel entfernen`) : 'Keine losen Krümel';
   const offenUnten = b.boden_offen && !b.tisch;
   lo.disabled = loecher === 0 && !offenUnten;
   lo.checked = p.loecher && !lo.disabled;
@@ -3712,6 +3818,7 @@ function putzenLos() {
       const was: string[] = [];
       if (b.kruemel) was.push(`${b.kruemel} Krümel entfernt`);
       if (b.loecher) was.push(`${b.loecher} ${b.loecher === 1 ? 'Loch' : 'Löcher'} geschlossen`);
+      if (b.geheilt) was.push('das Netz gerichtet');
       if (b.boden) was.push(b.tisch ? 'Tisch abgeschnitten' : 'Boden plan geschnitten');
       if (zacken) was.push(`${zacken} Zacken geglättet`);
       if (b.gedreht >= 0.1) was.push(`um ${b.gedreht.toFixed(1).replace('.', ',')}° gerade gestellt`);
@@ -3748,6 +3855,7 @@ async function scanAutomatisch() {
         ok = true;
         if (b.kruemel) was.push(`${b.kruemel} Krümel entfernt`);
         if (b.loecher) was.push(`${b.loecher} ${b.loecher === 1 ? 'Loch' : 'Löcher'} geschlossen`);
+      if (b.geheilt) was.push('das Netz gerichtet');
         if (b.boden) was.push(b.tisch ? 'Tisch abgeschnitten' : 'Boden plan geschnitten');
         if (b.gedreht >= 0.1) was.push(`um ${b.gedreht.toFixed(1).replace('.', ',')}° gerade gestellt`);
       },
@@ -4442,6 +4550,11 @@ $('pipette-knopf').addEventListener('click', () => {
   }
   malOptionenZeigen();
 });
+$('werkzeug-mehr').addEventListener('click', () => {
+  $('werkzeug-mehr').blur();
+  if (!mehrOffen.delete(gezeigteGruppe)) mehrOffen.add(gezeigteGruppe);
+  gruppenZeigen();
+});
 // Knöpfe unter Öffnen und Drucken, die kein Werkzeug sind, sondern etwas auslösen
 document.querySelectorAll<HTMLButtonElement>('[data-aktion]').forEach((b) =>
   b.addEventListener('click', () => {
@@ -4528,6 +4641,14 @@ $('kanten').addEventListener('change', (e) => {
   maler.e.kanten = (e.target as HTMLInputElement).checked;
   malOptionenZeigen();
 });
+document.querySelectorAll<HTMLButtonElement>('[data-fuellweite]').forEach((b) =>
+  b.addEventListener('click', () => {
+    b.blur();
+    maler.e.fuellArt = b.dataset.fuellweite as Fuellweite;
+    maler.vorschauAus();
+    malOptionenZeigen();
+  }),
+);
 $('winkel').addEventListener('input', (e) => {
   maler.e.winkel = Number((e.target as HTMLInputElement).value);
   malOptionenZeigen();
@@ -4542,6 +4663,11 @@ $('slots').addEventListener('click', (e) => {
     return;
   }
   const t = e.target as HTMLElement;
+  if (t.closest('#alle-farben')) {
+    alleFarben = !alleFarben;
+    slotsZeigen(ansicht.statistik());
+    return;
+  }
   const kreis = t.closest<HTMLElement>('.palette-kreis');
   if (!kreis) return;
   if (kreis.dataset.palette) {
@@ -4822,6 +4948,7 @@ async function speichernMit(aktion: () => Promise<Gespeichert | null>, vorher?: 
     meldung('Speichern geht nur im Programm, nicht im Browser-Testmodus.');
     return;
   }
+  if (!druckerGewaehlt() && !(await druckerWaehlen())) return;
   if (!(await vorDemSpeichern())) return;
   if (vorher && !(await vorher())) return;
   meldung(null);
@@ -5164,13 +5291,16 @@ async function druckerAnKern() {
 }
 
 function druckerZeigen() {
-  $('drucker-text').textContent = `${druckerVon(drucker.drucker).name} · ${drucker.farben === 1 ? '1 Farbe' : `${drucker.farben} Farben`}`;
+  // Vor der ersten Wahl rechnet Spoolpop mit dem H2C, fragt aber spätestens beim Speichern
+  $('drucker-text').textContent = !druckerGewaehlt() ? 'Drucker wählen' : `${druckerVon(drucker.drucker).name} · ${drucker.farben === 1 ? '1 Farbe' : `${drucker.farben} Farben`}`;
   $('einstellungen-hinweis').textContent = einstellungsText(einstellungsWahl());
   if (modell) statistikZeigen();
 }
 
-/** Beim ersten Start (und über den Knopf rechts oben): Drucker und Zahl der Farben */
-async function druckerWaehlen() {
+/** Vor dem ersten Speichern (und über den Knopf rechts oben): Drucker und Zahl der Farben. false = abgebrochen */
+async function druckerWaehlen(): Promise<boolean> {
+  // Beim ersten Mal ist nichts vorausgewählt, sonst übernimmt man leicht den falschen Drucker
+  let gewaehlt = druckerGewaehlt();
   let id: DruckerId = drucker.drucker;
   let farben = drucker.farben;
   let duesen = drucker.duesen;
@@ -5182,7 +5312,7 @@ async function druckerWaehlen() {
     const reihen = ['A', 'P', 'X', 'H'].map(
       (r) =>
         `<div class="druckerwahl-reihe">${DRUCKER.filter((d) => d.reihe === r)
-          .map((d) => `<button class="start-wahl klein ${d.id === id ? 'an' : ''}" data-drucker="${d.id}"><b>${d.name}</b><small>${d.platte}</small></button>`)
+          .map((d) => `<button class="start-wahl klein ${gewaehlt && d.id === id ? 'an' : ''}" data-drucker="${d.id}"><b>${d.name}</b><small>${d.platte}</small></button>`)
           .join('')}</div>`,
     );
     const wahl: [1 | 4 | 8, string, string][] = [
@@ -5193,7 +5323,7 @@ async function druckerWaehlen() {
     inhalt.innerHTML = `
       <div class="druckerwahl-frage">Welchen Bambu-Drucker hast du?</div>
       ${reihen.join('')}
-      <div class="druckerwahl-frage">Wie viele Farben kann er auf einmal drucken?</div>
+      ${!gewaehlt ? '' : `<div class="druckerwahl-frage">Wie viele Farben kann er auf einmal drucken?</div>
       <div class="druckerwahl-karten">
         ${wahl.map(([n, t, u]) => `<button class="start-wahl ${n === farben ? 'an' : ''}" data-farben="${n}"><b>${t}</b><small>${u}</small></button>`).join('')}
       </div>
@@ -5204,15 +5334,20 @@ async function druckerWaehlen() {
         ${AUFTEILUNGEN.map(([a, t, u]) => `<button class="start-wahl klein ${a === duesen ? 'an' : ''}" data-duesen="${a}"><b>${t}</b><small>${u}</small></button>`).join('')}
       </div>`
           : ''
-      }
+      }`}
       <div class="satz">Danach richten sich die Druckplatte, die Druckeinstellungen beim Speichern und die Farben beim Scan. Ändern geht jederzeit über den Druckerknopf rechts oben.</div>`;
+    const fertig = document.querySelector<HTMLButtonElement>('#fenster-knoepfe .p');
+    if (fertig) fertig.disabled = !gewaehlt;
   };
   inhalt.addEventListener('click', (e) => {
     const t = e.target as HTMLElement;
     const d = t.closest<HTMLElement>('[data-drucker]');
     const k = t.closest<HTMLElement>('[data-farben]');
     const a = t.closest<HTMLElement>('[data-duesen]');
-    if (d) id = druckerVon(d.dataset.drucker ?? '').id;
+    if (d) {
+      id = druckerVon(d.dataset.drucker ?? '').id;
+      gewaehlt = true;
+    }
     else if (k) {
       farben = Number(k.dataset.farben) as Druckerwahl['farben'];
       if (!duesenGewaehlt) duesen = duesenVorgabe(farben);
@@ -5222,10 +5357,10 @@ async function druckerWaehlen() {
     } else return;
     zeigen();
   });
+  const antwort = fenster('Dein Drucker', inhalt, [{ text: 'Fertig', wert: 'ja', haupt: true }]);
   zeigen();
-  const wahl = await fenster('Dein Drucker', inhalt, [{ text: 'Fertig', wert: 'ja', haupt: true }]);
-  // Auch Esc beim ersten Start merkt die Vorgabe, damit die Frage nicht jedes Mal kommt
-  if (wahl === 'ja' || !druckerGewaehlt()) {
+  if ((await antwort) !== 'ja' || !gewaehlt) return false;
+  {
     const neu = id !== drucker.drucker;
     const neueDuesen = duesen !== drucker.duesen;
     drucker = { drucker: id, farben, duesen };
@@ -5239,6 +5374,7 @@ async function druckerWaehlen() {
     if (neu) await druckerWechseln();
     else if (neueDuesen) await druckerAnKern().catch(() => null);
   }
+  return true;
 }
 
 /** Neuer Drucker: Rechenkern umstellen, ein geöffnetes Modell auf die neue Platte legen */
@@ -5479,7 +5615,7 @@ function wahlenFuer(a: Aufgabe): Wahl[] {
           satz: 'Farbe wählen und auf eine Fläche klicken: Sie wird bis zur nächsten Kante gefärbt.',
           los: () => {
             werkzeugWaehlen('fuellen');
-            maler.e.kanten = true;
+            maler.e.fuellArt = 'kante';
             malOptionenZeigen();
           },
           bleibt: true,
@@ -6340,7 +6476,7 @@ function einfachZeigen() {
     knopf(papierkorb ? (papierkorbZahl ? 'Fertig mit Löschen' : 'Doch nicht löschen') : 'Stück löschen', 'papierkorb', { sym: 'loeschen', an: papierkorb, titel: 'Danach auf jedes Stück klicken, das weg soll' });
   }
   if (aufgabe === 'trennen' && modell && !einfachWahl) {
-    // ohne Werkzeug: trotzdem Löschen anbieten (oben schon), Auslegen steht im Bereich „Trennen“
+    // ohne Werkzeug: trotzdem Löschen anbieten (oben schon), Auslegen steht im Bereich „Teilen“
   }
   unter.hidden = unter.childElementCount === 0;
 }
@@ -6831,7 +6967,7 @@ beimSchliessen(async () => {
 });
 
 // Erst den Drucker an den Rechenkern, dann die Startdatei laden (Platte und Startfarben je Drucker)
-const startFertig = druckerBereit.then(async () => {
+void druckerBereit.then(async () => {
   if (await sicherungAnbieten()) return;
   const pfad = await startdatei();
   if (pfad) await oeffnen(pfad);
@@ -6941,6 +7077,7 @@ const check = new ModellCheck($('check'), $('check-knopf'), {
   },
   beheben: (s) => void stelleBeheben(s),
   alles: inTauri ? () => ausbessernOeffnen() : null,
+  anmalen: () => anmalenOeffnen(),
 });
 symbolSetzen($('check-knopf'), 'check', 16);
 checkBereit = () => check.aufSchritt();
@@ -7196,7 +7333,6 @@ malOptionenZeigen();
 knoepfeZeigen();
 druckerZeigen();
 scanWahl.anzahl = drucker.farben;
-void ersterStart();
 
 // ------------------------------------------------------------ Rundgang beim ersten Start
 
@@ -7247,49 +7383,6 @@ function platzMerken(): () => void {
     }
     malOptionenZeigen();
   };
-}
-
-/** Beim allerersten Start: Drucker fragen, dann den Rundgang anbieten (einmal, bis eine Antwort kam) */
-async function ersterStart() {
-  const schluessel = 'fw-rundgang';
-  const merken = (wert: string) => {
-    try {
-      localStorage.setItem(schluessel, wert);
-    } catch {
-      /* ohne Speicher: nur dieses Mal */
-    }
-  };
-  let offen = false;
-  try {
-    offen = localStorage.getItem(schluessel) === 'offen';
-  } catch {
-    /* dann nicht fragen */
-  }
-  if (!druckerGewaehlt()) {
-    offen = true;
-    merken('offen');
-    await druckerWaehlen();
-  }
-  if (!offen) return;
-  await startFertig.catch(() => {});
-  // Mit einer Datei gestartet: jetzt nicht stören, beim nächsten Start ohne Datei fragen
-  if (modell || beschaeftigt || fensterFertig) return;
-  const inhalt = document.createElement('div');
-  inhalt.className = 'mk-frage';
-  const spoolpop = new Maskottchen(inhalt);
-  inhalt.insertAdjacentHTML(
-    'beforeend',
-    '<div class="satz">Hallo! Ich führe dich in gut einer Minute durch das Programm. Du musst nichts tun und kannst jederzeit aufhören. Später findest du den Rundgang unten rechts unter „Spoolpop“.</div>',
-  );
-  const antwort = fenster('Soll ich dir Spoolpop zeigen?', inhalt, [
-    { text: 'Nein, danke', wert: 'nein' },
-    { text: 'Ja, zeig mal', wert: 'ja', haupt: true },
-  ]);
-  void spoolpop.auftritt();
-  const wahl = await antwort;
-  spoolpop.weg();
-  merken('fertig');
-  if (wahl === 'ja') await rundgangStarten();
 }
 
 // ------------------------------------------------------------ Seitenleisten von selbst ausblenden

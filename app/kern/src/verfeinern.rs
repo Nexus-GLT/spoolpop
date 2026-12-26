@@ -14,6 +14,7 @@
 use std::collections::HashMap;
 
 use crate::bemalung::Bits;
+use crate::teilen::{dot, einheit, kreuz, sub};
 use crate::Teil;
 
 /// Nenner der ganzzahligen Schwerpunktkoordinaten
@@ -165,6 +166,91 @@ pub fn offene_kanten(dreiecke: &[[u32; 3]]) -> usize {
         i = j;
     }
     offen
+}
+
+/// Trennt Stellen, an denen sich mehr als zwei Flächen eine Kante teilen (zwei Körper, die sich
+/// nur an einer Kante berühren, oder ein Deckel, dessen Kante auf einer Netzkante liegt). Dicht ist
+/// so ein Netz, aber jede Suche nach dem Nachbarn greift dort ins Leere. Jedes weitere Paar bekommt
+/// einen eigenen Punkt in der Kantenmitte; die Form bleibt genau gleich. Zusammen gehören die zwei
+/// Flächen, zwischen denen Material liegt. Kanten mit ungleich vielen Hin- und Rückrichtungen
+/// (Löcher, innere Wände) bleiben, wie sie sind.
+///
+/// `geteilt(alt)` wird für jedes neue Dreieck aufgerufen: es übernimmt Farbe usw. von `alt`.
+pub(crate) fn entflechten(punkte: &mut Vec<[f64; 3]>, dreiecke: &mut Vec<[u32; 3]>, mut geteilt: impl FnMut(usize)) -> bool {
+    let mut etwas = false;
+    // Ein Dreieck wird je Durchgang nur einmal geteilt, deshalb mehrere Durchgänge
+    for _ in 0..64 {
+        let mut k: Vec<(u64, u32)> = Vec::with_capacity(dreiecke.len() * 3);
+        for (i, t) in dreiecke.iter().enumerate() {
+            for j in 0..3 {
+                let (a, b) = (t[j], t[(j + 1) % 3]);
+                k.push(((a.min(b) as u64) << 32 | a.max(b) as u64, i as u32));
+            }
+        }
+        k.sort_unstable();
+        let mut angefasst: std::collections::HashSet<u32> = std::collections::HashSet::new();
+        let mut i = 0;
+        while i < k.len() {
+            let mut j = i + 1;
+            while j < k.len() && k[j].0 == k[i].0 {
+                j += 1;
+            }
+            let gruppe = &k[i..j];
+            i = j;
+            if gruppe.len() < 4 || gruppe.len() % 2 == 1 {
+                continue;
+            }
+            let (a, b) = ((gruppe[0].0 >> 32) as u32, gruppe[0].0 as u32);
+            let (pa, pb) = (punkte[a as usize], punkte[b as usize]);
+            let achse = einheit(sub(pb, pa));
+            let hilfe = if achse[0].abs() < 0.6 { [1.0, 0.0, 0.0] } else { [0.0, 1.0, 0.0] };
+            let u = einheit(kreuz(achse, hilfe));
+            let v = kreuz(achse, u);
+            // Winkel des Dreiecks um die Kante, getrennt nach Richtung
+            let (mut hin, mut rueck): (Vec<(f64, u32)>, Vec<(f64, u32)>) = (Vec::new(), Vec::new());
+            for &(_, t) in gruppe {
+                let d = dreiecke[t as usize];
+                let l = (0..3).find(|&l| d[l] != a && d[l] != b).unwrap_or(0);
+                let w = sub(punkte[d[l] as usize], pa);
+                let winkel = dot(w, v).atan2(dot(w, u));
+                if d[(l + 1) % 3] == a { hin.push((winkel, t)) } else { rueck.push((winkel, t)) }
+            }
+            if hin.len() != rueck.len() {
+                continue;
+            }
+            hin.sort_by(|x, y| x.0.total_cmp(&y.0));
+            for (nr, &(w, t)) in hin.iter().enumerate() {
+                let ab = |x: f64| (w - x).rem_euclid(std::f64::consts::TAU);
+                let naechstes = (0..rueck.len()).min_by(|&x, &y| ab(rueck[x].0).total_cmp(&ab(rueck[y].0))).unwrap();
+                let (_, s) = rueck.swap_remove(naechstes);
+                if nr == 0 {
+                    continue; // ein Paar behält die Kante
+                }
+                if angefasst.contains(&t) || angefasst.contains(&s) || t == s {
+                    continue; // nächster Durchgang
+                }
+                // Rücken an Rücken: Geteilt hingen beide gleich wieder an einer gemeinsamen Kante
+                let gegenueber = |x: u32| dreiecke[x as usize].into_iter().find(|&e| e != a && e != b);
+                if gegenueber(t) == gegenueber(s) {
+                    continue;
+                }
+                angefasst.extend([t, s]);
+                let m = punkte.len() as u32;
+                punkte.push([0, 1, 2].map(|k| (pa[k] + pb[k]) / 2.0));
+                for x in [t, s] {
+                    let d = dreiecke[x as usize];
+                    dreiecke[x as usize] = d.map(|e| if e == b { m } else { e });
+                    dreiecke.push(d.map(|e| if e == a { m } else { e }));
+                    geteilt(x as usize);
+                }
+            }
+        }
+        if angefasst.is_empty() {
+            break;
+        }
+        etwas = true;
+    }
+    etwas
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
@@ -450,7 +536,13 @@ pub fn verfeinern(teil: &Teil) -> Netz {
             }
         }
     }
-    a.netz
+    let mut netz = a.netz;
+    let (farbe, herkunft) = (&mut netz.farbe, &mut netz.herkunft);
+    entflechten(&mut netz.punkte, &mut netz.dreiecke, |alt| {
+        farbe.push(farbe[alt]);
+        herkunft.push(herkunft[alt]);
+    });
+    netz
 }
 
 /// Blatt eines Baums, in dem der Punkt `punkt` (Schwerpunktkoordinaten in Baum-Reihenfolge) liegt

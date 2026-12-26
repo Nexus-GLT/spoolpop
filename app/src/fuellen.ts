@@ -295,6 +295,12 @@ export class Fueller {
     }
     return { tb, f: f0, ganz, teile };
   }
+
+  /** Das ganze Teil, egal welche Farben und Kanten es hat */
+  ganzesTeil(): Bereich {
+    const { tb } = this;
+    return { tb, f: tb.grund, ganz: Array.from({ length: tb.dreiecke }, (_, d) => d), teile: new Map() };
+  }
 }
 
 /** Färbt einen gefundenen Bereich um */

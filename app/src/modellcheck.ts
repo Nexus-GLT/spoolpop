@@ -51,6 +51,8 @@ export interface CheckDienste {
   beheben(s: Stelle): void;
   /** „Ausbessern“ fürs ganze Modell; null = geht hier nicht */
   alles: (() => void) | null;
+  /** Eine Stelle, die der Check nicht findet (Delle, falsche Form), selbst anmalen */
+  anmalen(): void;
 }
 
 const SCHLUESSEL = 'fw-check';
@@ -63,6 +65,8 @@ export class ModellCheck {
   private ergebnis: { r: Pruefergebnis; form: string } | null = null;
   private fehler = false;
   private offen = false;
+  /** Von selbst aufgegangen: nur eine schmale Zeile, damit das Modell zu sehen bleibt */
+  private schmal = false;
   private gewaehlt = -1;
   /** Gerade wird eine Stelle behoben: danach noch einmal nachsehen */
   private folgt = false;
@@ -81,7 +85,7 @@ export class ModellCheck {
     }
     knopf.addEventListener('click', () => {
       knopf.blur();
-      if (this.offen) this.schliessen();
+      if (this.offen && !this.schmal) this.schliessen();
       else this.oeffnen();
     });
     karte.addEventListener('click', (e) => this.klick(e.target as HTMLElement));
@@ -173,6 +177,7 @@ export class ModellCheck {
 
   oeffnen() {
     this.offen = true;
+    this.schmal = false;
     this.zeigen();
     if (!this.ergebnis && !this.lauf) this.baldPruefen(0);
   }
@@ -222,7 +227,12 @@ export class ModellCheck {
       this.ergebnis = { r, form };
       console.info(`[Spoolpop] Modell-Check: ${zaehlText(r.anzahl) || 'alles gut'} (${Math.round(performance.now() - t0)} ms)`);
       // Gefunden: von selbst aufgehen, aber nie mitten in eine Vorschau hinein
-      if (r.stellen.length && !this.d.besetzt()) this.offen = true;
+      if (r.stellen.length && !this.d.besetzt() && !this.offen) {
+        this.offen = true;
+        this.schmal = true;
+      }
+      // Nach dem Reparieren ist nichts mehr übrig: die Zeile geht von selbst
+      if (!r.stellen.length && this.schmal) this.offen = false;
     } catch (e) {
       console.error('[Spoolpop] Modell-Check:', e);
       this.lauf = null;
@@ -237,6 +247,11 @@ export class ModellCheck {
     const stelle = z.closest<HTMLElement>('[data-stelle]');
     if (z.closest('[data-check="zu"]')) this.schliessen();
     else if (z.closest('[data-check="neu"]')) this.baldPruefen(0);
+    else if (z.closest('[data-check="ansehen"]')) this.oeffnen();
+    else if (z.closest('[data-check="anmalen"]')) {
+      this.schliessen();
+      this.d.anmalen();
+    }
     else if (z.closest('[data-check="alles"]')) {
       this.schliessen();
       this.d.alles?.();
@@ -285,6 +300,13 @@ export class ModellCheck {
       this.d.rot(null, []);
       return;
     }
+    this.karte.classList.toggle('schmal', this.schmal);
+    if (this.schmal) {
+      this.karte.innerHTML = this.schmaleZeile(r, summe);
+      this.standZeigen();
+      this.rotZeigen(r);
+      return;
+    }
     let html = '<h3>Modell-Check<button class="zu" data-check="zu" title="Schließen">×</button></h3>';
     if (this.lauf) html += '<p id="check-stand"></p><div class="rep-fortschritt"><i></i></div>';
     else if (this.fehler) html += '<p>Das hat nicht geklappt.</p><button class="knopf" data-check="neu">Noch einmal prüfen</button>';
@@ -300,11 +322,28 @@ export class ModellCheck {
       if (this.d.alles && r.anzahl.loch + r.anzahl.zacken + r.anzahl.kruemel > 1)
         html += '<button class="knopf" data-check="alles" title="Löcher, Zacken und Krümel im ganzen Modell auf einmal">Löcher, Zacken und Krümel auf einmal</button>';
     }
+    if (!this.lauf && r)
+      html += '<p class="check-selbst">Siehst du selbst noch einen Fehler, zum Beispiel eine Delle?</p><button class="knopf" data-check="anmalen">Kaputte Stelle anmalen</button>';
     html += `<label><input type="checkbox" id="check-auto"${this.auto ? ' checked' : ''} /> Beim Öffnen von selbst prüfen</label>`;
     const rollen = this.karte.scrollTop;
     this.karte.innerHTML = html;
     this.karte.scrollTop = rollen;
     this.standZeigen();
+    this.rotZeigen(r);
+  }
+
+  /** „3 Fehler gefunden“ mit einem Knopf, der gleich repariert */
+  private schmaleZeile(r: Pruefergebnis | null, summe: number): string {
+    const zu = '<button class="zu" data-check="zu" title="Schließen">×</button>';
+    if (!r) return `<b id="check-stand">Ich sehe noch einmal nach …</b>${zu}`;
+    // Mehrere einfache Fehler auf einmal, sonst die wichtigste Stelle
+    const alle = this.d.alles && r.anzahl.loch + r.anzahl.zacken + r.anzahl.kruemel > 1;
+    return `<b title="${zaehlText(r.anzahl)}">${summe} Fehler gefunden</b>
+      <button class="knopf p" ${alle ? 'data-check="alles"' : 'data-beheben="0"'} title="Zeigt passende Reparaturen">Reparieren</button>
+      <button class="knopf" data-check="ansehen" title="Alle Stellen einzeln ansehen">Ansehen</button>${zu}`;
+  }
+
+  private rotZeigen(r: Pruefergebnis | null) {
     if (!r) return this.d.rot(null, []);
     const filamente: number[] = [];
     this.d.rot(this.ecken(r.stellen.filter((s) => s.platte === this.d.platte()), filamente), filamente);

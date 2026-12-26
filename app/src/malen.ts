@@ -22,6 +22,7 @@ import { Freischnittwerkzeug } from './freischnittwerkzeug.ts';
 import { formPinsel, schraegForm, streifenForm, type Form } from './ringformen.ts';
 import { einrasten as randEinrasten, randLinie, randNachziehen, type Randpunkt } from './randgerade.ts';
 
+export type Fuellweite = 'kante' | 'farbe' | 'teil';
 export type Werkzeug = 'ansicht' | 'pinsel' | 'ring' | 'fuellen' | 'pipette' | 'teilen' | 'schneiden' | 'formen' | 'bereich' | 'koerper' | 'biegen' | 'randgerade';
 export type Pinselform = 'kreis' | 'quadrat' | 'kugel' | 'dreieck';
 /** Schneiden: gerade (waagerecht oder Linie), an der Engstelle, frei mit Punkten oder mit einem Körper als Form */
@@ -53,7 +54,9 @@ export interface MalEinstellungen {
   /** Füllen und Ring: an Knicken anhalten */
   kanten: boolean;
   /** Füllen: Knickwinkel in Grad */
-  winkel: number;
+/** Wie weit „Fläche füllen“ geht: bis zum nächsten Knick, bis zur nächsten Farbe oder über das ganze Teil */
+  fuellArt: Fuellweite;
+    winkel: number;
   /** links und rechts gleichzeitig malen */
   symmetrie: boolean;
   schnittweise: Schnittweise;
@@ -141,8 +144,9 @@ export class Maler {
     streifenLaenge: 8,
     randWelle: 8,
     nurFlaeche: true,
+    fuellArt: 'kante',
     kanten: false,
-    winkel: 30,
+    winkel: 25,
     symmetrie: false,
     schnittweise: 'gerade',
     umkehren: false,
@@ -904,7 +908,7 @@ export class Maler {
     if (this.e.werkzeug === 'ring') {
       this.e.schichten = THREE.MathUtils.clamp(this.e.schichten + (hoch ? 1 : -1), 1, 10);
     } else if (this.e.werkzeug === 'fuellen') {
-      this.e.kanten = true;
+      this.e.fuellArt = 'kante';
       this.e.winkel = THREE.MathUtils.clamp(this.e.winkel + (hoch ? 5 : -5), 5, 90);
     } else if (this.e.werkzeug === 'formen') {
       if (this.form.aktiv) return;
@@ -1383,7 +1387,7 @@ export class Maler {
     this.verlauf.beginnen();
     const betroffen: Betroffen = new Map();
     const f = (tb: TeilBemalung) => (radieren ? tb.grund : this.e.filament);
-    const genau = Math.min(h0, h) / 4;
+    const genau = Math.max(Math.min(h0, h) / 4, feinste(this.teileDesObjekts(letzter.e.objektNr)));
     if (this.e.nurFlaeche) {
       // Fläche je Klickpunkt (beim Streifen liegt der erste Klick oft zwischen zwei Streifen)
       for (const t of this.e.ringArt === 'schraeg' ? [letzter] : [letzter, ...this.streifenTreffer(letzter, punkte, g)]) {
@@ -1482,7 +1486,7 @@ export class Maler {
   /** Band zwischen z0 und z1 auf den Teilen färben (genau auf den Schichtgrenzen geteilt) */
   private bandMalen(teile: Netzeintrag[], z0: number, z1: number, farbeFuer: (tb: TeilBemalung) => number, betroffen: Betroffen, nur?: Bereich) {
     const [h0, h] = this.dienste.schichten();
-    const genau = Math.min(h0, h) / 4;
+    const genau = Math.max(Math.min(h0, h) / 4, feinste(teile));
     for (const e of teile) {
       const tb = e.tb;
       const f = farbeFuer(tb);
@@ -1520,16 +1524,18 @@ export class Maler {
 
   private bereichBei(t: Treffer): Bereich {
     const fu = this.fuellerFuer(t.e.tb);
-    return fu.bereich(t.d, schwerpunkt(t), this.e.kanten ? THREE.MathUtils.degToRad(this.e.winkel) : null);
+    if (this.e.fuellArt === 'teil') return fu.ganzesTeil();
+    return fu.bereich(t.d, schwerpunkt(t), this.e.fuellArt === 'kante' ? THREE.MathUtils.degToRad(this.e.winkel) : null);
   }
 
   private fuellVorschau(t: Treffer, radieren: boolean) {
     const fu = this.fuellerFuer(t.e.tb);
     const punkt = schwerpunkt(t);
     const ziel = radieren ? t.e.tb.grund : this.e.filament;
-    const schluessel = `${ziel}|${this.e.kanten}|${this.e.winkel}`;
-    if (this.vorschau && this.vorschau.schluessel === schluessel && imBereich(this.vorschau.b, fu, t.d, punkt)) return;
-    const b = fu.bereich(t.d, punkt, this.e.kanten ? THREE.MathUtils.degToRad(this.e.winkel) : null);
+    const schluessel = `${ziel}|${this.e.fuellArt}|${this.e.winkel}`;
+    const alt = this.vorschau?.schluessel === schluessel ? this.vorschau.b : null;
+    if (alt && (this.e.fuellArt === 'teil' ? alt.tb === t.e.tb : imBereich(alt, fu, t.d, punkt))) return;
+    const b = this.bereichBei(t);
     this.vorschau = { b, schluessel };
     const farbe = new THREE.Color(this.dienste.farbe(ziel)).lerp(new THREE.Color(0xffffff), 0.3);
     const erlaubt = (d: number) => this.bereich.erlaubt(t.e.tb, d);
@@ -1609,6 +1615,24 @@ export class Maler {
 }
 
 // ------------------------------------------------------------ Hilfen
+
+/**
+ * Feiner als so (mm) wird ein Farbrand an diesen Teilen nicht geteilt. Bis 40 cm greift das nicht; ein Modell
+ * von mehreren Metern (falsche Maßeinheit in der Datei) braucht sonst so viele Dreiecke, dass der Speicher ausgeht.
+ */
+function feinste(teile: readonly Netzeintrag[]): number {
+  let g = 0;
+  for (const e of teile) {
+    const P = e.tb.teil.positionen;
+    const [lo, hi] = [[Infinity, Infinity, Infinity], [-Infinity, -Infinity, -Infinity]];
+    for (let i = 0; i < P.length; i++) {
+      if (P[i] < lo[i % 3]) lo[i % 3] = P[i];
+      if (P[i] > hi[i % 3]) hi[i % 3] = P[i];
+    }
+    g = Math.max(g, hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
+  }
+  return g > 400 ? g / 8000 : 0;
+}
 
 /** Fast waagerechte oder senkrechte Linien rasten genau ein (bis 3°) */
 function einrasten(von: Bildpunkt, bis: Bildpunkt): Bildpunkt {
