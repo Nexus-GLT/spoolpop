@@ -19,6 +19,7 @@ pub mod scan;
 pub mod freischnitt;
 pub mod grenzen;
 pub mod heilen;
+mod netztext;
 pub mod schichtweise;
 pub mod schneiden;
 pub mod stl;
@@ -28,6 +29,7 @@ pub mod umzug;
 pub mod verfeinern;
 pub mod verschmelzen;
 
+use std::borrow::Cow;
 use std::fmt;
 use std::path::Path;
 
@@ -314,7 +316,7 @@ fn nach_endung_laden(pfad: &Path) -> Result<Modell, Fehler> {
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_else(|| "Modell".into());
     let ordner = pfad.parent().map(Path::to_path_buf).unwrap_or_default();
-    nach_endung_lesen(&endung, &name, || grenzen::datei_lesen(pfad), |n, vorrat| grenzen::verweis_lesen(&ordner, n, vorrat))
+    nach_endung_lesen(&endung, &name, || grenzen::datei_lesen(pfad).map(Cow::Owned), |n, vorrat| grenzen::verweis_lesen(&ordner, n, vorrat))
 }
 
 /// Lädt ein Modell aus dem Speicher, für die Browser-Fassung ohne Dateisystem. `neben` sind weitere
@@ -327,15 +329,16 @@ pub fn laden_daten(name: &str, daten: &[u8], neben: &[(String, Vec<u8>)]) -> Res
         let (_, inhalt) = neben.iter().find(|(m, _)| m.eq_ignore_ascii_case(gesucht))?;
         vorrat.holen(|max| grenzen::begrenzt_lesen(inhalt.as_slice(), inhalt.len() as u64, max))
     };
-    let mut m = nach_endung_lesen(&endung, name, || grenzen::begrenzt_lesen(daten, daten.len() as u64, grenzen::DATEI_MAX), holen)?;
+    // Kein zweites Mal kopieren, auf dem iPhone zählt jedes MB
+    let mut m = nach_endung_lesen(&endung, name, || grenzen::groesse_pruefen(daten).map(Cow::Borrowed), holen)?;
     m.netz_heilen();
     Ok(m)
 }
 
-fn nach_endung_lesen(
+fn nach_endung_lesen<'d>(
     endung: &str,
     name: &str,
-    datei: impl Fn() -> Result<Vec<u8>, Fehler>,
+    datei: impl Fn() -> Result<Cow<'d, [u8]>, Fehler>,
     verweis: impl Fn(&str, &grenzen::Vorrat) -> Option<Vec<u8>>,
 ) -> Result<Modell, Fehler> {
     match endung {

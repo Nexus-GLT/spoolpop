@@ -153,8 +153,9 @@ impl Kern {
                 let wahl: String = wert(a, "einstellungen")?;
                 let name = ausgabename(&self.offen()?.name);
                 let e = export::bambu_projekt(self.aktiv()?, Einstellungen::aus_text(&wahl)).map_err(|e| e.to_string())?;
-                let mut aus = kopf(b"FWS1", &json!({ "name": name, "hinweise": e.hinweise }))?;
-                aus.extend_from_slice(&e.daten);
+                // Kopf vorne einschieben statt beides in einen dritten Puffer zu kopieren
+                let mut aus = e.daten;
+                aus.splice(0..0, kopf(b"FWS1", &json!({ "name": name, "hinweise": e.hinweise }))?);
                 Ok(Antwort::Bytes(aus))
             }
             "quelle_setzen" => {

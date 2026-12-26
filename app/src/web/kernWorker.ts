@@ -62,6 +62,7 @@ async function arbeiten(a: Auftrag): Promise<Antwort> {
     const name = hinein(k, text.encode(a.befehl));
     const angaben = hinein(k, text.encode(JSON.stringify(a.angaben ?? {})));
     const roh = hinein(k, a.roh ?? new Uint8Array());
+    a.roh = undefined; // liegt jetzt im Kern, hier wäre es nur doppelt
     const art = k.rufen(...name, ...angaben, ...roh);
     const daten = heraus(k);
     if (art === 1) return { nr: a.nr, bytes: daten.buffer };

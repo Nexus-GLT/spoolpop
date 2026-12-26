@@ -8,6 +8,7 @@ use std::io::Cursor;
 use roxmltree::{Document, Node, ParsingOptions};
 
 use crate::grenzen::{self, begrenzt_lesen, kurz, Vorrat, Zaehler};
+use crate::netztext::{self, Dreiecke, Gerippe};
 use crate::{bemalung, format_fehler, grundfilamente, haeufigstes, hex_farbe, Fehler, Filament, Modell, Platte, Quelle, Teil};
 
 /// 3MF-Transformation: 3×3-Drehanteil zeilenweise, dann Verschiebung (Zeilenvektor-Konvention).
@@ -121,6 +122,11 @@ impl<'a> Archiv<'a> {
 
 fn xml<'a>(text: &'a str, zaehler: &Zaehler) -> Result<Document<'a>, Fehler> {
     grenzen::xml_pruefen(text, zaehler)?;
+    xml_baum(text)
+}
+
+/// Nur für Text, der schon durch `grenzen::xml_pruefen` ging
+fn xml_baum(text: &str) -> Result<Document<'_>, Fehler> {
     // Eine DTD kann winzige Dateien auf Gigabytes aufblasen, 3MF verbietet sie ohnehin
     let optionen = ParsingOptions { allow_dtd: false, ..ParsingOptions::default() };
     Document::parse_with_options(text, optionen).map_err(|e| format_fehler(format!("XML: {}", kurz(&e.to_string()))))
@@ -145,9 +151,9 @@ fn zahl<T: std::str::FromStr>(text: Option<&str>) -> Option<T> {
 struct Netz {
     punkte: Vec<[f64; 3]>,
     dreiecke: Vec<[u32; 3]>,
-    /// Farbverweis je Dreieck (Ressource, Index)
+    /// Farbverweis je Dreieck (Ressource, Index). Leer, wenn keines eine Farbe hat.
     farbe: Vec<Option<(u32, u32)>>,
-    /// Bemalung je Dreieck (Bambu `paint_color` oder Prusa `mmu_segmentation`)
+    /// Bemalung je Dreieck (Bambu `paint_color` oder Prusa `mmu_segmentation`). Leer, wenn keines bemalt ist.
     bemalung: Vec<Option<Box<str>>>,
     /// Länge aller Bemalungstexte zusammen
     bemalung_zeichen: usize,
@@ -182,7 +188,18 @@ struct ModellDatei {
 }
 
 fn modelldatei_lesen(text: &str, zaehler: &Zaehler) -> Result<ModellDatei, Fehler> {
-    let doc = xml(text, zaehler)?;
+    grenzen::xml_pruefen(text, zaehler)?;
+    if let Some(mut g) = netztext::trennen(text) {
+        let gerippe = std::mem::take(&mut g.text);
+        // Bei einem Fehler liest der XML-Leser alles, dann stimmt auch die Stelle in der Meldung
+        if let Ok(datei) = xml_baum(&gerippe).and_then(|doc| modelldatei_auswerten(&doc, &mut g)) {
+            return Ok(datei);
+        }
+    }
+    modelldatei_auswerten(&xml_baum(text)?, &mut Gerippe::default())
+}
+
+fn modelldatei_auswerten(doc: &Document, gelesen: &mut Gerippe) -> Result<ModellDatei, Fehler> {
     let wurzel = doc.root_element();
     let mut datei = ModellDatei::default();
     for m in kinder(wurzel, "metadata") {
@@ -216,7 +233,7 @@ fn modelldatei_lesen(text: &str, zaehler: &Zaehler) -> Result<ModellDatei, Fehle
                         _ => None,
                     };
                     let inhalt = if let Some(netz) = kinder(k, "mesh").next() {
-                        Inhalt::Netz(netz_lesen(netz, standardfarbe)?)
+                        Inhalt::Netz(netz_lesen(netz, standardfarbe, gelesen)?)
                     } else if let Some(komp) = kinder(k, "components").next() {
                         let mut liste = Vec::new();
                         for c in kinder(komp, "component") {
@@ -261,34 +278,53 @@ fn teilpfad(pfad: &str) -> Result<String, Fehler> {
     Ok(pfad.to_string())
 }
 
-fn netz_lesen(netz: Node, standardfarbe: Option<(u32, u32)>) -> Result<Netz, Fehler> {
+fn netz_lesen(netz: Node, standardfarbe: Option<(u32, u32)>, gelesen: &mut Gerippe) -> Result<Netz, Fehler> {
     let mut n = Netz::default();
     if let Some(v) = kinder(netz, "vertices").next() {
-        for p in kinder(v, "vertex") {
-            let k = |a| zahl::<f64>(attr(&p, a)).ok_or_else(|| format_fehler("Punkt ohne Koordinate"));
-            n.punkte.push([k("x")?, k("y")?, k("z")?]);
+        match gelesen.punkte.remove(&v.range().start) {
+            Some(punkte) => n.punkte = punkte,
+            None => {
+                for p in kinder(v, "vertex") {
+                    let k = |a| zahl::<f64>(attr(&p, a)).ok_or_else(|| format_fehler("Punkt ohne Koordinate"));
+                    n.punkte.push([k("x")?, k("y")?, k("z")?]);
+                }
+            }
         }
     }
     let anzahl = n.punkte.len() as u32;
     if let Some(t) = kinder(netz, "triangles").next() {
-        for d in kinder(t, "triangle") {
-            let ecke = |a| zahl::<u32>(attr(&d, a)).filter(|i| *i < anzahl);
-            let (Some(a), Some(b), Some(c)) = (ecke("v1"), ecke("v2"), ecke("v3")) else {
-                return Err(format_fehler("Dreieck verweist auf fehlenden Punkt"));
-            };
-            n.dreiecke.push([a, b, c]);
-            let farbe = match zahl::<u32>(attr(&d, "pid")) {
-                Some(pid) => Some((pid, zahl(attr(&d, "p1")).or(standardfarbe.map(|s| s.1)).unwrap_or(0))),
-                None => standardfarbe.map(|(pid, i)| (pid, zahl(attr(&d, "p1")).unwrap_or(i))),
-            };
-            n.farbe.push(farbe);
-            let bemalung = attr(&d, "paint_color").or_else(|| attr(&d, "mmu_segmentation"));
-            n.bemalung_zeichen += bemalung.map_or(0, str::len);
-            n.bemalung.push(bemalung.filter(|b| !b.is_empty()).map(Into::into));
+        let d = match gelesen.dreiecke.remove(&t.range().start) {
+            Some(d) => d,
+            None => {
+                let mut alle = Dreiecke::default();
+                for d in kinder(t, "triangle") {
+                    let ecke = |a| zahl::<u32>(attr(&d, a)).ok_or_else(|| format_fehler(FEHLENDER_PUNKT));
+                    let bemalung = attr(&d, "paint_color").or_else(|| attr(&d, "mmu_segmentation"));
+                    alle.dazu([ecke("v1")?, ecke("v2")?, ecke("v3")?], (zahl(attr(&d, "pid")), zahl(attr(&d, "p1"))), bemalung);
+                }
+                alle
+            }
+        };
+        if d.ecken.iter().flatten().any(|i| *i >= anzahl) {
+            return Err(format_fehler(FEHLENDER_PUNKT));
         }
+        let farbe = |(pid, p1): (Option<u32>, Option<u32>)| match pid {
+            Some(pid) => Some((pid, p1.or(standardfarbe.map(|s| s.1)).unwrap_or(0))),
+            None => standardfarbe.map(|(pid, i)| (pid, p1.unwrap_or(i))),
+        };
+        n.farbe = if d.farbe.is_empty() && standardfarbe.is_some() {
+            vec![standardfarbe; d.ecken.len()]
+        } else {
+            d.farbe.into_iter().map(farbe).collect()
+        };
+        n.dreiecke = d.ecken;
+        n.bemalung = d.bemalung;
+        n.bemalung_zeichen = d.zeichen;
     }
     Ok(n)
 }
+
+const FEHLENDER_PUNKT: &str = "Dreieck verweist auf fehlenden Punkt";
 
 // ---------------------------------------------------------------- Bambu-Zusatzdateien
 
@@ -724,13 +760,14 @@ pub fn lesen(daten: &[u8], name: &str) -> Result<Modell, Fehler> {
             .take(254)
             .map(|(c, _)| Filament { farbe: *c, name: crate::farbe_hex(*c), typ: String::new() })
             .collect();
-        let ohne = farbe_je_teil.iter().flatten().any(Option::is_none);
+        // Eine leere Liste heißt: kein Dreieck dieses Teils hat eine Farbe
+        let ohne = teile.iter().zip(&farbe_je_teil).any(|(t, f)| f.len() < t.filament.len() || f.iter().any(Option::is_none));
         if ohne {
             f.push(Filament { farbe: [200, 200, 200], name: "ohne Farbe".into(), typ: String::new() });
         }
         let ohne_nr = f.len() as u8;
         for (t, farben) in teile.iter_mut().zip(&farbe_je_teil) {
-            for (ziel, c) in t.filament.iter_mut().zip(farben) {
+            for (ziel, c) in t.filament.iter_mut().zip(farben.iter().chain(std::iter::repeat(&None))) {
                 *ziel = match c {
                     Some(c) => nummer.get(c).copied().unwrap_or(1),
                     None => ohne_nr,

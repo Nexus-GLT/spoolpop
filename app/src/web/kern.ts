@@ -2,7 +2,7 @@
 // Rechenbefehle gehen an den Rechenkern im Worker, alles mit Dateien macht der Browser selbst.
 
 import type { Antwort } from './kernWorker.ts';
-import { ablegen, holen, loeschen, SICHERUNG } from './ablage.ts';
+import { ablegen, benutzt, holen, loeschen, SICHERUNG } from './ablage.ts';
 import { weitergeben } from './weitergeben.ts';
 
 const worker = new Worker(new URL('./kernWorker.ts', import.meta.url), { type: 'module' });
@@ -30,11 +30,12 @@ worker.onerror = (e) => {
   offen.clear();
 };
 
-function rechnen<T>(befehl: string, angaben: unknown = {}, roh?: Uint8Array): Promise<T> {
+/** Mit `abgeben` wandert `roh` ohne Kopie zum Rechenkern und ist hier danach leer. */
+function rechnen<T>(befehl: string, angaben: unknown = {}, roh?: Uint8Array, abgeben = false): Promise<T> {
   return new Promise((fertig, fehler) => {
     const nr = ++zaehler;
     offen.set(nr, { fertig: fertig as (w: unknown) => void, fehler });
-    worker.postMessage({ nr, befehl, angaben, roh });
+    worker.postMessage({ nr, befehl, angaben, roh }, abgeben && roh ? [roh.buffer] : []);
   });
 }
 
@@ -59,10 +60,10 @@ const imBrowser: Record<string, (a: Record<string, unknown>) => Promise<unknown>
   async modell_laden({ pfad }) {
     const e = await holen(String(pfad));
     if (!e) throw 'Diese Datei ist nicht mehr da. Bitte noch einmal öffnen.';
-    for (const n of e.neben ?? []) await rechnen('datei_daneben', { name: n.name }, new Uint8Array(n.daten));
+    for (const n of e.neben ?? []) await rechnen('datei_daneben', { name: n.name }, new Uint8Array(n.daten), true);
     // Die Sicherung heißt wie die Datei, aus der sie entstanden ist (quelle_setzen kommt danach)
-    const daten = await rechnen<ArrayBuffer>('modell_laden', { pfad: e.name }, new Uint8Array(e.daten));
-    if (e.name !== SICHERUNG) void ablegen({ ...e, zeit: Date.now() });
+    const daten = await rechnen<ArrayBuffer>('modell_laden', { pfad: e.name }, new Uint8Array(e.daten), true);
+    if (e.name !== SICHERUNG) void benutzt(e.name);
     return daten;
   },
   async beispiel_ablegen() {

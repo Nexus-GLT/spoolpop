@@ -557,6 +557,75 @@ pub fn bambu_projekt(modell: &Modell, wahl: Einstellungen) -> Result<Ergebnis, F
     bambu_projekt_fuer(modell, wahl, crate::drucker::aktuell())
 }
 
+/// Eine Netzdatei im Projekt. Die Dreiecke entstehen erst beim Schreiben.
+struct Netzdatei {
+    name: String,
+    /// (Nummer im Projekt, Platz in `Modell::teile`)
+    teile: Vec<(u32, usize)>,
+    mitte: [f32; 3],
+    spiegeln: bool,
+}
+
+impl Netzdatei {
+    /// Schreibt die Datei und meldet, wie viele fein bemalte Dreiecke vereinfacht wurden.
+    fn schreiben(&self, modell: &Modell, aus: &mut impl std::io::Write) -> std::io::Result<usize> {
+        let (mitte, spiegeln) = (self.mitte, self.spiegeln);
+        let sx = if spiegeln { -1.0 } else { 1.0 };
+        let mut vereinfacht = 0usize;
+        write!(
+            aus,
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<model unit=\"millimeter\" xml:lang=\"en-US\" xmlns=\"{NS_KERN}\" \
+             xmlns:BambuStudio=\"{NS_BAMBU}\" xmlns:p=\"{NS_PROD}\" requiredextensions=\"p\">\n \
+             <metadata name=\"BambuStudio:3mfVersion\">1</metadata>\n <resources>\n"
+        )?;
+        for &(tid, i) in &self.teile {
+            let t = &modell.teile[i];
+            write!(
+                aus,
+                "  <object id=\"{tid}\" p:UUID=\"{}\" type=\"model\">\n   <mesh>\n    <vertices>\n",
+                uuid(tid, UUID_TEIL)
+            )?;
+            for p in &t.positionen {
+                writeln!(
+                    aus,
+                    "     <vertex x=\"{}\" y=\"{}\" z=\"{}\"/>",
+                    zahl(sx * (p[0] - mitte[0])),
+                    zahl(p[1] - mitte[1]),
+                    zahl(p[2] - mitte[2])
+                )?;
+            }
+            aus.write_all(b"    </vertices>\n    <triangles>\n")?;
+            for (d, ecken) in t.dreiecke.iter().enumerate() {
+                let (b, c) = if spiegeln { (ecken[2], ecken[1]) } else { (ecken[1], ecken[2]) };
+                write!(aus, "     <triangle v1=\"{}\" v2=\"{b}\" v3=\"{c}\"", ecken[0])?;
+                // Ursprüngliche Bemalung bleibt erhalten (feine Unterteilungen), sonst einfache Kodierung
+                let mut original = t.bemalung.get(d).and_then(|b| b.as_deref());
+                if t.bemalung_gespiegelt && !spiegeln {
+                    // Unterteilung passt nicht zur Eckenreihenfolge: nur einfarbige Dreiecke übernehmen
+                    if original.and_then(bemalung::auswerten).is_some_and(|a| a.geteilt) {
+                        original = None;
+                        vereinfacht += 1;
+                    }
+                }
+                let f = t.filament[d];
+                match original {
+                    Some(text) => {
+                        write!(aus, " paint_color=\"{}\"", xml_text(text))?;
+                    }
+                    None if f != t.grund => {
+                        write!(aus, " paint_color=\"{}\"", bemalung::kodieren_einfach(f))?;
+                    }
+                    None => {}
+                }
+                aus.write_all(b"/>\n")?;
+            }
+            aus.write_all(b"    </triangles>\n   </mesh>\n  </object>\n")?;
+        }
+        aus.write_all(b" </resources>\n <build/>\n</model>\n")?;
+        Ok(vereinfacht)
+    }
+}
+
 /// Schreibt das Modell als Bambu-Projekt für einen bestimmten Drucker.
 pub fn bambu_projekt_fuer(modell: &Modell, wahl: Einstellungen, drucker: &Drucker) -> Result<Ergebnis, Fehler> {
     let mut hinweise = Vec::new();
@@ -568,7 +637,7 @@ pub fn bambu_projekt_fuer(modell: &Modell, wahl: Einstellungen, drucker: &Drucke
         objekte.entry(t.objekt_nr).or_default().push(i);
     }
 
-    let mut dateien: Vec<(String, String)> = Vec::new();
+    let mut netze: Vec<Netzdatei> = Vec::new();
     let mut haupt_objekte = String::new();
     let mut bauteile = String::new();
     let mut rels = String::new();
@@ -599,57 +668,16 @@ pub fn bambu_projekt_fuer(modell: &Modell, wahl: Einstellungen, drucker: &Drucke
         let spiegeln = teil_idx.iter().all(|&i| modell.teile[i].bemalung_gespiegelt);
         let sx = if spiegeln { -1.0 } else { 1.0 };
 
-        let mut teil_xml = String::new();
         let mut komponenten = String::new();
         let mut teile_cfg = String::new();
         let mut flaechen = 0usize;
-        let mut teil_ids = Vec::new();
+        let mut teile = Vec::new();
         for &i in teil_idx {
             let t = &modell.teile[i];
             let tid = naechste_id;
             naechste_id += 1;
-            teil_ids.push(tid);
+            teile.push((tid, i));
             flaechen += t.dreiecke.len();
-            let _ = write!(
-                teil_xml,
-                "  <object id=\"{tid}\" p:UUID=\"{}\" type=\"model\">\n   <mesh>\n    <vertices>\n",
-                uuid(tid, UUID_TEIL)
-            );
-            for p in &t.positionen {
-                let _ = writeln!(
-                    teil_xml,
-                    "     <vertex x=\"{}\" y=\"{}\" z=\"{}\"/>",
-                    zahl(sx * (p[0] - mitte[0])),
-                    zahl(p[1] - mitte[1]),
-                    zahl(p[2] - mitte[2])
-                );
-            }
-            teil_xml.push_str("    </vertices>\n    <triangles>\n");
-            for (d, ecken) in t.dreiecke.iter().enumerate() {
-                let (b, c) = if spiegeln { (ecken[2], ecken[1]) } else { (ecken[1], ecken[2]) };
-                let _ = write!(teil_xml, "     <triangle v1=\"{}\" v2=\"{b}\" v3=\"{c}\"", ecken[0]);
-                // Ursprüngliche Bemalung bleibt erhalten (feine Unterteilungen), sonst einfache Kodierung
-                let mut original = t.bemalung.get(d).and_then(|b| b.as_deref());
-                if t.bemalung_gespiegelt && !spiegeln {
-                    // Unterteilung passt nicht zur Eckenreihenfolge: nur einfarbige Dreiecke übernehmen
-                    if original.and_then(bemalung::auswerten).is_some_and(|a| a.geteilt) {
-                        original = None;
-                        vereinfacht += 1;
-                    }
-                }
-                let f = t.filament[d];
-                match original {
-                    Some(text) => {
-                        let _ = write!(teil_xml, " paint_color=\"{}\"", xml_text(text));
-                    }
-                    None if f != t.grund => {
-                        let _ = write!(teil_xml, " paint_color=\"{}\"", bemalung::kodieren_einfach(f));
-                    }
-                    None => {}
-                }
-                teil_xml.push_str("/>\n");
-            }
-            teil_xml.push_str("    </triangles>\n   </mesh>\n  </object>\n");
 
             let pfad = format!("/3D/Objects/object_{nr}.model");
             let _ = writeln!(
@@ -672,14 +700,7 @@ pub fn bambu_projekt_fuer(modell: &Modell, wahl: Einstellungen, drucker: &Drucke
         }
 
         let datei = format!("3D/Objects/object_{nr}.model");
-        dateien.push((
-            datei.clone(),
-            format!(
-                "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<model unit=\"millimeter\" xml:lang=\"en-US\" xmlns=\"{NS_KERN}\" \
-                 xmlns:BambuStudio=\"{NS_BAMBU}\" xmlns:p=\"{NS_PROD}\" requiredextensions=\"p\">\n \
-                 <metadata name=\"BambuStudio:3mfVersion\">1</metadata>\n <resources>\n{teil_xml} </resources>\n <build/>\n</model>\n"
-            ),
-        ));
+        netze.push(Netzdatei { name: datei.clone(), teile, mitte, spiegeln });
         let _ = writeln!(rels, " <Relationship Target=\"/{datei}\" Id=\"rel-{nr}\" Type=\"{REL_3DMODELL}\"/>");
 
         let oid = naechste_id;
@@ -717,11 +738,7 @@ pub fn bambu_projekt_fuer(modell: &Modell, wahl: Einstellungen, drucker: &Drucke
         }
     }
 
-    if vereinfacht > 0 {
-        hinweise.push(format!(
-            "{vereinfacht} fein bemalte Dreiecke in gespiegelten Teilen wurden vereinfacht gespeichert (jeweils in der Hauptfarbe)."
-        ));
-    }
+    let vor_hilfsteilen = hinweise.len();
     if modell.hinweise.iter().any(|h| h.contains("Hilfsteile")) {
         hinweise.push("Hilfsteile wie Modifier und Stützsperren sind im gespeicherten Projekt nicht enthalten.".into());
     }
@@ -765,15 +782,13 @@ pub fn bambu_projekt_fuer(modell: &Modell, wahl: Einstellungen, drucker: &Drucke
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">\n{rels}</Relationships>\n"
     );
 
-    let mut alle: Vec<(String, String)> = vec![
-        ("[Content_Types].xml".into(), INHALTSTYPEN.into()),
-        ("_rels/.rels".into(), wurzel_rels),
-        ("3D/3dmodel.model".into(), haupt),
-        ("3D/_rels/3dmodel.model.rels".into(), modell_rels),
+    let vorne = [
+        ("[Content_Types].xml", INHALTSTYPEN.to_string()),
+        ("_rels/.rels", wurzel_rels),
+        ("3D/3dmodel.model", haupt),
+        ("3D/_rels/3dmodel.model.rels", modell_rels),
     ];
-    alle.extend(dateien);
-    alle.push(("Metadata/model_settings.config".into(), modell_settings));
-    alle.push(("Metadata/project_settings.config".into(), einstellungen));
+    let hinten = [("Metadata/model_settings.config", modell_settings), ("Metadata/project_settings.config", einstellungen)];
 
     let mut puffer = std::io::Cursor::new(Vec::new());
     {
@@ -781,12 +796,30 @@ pub fn bambu_projekt_fuer(modell: &Modell, wahl: Einstellungen, drucker: &Drucke
         let optionen = zip::write::SimpleFileOptions::default()
             .compression_method(zip::CompressionMethod::Deflated)
             .large_file(false);
-        for (name, inhalt) in &alle {
-            zip.start_file(name.as_str(), optionen)
-                .map_err(|e| Fehler::Format(format!("ZIP: {e}")))?;
+        let anfangen = |zip: &mut zip::ZipWriter<_>, name: &str| {
+            zip.start_file(name, optionen).map_err(|e| Fehler::Format(format!("ZIP: {e}")))
+        };
+        for (name, inhalt) in &vorne {
+            anfangen(&mut zip, name)?;
+            zip.write_all(inhalt.as_bytes()).map_err(Fehler::Datei)?;
+        }
+        // Netze stückweise: als ganzer Text wären sie bei großen Modellen mehrere Hundert MB
+        for n in &netze {
+            anfangen(&mut zip, &n.name)?;
+            let mut stueck = std::io::BufWriter::with_capacity(64 * 1024, &mut zip);
+            vereinfacht += n.schreiben(modell, &mut stueck).map_err(Fehler::Datei)?;
+            stueck.flush().map_err(Fehler::Datei)?;
+        }
+        for (name, inhalt) in &hinten {
+            anfangen(&mut zip, name)?;
             zip.write_all(inhalt.as_bytes()).map_err(Fehler::Datei)?;
         }
         zip.finish().map_err(|e| Fehler::Format(format!("ZIP: {e}")))?;
+    }
+    if vereinfacht > 0 {
+        hinweise.insert(vor_hilfsteilen, format!(
+            "{vereinfacht} fein bemalte Dreiecke in gespiegelten Teilen wurden vereinfacht gespeichert (jeweils in der Hauptfarbe)."
+        ));
     }
     Ok(Ergebnis { daten: puffer.into_inner(), hinweise })
 }

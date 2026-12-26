@@ -66,16 +66,28 @@ pub(crate) fn koordinate_ok(p: [f32; 3]) -> bool {
 
 // ---------------------------------------------------------------- Dateien lesen
 
+const VORSCHUSS_MAX: u64 = 256 << 20;
+
 /// Liest höchstens `max` Bytes. `angegeben` ist die Größe laut Verzeichnis; ihr wird nicht vertraut.
 pub(crate) fn begrenzt_lesen(quelle: impl Read, angegeben: u64, max: u64) -> Result<Vec<u8>, Fehler> {
     let fehler = || zu_gross("ausgepackt nimmt ihr Inhalt zu viel Speicher ein");
     if angegeben > max {
         return Err(fehler());
     }
-    let mut daten = Vec::new();
+    // Gleich passend holen: beim Wachsen in Sprüngen läge der Inhalt zwischendurch doppelt da.
+    // Eine gelogene Angabe kostet höchstens diesen Vorschuss.
+    let mut daten = Vec::with_capacity(angegeben.min(VORSCHUSS_MAX) as usize);
     quelle.take(max + 1).read_to_end(&mut daten).map_err(Fehler::Datei)?;
     if daten.len() as u64 > max {
         return Err(fehler());
+    }
+    Ok(daten)
+}
+
+/// Für Daten, die schon im Speicher liegen
+pub(crate) fn groesse_pruefen(daten: &[u8]) -> Result<&[u8], Fehler> {
+    if daten.len() as u64 > DATEI_MAX {
+        return Err(zu_gross(&format!("die Datei ist größer als {} MB", DATEI_MAX >> 20)));
     }
     Ok(daten)
 }
