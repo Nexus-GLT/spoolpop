@@ -587,6 +587,7 @@ body.touch[data-stufe='arbeit'] .check.schmal {
 }
 body.touch:is([data-form='hoch'], [data-form='flach']) .check.schmal:not([hidden]) ~ .meldung {
   bottom: 74px;
+}
 /* Der Modell-Check gehört zum Ansehen. Beim Aussuchen und Arbeiten bleibt das Modell frei. */
 body.touch:is([data-stufe='arbeit'], [data-stufe='wahl'][data-blatt='werkzeug']) .check {
   display: none;
