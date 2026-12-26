@@ -11,7 +11,7 @@ Dieselbe Oberfläche wie im Programm, nur ohne Tauri. Der Rechenkern läuft als 
 
 - `app/web-kern/`: Rechenkern mit denselben Befehlen wie `src-tauri/src/main.rs` (ein Test vergleicht die Listen).
 - `app/src/web/`: ersetzt die Tauri-Pakete (`vite.config.ts`, `--mode web`). Dateien liegen in der Ablage des Browsers, hinaus gehen sie nur über „Teilen“ oder „Sichern“. `offline.js` lässt die Seite ohne Internet starten.
-- `app/src/touch/`: `gesten.ts` macht aus Fingern und Stift Mausbewegungen, `anordnung.ts` und `touch.css` verteilen dieselben Knöpfe für iPad und iPhone, `worte.ts` schreibt Texte von Maus auf Finger um. Die Werkzeuge bleiben unverändert.
+- `app/src/touch/`: `gesten.ts` macht aus Fingern und Stift Mausbewegungen, `anordnung.ts` und `touch.css` verteilen dieselben Knöpfe für iPad und iPhone, `worte.ts` schreibt Texte von Maus auf Finger um. Auf kleinen Schirmen gilt: erst eine Funktion aussuchen, dann verschwinden alle Menüs bis „Fertig“. Die Werkzeuge bleiben unverändert.
 - Im Rechenkern deshalb außerhalb von Tests kein `Instant::now()` und keine Dateizugriffe auf Rechenwegen: Beides gibt es im Browser nicht.
 - Bauen: einmal `rustup target add wasm32-unknown-unknown`, dann in `app/`: `npm run web:build`. Prüfen: `werkzeuge/web-klicktest.cjs` (Aufruf steht oben in der Datei).
 - Noch offen: Probe in echtem Safari, große Modelle auf dem iPhone, Stimme der Vorführungen (Sätze über die Maus bleiben stumm und stehen nur da).

@@ -26,10 +26,10 @@ const REGELN: [RegExp, string][] = [
   [/suchst du dir rechts eine Farbe aus/g, 'suchst du dir bei „Farben“ eine Farbe aus'],
   [/Fahr mit der Maus über das Modell, dann leuchtet die Schicht darunter\./g, 'Tipp auf eine Stelle, dann leuchtet die Schicht dort.'],
   // Statt Bambu Studio zu öffnen, entsteht hier eine Datei zum Weitergeben
-  [/Jetzt oben rechts „In Bambu Studio öffnen“/g, 'Jetzt oben „Fertig“'],
-  [/gibt „Bambu Studio“ das Modell an den Drucker/g, 'macht „Fertig“ daraus die Datei zum Drucken'],
-  [/In Bambu Studio öffnen/g, 'Fertig'],
-  [/^Bambu Studio$/, 'Fertig'],
+  [/Jetzt oben rechts „In Bambu Studio öffnen“/g, 'Jetzt oben „Speichern“'],
+  [/gibt „Bambu Studio“ das Modell an den Drucker/g, 'macht „Speichern“ daraus die Datei zum Drucken'],
+  [/In Bambu Studio öffnen/g, 'Speichern'],
+  [/^Bambu Studio$/, 'Speichern'],
   [/Speichere für Bambu Studio …/g, 'Speichere …'],
   // Tasten gibt es nicht
   [/ ?\((Strg|Esc|Enter|Entf|Taste|Umschalt|wie Umschalt|oder mit der Maus)[^()]*\)/g, ''],

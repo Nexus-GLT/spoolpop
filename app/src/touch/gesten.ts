@@ -2,7 +2,7 @@
 // eine passende Mausbewegung:
 //   ein Finger            = Werkzeug benutzen (links); neben dem Modell dreht das die Ansicht
 //   ein Finger, „Drehen“  = Ansicht drehen, auch über dem Modell (mittlere Taste)
-//   zwei Finger           = schieben und zoomen
+//   zwei Finger           = zoomen, dazu mit Werkzeug drehen, ohne Werkzeug schieben
 //   lange drücken         = Rechtsklick, wo er beim Zeichnen gebraucht wird (Punkt zurück, festhalten)
 //   Stift                 = Werkzeug; solange er benutzt wird, bewegen Finger nur die Ansicht
 
@@ -38,6 +38,8 @@ type Lage =
 export class Gesten {
   /** Knopf „Drehen“: ein Finger bewegt nur die Ansicht */
   nurAnsicht = false;
+  /** Es wird nur angesehen und ausgesucht, kein Werkzeug soll etwas ändern */
+  ruht = false;
   /** Knopf „Mehrere“: Antippen wählt dazu (wie Strg+Klick) */
   mehrere = false;
   private lage: Lage = { art: 'ruhe' };
@@ -51,6 +53,18 @@ export class Gesten {
     private readonly verlauf: { stand: number },
     private readonly rueckgaengig: () => void,
   ) {
+    // Ein Finger bleibt von selbst bei der Fläche, auf der er aufkam. Festhalten ist unnötig, und Safari
+    // bricht dabei mit einem Fehler ab, wenn die Berührung schon vorbei ist (Antippen, Abbruch).
+    const l = ansicht.leinwand;
+    for (const name of ['setPointerCapture', 'releasePointerCapture'] as const) {
+      l[name] = (id: number) => {
+        try {
+          Element.prototype[name].call(l, id);
+        } catch {
+          // Berührung schon vorbei
+        }
+      };
+    }
     const fang = { capture: true } as const;
     const ab = (typ: 'pointerdown' | 'pointermove' | 'pointerup' | 'pointercancel', tun: (e: PointerEvent) => void) =>
       rahmen.addEventListener(
@@ -153,7 +167,7 @@ export class Gesten {
   /** Bewegt der Finger nur die Ansicht? */
   private nurDrehen(f: Zeiger) {
     if (f.art === 'pen') return false;
-    return this.nurAnsicht || performance.now() - this.stiftZuletzt < STIFT_MERKEN_MS;
+    return this.nurAnsicht || this.ruht || performance.now() - this.stiftZuletzt < STIFT_MERKEN_MS;
   }
 
   /** Aus dem Warten ins Ziehen, sobald klar ist, dass kein zweiter Finger kommt */
@@ -219,9 +233,29 @@ export class Gesten {
     for (const u of l.uhren) window.clearTimeout(u);
   }
 
+  private drehen(seite: number, hoch: number) {
+    const { kamera, steuerung } = this.ansicht;
+    const weg = kamera.position.clone().sub(steuerung.target);
+    weg.applyAxisAngle(kamera.up, -seite);
+    const neigung = weg.angleTo(kamera.up);
+    // Nicht über den Pol kippen, sonst steht das Modell kopf
+    const ziel = Math.min(Math.PI - 0.02, Math.max(0.02, neigung - hoch));
+    const achse = kamera.up.clone().cross(weg).normalize();
+    weg.applyAxisAngle(achse, ziel - neigung);
+    kamera.position.copy(steuerung.target).add(weg);
+    kamera.lookAt(steuerung.target);
+  }
+
   private schwenken(von: [Punkt, Punkt], nach: [Punkt, Punkt]) {
     const { kamera, steuerung, leinwand } = this.ansicht;
     const r = leinwand.getBoundingClientRect();
+    if (!this.nurAnsicht && !this.ruht && this.maler.e.werkzeug !== 'ansicht') {
+      // Beim Arbeiten gehört ein Finger dem Werkzeug, also drehen zwei. Zoomen geht weiter um ihre Mitte.
+      const dx = (nach[0].x + nach[1].x - von[0].x - von[1].x) / 2;
+      const dy = (nach[0].y + nach[1].y - von[0].y - von[1].y) / 2;
+      this.drehen((dx * 2 * Math.PI) / r.height, (dy * 2 * Math.PI) / r.height);
+      nach = nach.map((p) => ({ x: p.x - dx, y: p.y - dy })) as [Punkt, Punkt];
+    }
     kamera.updateMatrixWorld();
     const m = kamera.matrixWorld.elements;
     const richtung = kamera.position.clone().sub(steuerung.target);

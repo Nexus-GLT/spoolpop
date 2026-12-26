@@ -1,7 +1,12 @@
 // Anordnung für iPad und iPhone. Es sind dieselben Knöpfe wie am PC, nur anders verteilt (touch.css):
 //   breit  iPad quer: Aufgaben links, Werkzeuge daneben, Farben rechts
-//   hoch   iPad und iPhone hochkant: Aufgaben unten, darüber ein Blatt mit Werkzeugen oder Farben
-//   flach  iPhone quer: Aufgaben links, Werkzeuge oder Farben klappen neben dem Modell auf
+//   hoch   iPad und iPhone hochkant: Aufgaben unten
+//   flach  iPhone quer: Aufgaben links
+//
+// Auf den kleinen Schirmen (hoch, flach) gibt es zwei Stufen (data-stufe):
+//   wahl    Aufgabe antippen, Funktion aussuchen. Das Modell lässt sich dabei nur ansehen.
+//   arbeit  Genau diese Funktion. Alle Menüs sind weg, unten steht nur eine schmale Leiste.
+//           „Fertig“ führt zurück zur Wahl.
 
 import { symbolSetzen, type SymbolName } from '../symbole.ts';
 
@@ -17,7 +22,13 @@ export function formFuer(breite: number, hoehe: number): Form {
 const NAECHSTE =
   '#bereich-schliessen, #biegen-uebernehmen, #koerper-hinzufuegen, #bereich-neu-fuellen, #einfach [data-tat="uebernehmen"], #einfach [data-tat="vorschlaege"], #frei-schnitt .knopf.p';
 /** Diese Felder brauchen Regler oder eine Auswahl: dafür geht das Blatt von selbst auf */
-const AUFKLAPPEN = ['schnitt-entwurf', 'bereich-aktionen'];
+const AUFKLAPPEN = ['#schnitt-entwurf', '#bereich-aktionen', '#putzen', '#scan', '#einfach .vorschlaege'];
+/** Eine Vorschau, die erst noch angenommen werden muss. Wer jetzt aufhört, verwirft sie. */
+const VORSCHAU = '#biegen-uebernehmen, #einfach [data-tat="uebernehmen"]';
+/** Werkzeuge, bei denen die gewählte Farbe zählt */
+const MIT_FARBE = new Set(['pinsel', 'fuellen', 'ring', 'farbwechsel', 'bereich', 'koerper']);
+/** Regler, die in der schmalen Leiste als Minus und Plus stehen */
+const GROESSEN = ['#groesse', '#form-groesse'];
 
 const $ = (id: string) => document.getElementById(id)!;
 
@@ -70,49 +81,112 @@ function menue() {
   }, true);
 }
 
-export function anordnen(beiWerkzeug: (werkzeug: string) => void) {
-  const b = document.body;
-  let blatt: Blatt = 'werkzeug';
-  const zeigen = (neu: Blatt) => {
-    blatt = neu;
-    b.dataset.blatt = neu;
-    werkzeug.classList.toggle('an', neu === 'werkzeug');
-    farben.classList.toggle('an', neu === 'farben');
-    werkzeug.setAttribute('aria-expanded', String(neu === 'werkzeug'));
-    farben.setAttribute('aria-expanded', String(neu === 'farben'));
-  };
-  const umschalten = (w: Blatt) => zeigen(blatt === w ? 'zu' : w);
+interface Finger {
+  /** Knöpfe „Drehen“ und „Mehrere“ */
+  knoepfe: HTMLElement;
+  /** Ein anderes Werkzeug gilt */
+  beiWerkzeug(werkzeug: string): void;
+  /** Wird gerade mit einer Funktion gearbeitet, oder nur angesehen und ausgesucht? */
+  beiStufe(arbeit: boolean): void;
+}
 
-  const reiter = document.createElement('div');
-  reiter.id = 'reiter';
-  const werkzeug = knopf('reiter-werkzeug', '', () => umschalten('werkzeug'), 'reiter');
-  const farben = knopf('reiter-farben', '', () => umschalten('farben'), 'reiter');
+export function anordnen(finger: Finger) {
+  const b = document.body;
+  const gibt = (wo: string) => {
+    const e = document.querySelector(wo);
+    return !!e && !e.closest('[hidden]');
+  };
+  let form: Form | null = null;
+  let blatt: Blatt = 'zu';
+  let arbeit = false;
+
+  // Die schmale Leiste
+  const leiste = document.createElement('div');
+  leiste.id = 'arbeit';
+  const oben = document.createElement('div');
+  const unten = document.createElement('div');
+  oben.className = unten.className = 'arbeit-reihe';
+  const farbe = knopf('arbeit-farbe', '', () => zeigen(blatt === 'farben' ? 'zu' : 'farben'));
   const punkt = document.createElement('i');
-  const farbname = document.createElement('b');
-  farben.append(punkt, farbname);
-  reiter.append(werkzeug, farben);
-  b.append(reiter);
-  zeigen('werkzeug');
+  farbe.append(punkt, 'Farbe');
+  const groesse = document.createElement('div');
+  groesse.id = 'arbeit-groesse';
+  const wert = document.createElement('b');
+  const regler = () => document.querySelector<HTMLInputElement>(GROESSEN.filter(gibt)[0] ?? '#keiner');
+  const stellen = (richtung: 1 | -1) => {
+    const r = regler();
+    if (!r) return;
+    r.value = String(Number(r.value) + richtung * (Number(r.max) - Number(r.min)) * 0.06);
+    r.dispatchEvent(new Event('input', { bubbles: true }));
+    r.dispatchEvent(new Event('change', { bubbles: true }));
+    nachziehen();
+  };
+  const kleiner = knopf('arbeit-kleiner', '−', () => stellen(-1));
+  const groesser = knopf('arbeit-groesser', '+', () => stellen(1));
+  kleiner.setAttribute('aria-label', 'Kleiner');
+  groesser.setAttribute('aria-label', 'Größer');
+  groesse.append(kleiner, wert, groesser);
+  const mehr = knopf('arbeit-mehr', 'Mehr', () => zeigen(blatt === 'werkzeug' ? 'zu' : 'werkzeug'));
+  const naechster = () => [...document.querySelectorAll<HTMLButtonElement>(NAECHSTE)].find((k) => !k.disabled && !k.closest('[hidden]'));
+  const weiter = knopf('arbeit-weiter', '', () => naechster()?.click(), 'knopf p');
+  const fertig = knopf('arbeit-fertig', 'Fertig', () => {
+    if (naechster()?.matches(VORSCHAU)) {
+      // Vorschau verwerfen und mit derselben Funktion weitermachen
+      const weg = document.querySelector<HTMLButtonElement>(gibt('#einfach [data-tat="uebernehmen"]') ? '#einfach [data-tat="verwerfen"]' : '#biegen-verwerfen');
+      if (weg) return weg.click();
+    }
+    stufe(false);
+    // Ohne Werkzeug bleibt nur das Modell übrig: ansehen, was daraus geworden ist
+    document.querySelector<HTMLButtonElement>('.immer-da [data-werkzeug="ansicht"]')!.click();
+  }, 'knopf p');
+  oben.append(farbe, groesse);
+  unten.append(mehr, weiter, fertig);
+  leiste.append(oben, unten);
+  b.append(leiste);
+
+  const kopf = document.createElement('div');
+  kopf.id = 'arbeit-kopf';
+  const titel = document.createElement('b');
+  const satz = document.createElement('small');
+  kopf.append(titel, satz);
+  document.querySelector('header')!.prepend(kopf);
   menue();
 
-  let form: Form | null = null;
+  function zeigen(neu: Blatt) {
+    blatt = neu;
+    b.dataset.blatt = neu;
+    farbe.classList.toggle('offen', neu === 'farben');
+    mehr.classList.toggle('offen', neu === 'werkzeug');
+    farbe.setAttribute('aria-expanded', String(neu === 'farben'));
+    mehr.setAttribute('aria-expanded', String(neu === 'werkzeug'));
+  }
+  function stufe(neu: boolean) {
+    arbeit = neu && form !== 'breit';
+    b.dataset.stufe = form === 'breit' ? '' : arbeit ? 'arbeit' : 'wahl';
+    if (form !== 'breit') zeigen('zu');
+    finger.beiStufe(arbeit || form === 'breit');
+    nachziehen();
+  }
+
   const messen = () => {
     // Die Bildschirmtastatur macht die Seite niedriger, das ist kein Drehen des Geräts
     if (form && document.activeElement instanceof HTMLInputElement && ['text', 'number'].includes(document.activeElement.type)) return;
     const neu = formFuer(window.innerWidth, window.innerHeight);
     b.classList.toggle('doppelt', neu === 'hoch' && window.innerWidth >= 700);
     if (neu === form) return;
+    const warBreit = form === 'breit';
     form = neu;
     b.dataset.form = neu;
-    if (neu !== 'breit' && !b.classList.contains('doppelt')) zeigen('zu');
+    if (neu === 'breit') $('haupt').append(finger.knoepfe);
+    else unten.prepend(finger.knoepfe);
+    // Beim Drehen des Geräts geht es mit derselben Funktion weiter
+    stufe(arbeit || (warBreit && !['', 'ansicht'].includes(b.dataset.werkzeug ?? '')));
   };
-  messen();
-  window.addEventListener('resize', messen);
 
-  // Modell gerade geöffnet: erst einmal groß zeigen (nach einer Änderung am Modell bleibt das Blatt, wie es ist)
+  // Ein anderes Modell: erst einmal groß zeigen
   let leer = !$('start').hidden;
   new MutationObserver(() => {
-    if (leer && $('start').hidden && form !== 'breit') zeigen('zu');
+    if (leer !== !$('start').hidden) stufe(false);
     leer = !$('start').hidden;
   }).observe($('start'), { attributes: true, attributeFilter: ['hidden'] });
 
@@ -123,63 +197,100 @@ export function anordnen(beiWerkzeug: (werkzeug: string) => void) {
 
   // Noch einmal auf dieselbe Aufgabe: Blatt zu, sonst auf
   let vorher: string | undefined;
-  const leiste = document.querySelector('.leiste')!;
-  leiste.addEventListener('click', () => (vorher = leiste.querySelector<HTMLElement>('[data-gruppe].an')?.dataset.gruppe), true);
-  leiste.addEventListener('click', (e) => {
+  const aufgaben = document.querySelector('.leiste')!;
+  aufgaben.addEventListener('click', () => (vorher = aufgaben.querySelector<HTMLElement>('[data-gruppe].an')?.dataset.gruppe), true);
+  aufgaben.addEventListener('click', (e) => {
     const g = (e.target as Element).closest<HTMLElement>('[data-gruppe]')?.dataset.gruppe;
-    if (g) zeigen(g === vorher && blatt === 'werkzeug' ? 'zu' : 'werkzeug');
+    if (!g || form === 'breit') return;
+    const zu = g === vorher && blatt === 'werkzeug' && !arbeit;
+    stufe(false);
+    zeigen(zu ? 'zu' : 'werkzeug');
   });
+  // Funktion ausgesucht: Menüs weg, los geht's
+  document.addEventListener('click', (e) => {
+    const z = e.target as Element;
+    if (form === 'breit' || z.closest('.zeig-info')) return;
+    if (z.closest('#werkzeug-reihe [data-werkzeug], #einfach-wahlen [data-wahl], .immer-da [data-werkzeug]:not([data-werkzeug="ansicht"])')) {
+      // Ein Hinweis von vorhin läge jetzt über dem Modell
+      document.querySelector<HTMLElement>('#meldung.ok:not([hidden]) .zu')?.click();
+      stufe(true);
+      aufklappen(true);
+      // Hier muss man zuerst etwas aussuchen
+      if (z.closest('[data-werkzeug="koerper"]') || fuehrtVor()) zeigen('werkzeug');
+    } else if (z.closest('#koerper-arten [data-koerper]:not([data-koerper="text"])') && arbeit) zeigen('zu');
+  });
+  // Eine Vorführung zeigt auf die Knöpfe im Blatt, also bleibt es offen, bis sie fertig ist
+  const fuehrtVor = () => !!document.querySelector('.zeig-untertitel:not([hidden])');
+  let uhr = 0;
+  document.addEventListener('click', (e) => {
+    if (form === 'breit' || !(e.target as Element).closest('#werkzeug-reihe .zeig-info, #einfach-wahlen .zeig-info')) return;
+    stufe(true);
+    zeigen('werkzeug');
+    const anfang = performance.now();
+    window.clearInterval(uhr);
+    uhr = window.setInterval(() => {
+      if (fuehrtVor() || performance.now() - anfang < 3000) return;
+      window.clearInterval(uhr);
+      if (arbeit) zeigen('zu');
+    }, 400);
+  }, true);
   // Farbe gewählt: Platz machen zum Malen
   $('slots').addEventListener('click', (e) => {
-    if ((e.target as Element).closest('[data-palette]') && !(form === 'breit' || b.classList.contains('doppelt'))) zeigen('zu');
+    if ((e.target as Element).closest('[data-palette]') && form !== 'breit') zeigen('zu');
   });
 
-  // Der nächste Schritt steht im Blatt. Ist es zu, kommt er als Knopf übers Modell, sonst fände ihn keiner.
-  const weiter = knopf('finger-weiter', '', () => naechster()?.click(), 'knopf p');
-  $('haupt').append(weiter);
-  const naechster = () => [...document.querySelectorAll<HTMLButtonElement>(NAECHSTE)].find((k) => !k.disabled && !k.closest('[hidden]'));
-  const offen = () => AUFKLAPPEN.filter((id) => !$(id).closest('[hidden]')).join();
-  let vorhin = offen();
+  let vorhin = '';
+  function aufklappen(immer = false) {
+    const jetzt = AUFKLAPPEN.filter(gibt);
+    if (jetzt.length && (immer || jetzt.join() !== vorhin) && form !== 'breit') {
+      zeigen('werkzeug');
+      document.querySelector(jetzt[0])!.scrollIntoView({ block: 'nearest' });
+    } else if (!jetzt.length && vorhin && arbeit && blatt === 'werkzeug') zeigen('zu');
+    vorhin = jetzt.join();
+  }
+
+  const setzen = (e: HTMLElement, text: string) => {
+    if (e.textContent !== text) e.textContent = text;
+  };
+  /** Kopf und Leiste zeigen, was gerade gilt */
+  function nachziehen() {
+    const gruppe = $('gruppe-titel').textContent || '';
+    // „Reparieren“ hat eigene Wahlen, darunter läuft ein anderes Werkzeug weiter
+    const eigene = gruppe === 'Reparieren' && !document.querySelector('.immer-da .werkzeug.an:not([data-werkzeug="ansicht"])');
+    const an = eigene ? null : document.querySelector<HTMLElement>('#werkzeug-reihe .werkzeug.an:not([hidden]), .immer-da .werkzeug.an');
+    const wahl = eigene ? document.querySelector<HTMLElement>('#einfach-wahlen .wahl.an') : null;
+    const jetzt = eigene ? 'reparieren' : (an?.dataset.werkzeug ?? '');
+    setzen(titel, an?.querySelector('small')?.textContent || wahl?.querySelector('span')?.textContent || gruppe);
+    setzen(satz, $(eigene ? 'einfach-satz' : 'werkzeug-satz').textContent ?? '');
+    punkt.style.background = document.querySelector<HTMLElement>('#gewaehlt .farbfeld')?.style.background ?? '';
+    farbe.hidden = !MIT_FARBE.has(jetzt);
+    const r = regler();
+    groesse.hidden = !r;
+    if (r) setzen(wert, $(`${r.id}-wert`).textContent ?? '');
+    oben.hidden = farbe.hidden && groesse.hidden;
+    const n = naechster();
+    weiter.hidden = !n;
+    fertig.classList.toggle('p', !n);
+    setzen(fertig, n?.matches(VORSCHAU) ? 'Verwerfen' : 'Fertig');
+    if (n) setzen(weiter, n.textContent?.trim() ?? '');
+    if (b.dataset.werkzeug !== jetzt) {
+      b.dataset.werkzeug = jetzt;
+      finger.beiWerkzeug(jetzt);
+    }
+  }
   let geplant = false;
   new MutationObserver(() => {
     if (geplant) return;
     geplant = true;
     requestAnimationFrame(() => {
       geplant = false;
-      const n = naechster();
-      weiter.hidden = !n;
-      const text = n?.textContent?.trim() ?? '';
-      if (weiter.textContent !== text) weiter.textContent = text;
-      const jetzt = offen();
-      if (jetzt && jetzt !== vorhin && form !== 'breit') {
-        zeigen('werkzeug');
-        $(jetzt.split(',')[0]).scrollIntoView({ block: 'nearest' });
-      }
-      vorhin = jetzt;
+      nachziehen();
+      aufklappen();
     });
-  }).observe(document.querySelector('.optionen')!, { attributes: true, attributeFilter: ['hidden', 'disabled'], childList: true, subtree: true });
-  weiter.hidden = true;
+  }).observe(document.querySelector('.optionen')!, { attributes: true, attributeFilter: ['hidden', 'disabled', 'class'], childList: true, characterData: true, subtree: true });
+  new MutationObserver(nachziehen).observe(document.querySelector('.immer-da')!, { attributes: true, attributeFilter: ['class'], subtree: true });
 
-  // Was die Reiter zeigen: Werkzeug und Farbe, die gerade gelten
-  const nachziehen = () => {
-    const titel = $('gruppe-titel').textContent || 'Werkzeuge';
-    // „Reparieren“ hat eigene Wahlen, darunter läuft ein anderes Werkzeug weiter
-    const an = titel === 'Reparieren' ? null : document.querySelector<HTMLElement>('#werkzeug-reihe .werkzeug.an:not([hidden])');
-    const jetzt = an?.dataset.werkzeug ?? (titel === 'Reparieren' ? 'reparieren' : '');
-    const text = an?.querySelector('small')?.textContent || titel;
-    if (werkzeug.textContent !== text) werkzeug.textContent = text;
-    const feld = document.querySelector<HTMLElement>('#gewaehlt .farbfeld');
-    punkt.style.background = feld?.style.background ?? '';
-    punkt.hidden = !feld;
-    if (farbname.textContent !== 'Farben') farbname.textContent = 'Farben';
-    if (b.dataset.werkzeug !== jetzt) {
-      b.dataset.werkzeug = jetzt;
-      beiWerkzeug(jetzt);
-    }
-  };
-  const waechter = new MutationObserver(nachziehen);
-  waechter.observe($('werkzeug-reihe'), { attributes: true, attributeFilter: ['class', 'hidden'], subtree: true });
-  waechter.observe($('gewaehlt'), { childList: true });
-  waechter.observe($('gruppe-titel'), { childList: true, characterData: true, subtree: true });
-  nachziehen();
+  zeigen('zu');
+  messen();
+  window.addEventListener('resize', messen);
 }

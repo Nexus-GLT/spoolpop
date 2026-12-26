@@ -89,12 +89,34 @@ const warte = (ms) => new Promise((r) => setTimeout(r, ms));
   // Aufgabe, Farbe und Blatt wie ein Mensch antippen
   const schmal = (await js(() => document.body.dataset.form)) !== 'breit';
   await p.tap('[data-gruppe="faerben"]');
-  if (schmal && !(await js(() => document.body.classList.contains('doppelt')))) await p.tap('#reiter-farben');
+  /** Funktion aussuchen: auf kleinen Schirmen sind danach alle Menüs weg */
+  const funktion = async (gruppe, wahl) => {
+    if (schmal) {
+      if ((await js(() => document.body.dataset.stufe)) === 'arbeit') await p.tap('#arbeit-fertig');
+      if ((await js(() => document.body.dataset.blatt)) !== 'zu') await p.tap(`.leiste [data-gruppe="${gruppe}"]`);
+    }
+    await p.tap(`.leiste [data-gruppe="${gruppe}"]`);
+    await p.tap(wahl);
+    await warte(400);
+  };
+  const modellAnteil = () => js(() => (document.getElementById('haupt').offsetWidth * document.getElementById('haupt').offsetHeight) / (innerWidth * innerHeight));
+  if (schmal) {
+    await funktion('faerben', '#werkzeug-reihe [data-werkzeug="pinsel"]');
+    const anteil = await modellAnteil();
+    pruefen('Funktion gewählt: Menüs weg, das Modell hat den Platz', anteil > 0.55 && (await js(() => !document.querySelector('.leiste').checkVisibility() && !document.querySelector('.optionen').checkVisibility())), `${Math.round(anteil * 100)} % der Seite`);
+    await p.tap('#arbeit-farbe');
+  }
   const vorherFarbe = await js(() => window.__farbWerkstatt.maler.e.filament);
   await p.tap('#slots .palette-kreis >> nth=9');
   await warte(500);
   pruefen('Farbe antippen wählt sie', (await js(() => window.__farbWerkstatt.maler.e.filament)) !== vorherFarbe && (await js(() => window.__farbWerkstatt.maler.e.werkzeug)) === 'pinsel');
-  if (schmal && (await js(() => document.body.dataset.blatt)) !== 'zu') await p.tap('#reiter-werkzeug');
+  if (schmal) {
+    pruefen('Nach der Farbwahl ist das Modell wieder frei', (await js(() => document.body.dataset.blatt)) === 'zu');
+    const vorG = await js(() => document.getElementById('groesse').value);
+    await p.tap('#arbeit-groesser');
+    pruefen('Plus macht den Pinsel größer', Number(await js(() => document.getElementById('groesse').value)) > Number(vorG));
+    await p.tap('#arbeit-kleiner');
+  }
   await warte(500);
   const seite = await js(() => ({ breite: innerWidth, inhalt: document.documentElement.scrollWidth, w: document.getElementById('haupt').offsetWidth, h: document.getElementById('haupt').offsetHeight }));
   pruefen('Alles passt in die Breite, Platz fürs Modell', seite.inhalt <= seite.breite && seite.w * seite.h > 0.4 * (await js(() => innerWidth * innerHeight)), `${seite.w} × ${seite.h}`);
@@ -149,7 +171,7 @@ const warte = (ms) => new Promise((r) => setTimeout(r, ms));
   vor = nach;
   await ziehen([[x - 20, y], [x + 20, y]], [[x - 50, y + 30], [x - 10, y + 30]]);
   nach = await lage();
-  pruefen('Zwei Finger schieben', nach.stand === vor.stand && anders(vor.ziel, nach.ziel) && Math.abs(nach.abstand - vor.abstand) < 0.1);
+  pruefen('Zwei Finger drehen beim Arbeiten', nach.stand === vor.stand && !anders(vor.ziel, nach.ziel) && anders(vor.kamera, nach.kamera) && Math.abs(nach.abstand - vor.abstand) < 0.1);
   await ziehen([[x - 50, y + 30], [x - 10, y + 30]], [[x - 20, y], [x + 20, y]]);
 
   vor = await lage();
@@ -173,26 +195,45 @@ const warte = (ms) => new Promise((r) => setTimeout(r, ms));
   await js(() => document.getElementById('finger-drehen').click());
 
   // Umranden: Punkte antippen, langes Drücken nimmt den letzten zurück
-  await js(() => document.querySelector('#werkzeug-reihe [data-werkzeug="bereich"]').click());
-  await warte(300);
+  await funktion('faerben', '#werkzeug-reihe [data-werkzeug="bereich"]');
   const punkte = () => js(() => window.__farbWerkstatt.maler.bereich.entwurf);
   for (const [dx, dy] of [[-14, -6], [14, -6], [14, 10]]) await tippen(x + dx, y + dy);
   const drei = await punkte();
   await tippen(x, y + 4, 650);
   pruefen('Umranden: drei Punkte, langes Drücken nimmt einen zurück', drei > 0 && (await punkte()) > 0 && (await punkte()) < drei, `${drei} → ${await punkte()}`);
-  if (schmal && !(await js(() => document.body.classList.contains('doppelt')))) {
-    if ((await js(() => document.body.dataset.blatt)) !== 'zu') await p.tap('#reiter-werkzeug');
+  if (schmal) {
     await tippen(x + 4, y + 14);
     await bild('umranden');
-    await p.tap('#finger-weiter');
+    await p.tap('#arbeit-weiter');
     await warte(700);
     await bild('umrandet');
-    pruefen('Knopf über dem Modell schließt die Umrandung, dann klappt die Auswahl auf', (await js(() => document.body.dataset.blatt)) === 'werkzeug' && (await js(() => document.getElementById('bereich-faerben').checkVisibility())));
-    await js(() => document.getElementById('reiter-werkzeug').click());
+    pruefen('„Schließen“ steht in der Leiste, dann klappt die Auswahl auf', (await js(() => document.body.dataset.blatt)) === 'werkzeug' && (await js(() => document.getElementById('bereich-faerben').checkVisibility())));
+    await p.tap('#arbeit-fertig');
+    await warte(300);
+    vor = await lage();
+    await ziehen([[x - 15, y]], [[x + 15, y + 5]]);
+    nach = await lage();
+    pruefen('Nach „Fertig“ dreht der Finger nur und ändert nichts', nach.stand === vor.stand && anders(vor.kamera, nach.kamera));
+    await bild('fertig');
   } else await js(() => document.getElementById('bereich-abbrechen').click());
-  await js(() => document.querySelector('#werkzeug-reihe [data-werkzeug="pinsel"]').click());
 
-  // „Fertig“: Datei kommt als Download oder zum Teilen
+  // Kaputte Stelle anmalen und einen Vorschlag übernehmen
+  await funktion('reparieren', '[data-wahl="anmalen"]');
+  vor = await lage();
+  await tippen(x, y + 6);
+  await ziehen([[x - 15, y]], [[x + 15, y + 5]]);
+  nach = await lage();
+  pruefen('Kaputte Stelle anmalen', nach.stand > vor.stand && !anders(vor.kamera, nach.kamera));
+  await p.tap(schmal ? '#arbeit-weiter' : '#einfach [data-tat="vorschlaege"]');
+  await p.waitForSelector('#einfach .vorschlag', { timeout: 20000 });
+  await warte(600);
+  await bild('vorschlaege');
+  await p.tap(schmal ? '#arbeit-weiter' : '#einfach [data-tat="uebernehmen"]');
+  await warte(1500);
+  pruefen('Vorschlag übernommen', (await js(() => !document.querySelector('#einfach .vorschlag'))) && (await lage()).stand > nach.stand);
+  await bild('repariert');
+
+  // „Speichern“: Datei kommt als Download oder zum Teilen
   await js(() => document.getElementById('bambu').click());
   for (let i = 0; i < 40 && !(await js(() => !!document.querySelector('.weitergeben'))); i++) {
     await warte(500);
@@ -226,7 +267,7 @@ const warte = (ms) => new Promise((r) => setTimeout(r, ms));
   await bild('wieder');
 
   // Auto-Sicherung beim Verlassen
-  await js(() => (window.__farbWerkstatt.maler.e.werkzeug = 'pinsel'));
+  await funktion('faerben', '#werkzeug-reihe [data-werkzeug="pinsel"]');
   await ziehen([[x - 15, y]], [[x + 15, y + 5]]);
   await js(() => {
     Object.defineProperty(document, 'hidden', { value: true, configurable: true });
