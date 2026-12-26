@@ -577,3 +577,11 @@ body.touch[data-form='flach'] .arbeit-reihe:last-child {
 body.touch[data-form='flach'] #arbeit-groesse {
   margin-left: 0;
 }
+/* Der Modell-Check gehört zum Ansehen. Beim Aussuchen und Arbeiten bleibt das Modell frei. */
+body.touch:is([data-stufe='arbeit'], [data-stufe='wahl'][data-blatt='werkzeug']) .check {
+  display: none;
+}
+body.touch:is([data-form='hoch'], [data-form='flach']) .check:not([hidden]) ~ .meldung.ok {
+  bottom: auto;
+  top: 8px;
+}
