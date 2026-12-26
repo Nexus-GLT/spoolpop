@@ -288,6 +288,13 @@ fn schleifen(dreiecke: &[[u32; 3]], drin: &[bool]) -> Result<Vec<Vec<u32>>, Fehl
         }
     }
     let ist_rand = |a: u32, b: u32| !gerichtet.contains_key(&(b, a));
+    let mut rand: Vec<(u32, u32)> = gerichtet.keys().copied().filter(|&(a, b)| ist_rand(a, b)).collect();
+    rand.sort_unstable();
+    // Zuerst um den Rest herum: So liegt an jeder Schleife genau ein Reststück, auch wenn sich
+    // Fläche und Rest an einem Punkt abwechseln (Schachbrett).
+    if let Some(aus) = schleifen_am_rest(dreiecke, drin, &gerichtet, &rand) {
+        return Ok(aus.into_iter().flat_map(an_engstellen_trennen).collect());
+    }
     // Nächste Randkante ab v: um v herum durch die Fläche drehen
     let naechste = |a: u32, v: u32| -> Option<(u32, u32)> {
         let (mut a, mut t) = (a, *gerichtet.get(&(a, v))?);
@@ -303,8 +310,6 @@ fn schleifen(dreiecke: &[[u32; 3]], drin: &[bool]) -> Result<Vec<Vec<u32>>, Fehl
         }
         None
     };
-    let mut rand: Vec<(u32, u32)> = gerichtet.keys().copied().filter(|&(a, b)| ist_rand(a, b)).collect();
-    rand.sort_unstable();
     let mut besucht: HashSet<(u32, u32)> = HashSet::new();
     let mut aus = Vec::new();
     for &start in &rand {
@@ -326,6 +331,80 @@ fn schleifen(dreiecke: &[[u32; 3]], drin: &[bool]) -> Result<Vec<Vec<u32>>, Fehl
         aus.push(schleife);
     }
     Ok(aus)
+}
+
+/// Randschleifen, verfolgt auf der Seite des Rests. `None`, wenn der Rest dort Löcher hat.
+fn schleifen_am_rest(dreiecke: &[[u32; 3]], drin: &[bool], flaeche: &HashMap<(u32, u32), u32>, rand: &[(u32, u32)]) -> Option<Vec<Vec<u32>>> {
+    let mut rest: HashMap<(u32, u32), u32> = HashMap::new();
+    for (i, t) in dreiecke.iter().enumerate() {
+        if !drin[i] {
+            for j in 0..3 {
+                if rest.insert((t[j], t[(j + 1) % 3]), i as u32).is_some() {
+                    return None;
+                }
+            }
+        }
+    }
+    let naechste = |a: u32, v: u32| -> Option<(u32, u32)> {
+        let mut a = a;
+        for _ in 0..10_000 {
+            let d = dreiecke[*rest.get(&(v, a))? as usize];
+            let j = (0..3).find(|&j| d[j] == v && d[(j + 1) % 3] == a)?;
+            let x = d[(j + 2) % 3];
+            if flaeche.contains_key(&(v, x)) {
+                return Some((v, x));
+            }
+            a = x;
+        }
+        None
+    };
+    let mut besucht: HashSet<(u32, u32)> = HashSet::with_capacity(rand.len());
+    let mut aus = Vec::new();
+    for &start in rand {
+        if besucht.contains(&start) {
+            continue;
+        }
+        let mut schleife = Vec::new();
+        let mut k = start;
+        loop {
+            if !besucht.insert(k) {
+                return None;
+            }
+            schleife.push(k.0);
+            k = naechste(k.0, k.1)?;
+            if k == start {
+                break;
+            }
+        }
+        aus.push(schleife);
+    }
+    Some(aus)
+}
+
+/// Eine Schleife, die einen Punkt mehrmals trifft, in einfache Schleifen zerlegen: Jede bekommt
+/// ihren eigenen Deckel, der sich dann flach legen lässt.
+fn an_engstellen_trennen(schleife: Vec<u32>) -> Vec<Vec<u32>> {
+    let mut aus = Vec::new();
+    let mut weg: Vec<u32> = Vec::with_capacity(schleife.len());
+    let mut stelle: HashMap<u32, usize> = HashMap::new();
+    for v in schleife {
+        if let Some(&i) = stelle.get(&v) {
+            // von i bis hier ist eine eigene Schleife; v bleibt für den Rest stehen
+            let innen: Vec<u32> = weg.drain(i + 1..).collect();
+            for x in &innen {
+                stelle.remove(x);
+            }
+            let mut s = vec![v];
+            s.extend(innen);
+            aus.push(s);
+        } else {
+            stelle.insert(v, weg.len());
+            weg.push(v);
+        }
+    }
+    aus.push(weg);
+    aus.retain(|s| s.len() >= 3);
+    aus
 }
 
 // ------------------------------------------------------------------ Deckel
@@ -1478,6 +1557,10 @@ fn abtrennen(
         }
     }
     bericht.stifte = stifte.len();
+    // Deckelkanten, die auf einer Kante des Netzes liegen, bekommen eigene Punkte
+    for (ds, fs, _, _) in stuecke_roh.iter_mut() {
+        verfeinern::entflechten(&mut punkte, ds, |alt| fs.push(fs[alt]));
+    }
     // Das größte Reststück behält Namen und Platz des Teils
     stuecke_roh[1..].sort_by(|x, y| verfeinern::volumen(&punkte, &y.0).total_cmp(&verfeinern::volumen(&punkte, &x.0)));
     for (ds, _, ab, _) in &stuecke_roh {
