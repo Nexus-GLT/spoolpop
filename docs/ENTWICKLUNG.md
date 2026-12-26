@@ -5,6 +5,16 @@ Entwicklungs-Tagebuch: was in welcher Version dazukam (Deutsch). Für Nutzer sie
 
 Aufbau: Tauri 2, Rechenkern in Rust, Oberfläche in TypeScript mit three.js.
 
+## Härtetest (ab 26.12.2026, noch ohne Versionsnummer)
+
+- **Kaputte Modelle:** `python3 werkzeuge/haertetest/kern.py` (im Ordner `app`) erzeugt 480 schwierige Modelle und schickt
+  sie durch alle Werkzeuge des Rechenkerns, `oberflaeche.py` durch die Werkzeuge der Oberfläche. Geprüft wird nach jedem
+  Schritt: Netz geschlossen, keine Kante doppelt, alle Zahlen gültig, „Zurück“ stellt den alten Stand her. Erster Lauf
+  411 Fehler, danach 0. Mit `[von]` lassen sich neue, noch nie benutzte Modelle nehmen.
+- **Heilen beim Öffnen** (`kern/src/heilen.rs`): doppelte und verdrehte Dreiecke, offene Nähte und Berührkanten.
+- **Bedienung:** alte Absagen verschwinden beim Werkzeugwechsel, Hinweis bei Modellen, die nicht auf die Platte passen
+  oder winzig sind. Stürzt eine Rechnung ab, kommt eine Meldung (`rechnen` in `src-tauri/src/main.rs`).
+
 ## Stand: 0.9.22
 
 - **Modelle robuster öffnen** (0.9.22): Beschädigte und übergroße Dateien bringen eine klare Meldung. Grenzen: Datei 1 GB,

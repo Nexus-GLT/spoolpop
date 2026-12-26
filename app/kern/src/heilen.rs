@@ -109,6 +109,7 @@ pub fn heilen(t: &Teil, bemalt_auch: bool) -> Option<(Teil, Geheilt)> {
             ganz.push(false);
             g.beruehrt += 1;
         });
+        gegenpaare_weg(&mut n, &mut g);
     }
     nach_aussen(&mut n, &mut g);
     if !g.etwas() || n.d.is_empty() {
@@ -210,6 +211,30 @@ fn doppelte_weg(n: &mut Netz, g: &mut Geheilt) {
     }
     let ohne: Vec<[u32; 3]> = n.d.iter().zip(&weg).filter(|x| !x.1).map(|x| *x.0).collect();
     if offene_kanten(&ohne) < offene_kanten(&n.d) {
+        g.doppelt += n.behalten(|i| !weg[i]);
+    }
+}
+
+/// Zwei Dreiecke mit denselben Ecken, Rücken an Rücken: eine Falte ohne Dicke. Beide weg, die Kanten
+/// gehen danach genau auf. Bliebe das Paar, würde es sich beim Verfeinern übers ganze Netz vermehren.
+fn gegenpaare_weg(n: &mut Netz, g: &mut Geheilt) {
+    let mut liste: Vec<([u32; 3], bool, u32)> = n.d.iter().enumerate().map(|(i, &t)| {
+        let mut s = t;
+        s.sort_unstable();
+        let rechts = [[s[0], s[1], s[2]], [s[1], s[2], s[0]], [s[2], s[0], s[1]]].contains(&t);
+        (s, rechts, i as u32)
+    }).collect();
+    liste.sort_unstable();
+    let mut weg = vec![false; n.d.len()];
+    for w in liste.chunk_by(|a, b| a.0 == b.0).filter(|w| w.len() > 1) {
+        let links = w.partition_point(|x| !x.1);
+        for i in 0..links.min(w.len() - links) {
+            weg[w[i].2 as usize] = true;
+            weg[w[links + i].2 as usize] = true;
+        }
+    }
+    // Ein Blatt, das nur aus solchen Paaren besteht, ist das ganze Teil: dann nichts tun
+    if weg.contains(&true) && weg.contains(&false) {
         g.doppelt += n.behalten(|i| !weg[i]);
     }
 }
@@ -437,6 +462,19 @@ mod tests {
         assert!(dicht(&neu), "{g:?}");
         assert_eq!(neu.filament.len(), neu.dreiecke.len());
         g
+    }
+
+    #[test]
+    fn falte_ohne_dicke_verschwindet() {
+        // Quader, auf dessen Kante a-b ein Dreieck Rücken an Rücken steckt: an a-b hängen vier Flächen
+        let mut t = quader([10., 20., 30.]);
+        let [a, b, _] = t.dreiecke[0];
+        let c = t.positionen.len() as u32;
+        t.positionen.push([30., 30., 30.]);
+        t.dreiecke.extend([[a, b, c], [b, a, c]]);
+        t.filament.extend([1, 1]);
+        if !t.bemalung.is_empty() { t.bemalung.extend([None, None]); }
+        pruefen(&t);
     }
 
     #[test]
