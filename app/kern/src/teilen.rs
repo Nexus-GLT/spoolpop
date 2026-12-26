@@ -288,6 +288,13 @@ fn schleifen(dreiecke: &[[u32; 3]], drin: &[bool]) -> Result<Vec<Vec<u32>>, Fehl
         }
     }
     let ist_rand = |a: u32, b: u32| !gerichtet.contains_key(&(b, a));
+    let mut rand: Vec<(u32, u32)> = gerichtet.keys().copied().filter(|&(a, b)| ist_rand(a, b)).collect();
+    rand.sort_unstable();
+    // Zuerst um den Rest herum: So liegt an jeder Schleife genau ein Reststück, auch wenn sich
+    // Fläche und Rest an einem Punkt abwechseln (Schachbrett).
+    if let Some(aus) = schleifen_am_rest(dreiecke, drin, &gerichtet, &rand) {
+        return Ok(aus.into_iter().flat_map(an_engstellen_trennen).collect());
+    }
     // Nächste Randkante ab v: um v herum durch die Fläche drehen
     let naechste = |a: u32, v: u32| -> Option<(u32, u32)> {
         let (mut a, mut t) = (a, *gerichtet.get(&(a, v))?);
@@ -303,8 +310,6 @@ fn schleifen(dreiecke: &[[u32; 3]], drin: &[bool]) -> Result<Vec<Vec<u32>>, Fehl
         }
         None
     };
-    let mut rand: Vec<(u32, u32)> = gerichtet.keys().copied().filter(|&(a, b)| ist_rand(a, b)).collect();
-    rand.sort_unstable();
     let mut besucht: HashSet<(u32, u32)> = HashSet::new();
     let mut aus = Vec::new();
     for &start in &rand {
@@ -326,6 +331,80 @@ fn schleifen(dreiecke: &[[u32; 3]], drin: &[bool]) -> Result<Vec<Vec<u32>>, Fehl
         aus.push(schleife);
     }
     Ok(aus)
+}
+
+/// Randschleifen, verfolgt auf der Seite des Rests. `None`, wenn der Rest dort Löcher hat.
+fn schleifen_am_rest(dreiecke: &[[u32; 3]], drin: &[bool], flaeche: &HashMap<(u32, u32), u32>, rand: &[(u32, u32)]) -> Option<Vec<Vec<u32>>> {
+    let mut rest: HashMap<(u32, u32), u32> = HashMap::new();
+    for (i, t) in dreiecke.iter().enumerate() {
+        if !drin[i] {
+            for j in 0..3 {
+                if rest.insert((t[j], t[(j + 1) % 3]), i as u32).is_some() {
+                    return None;
+                }
+            }
+        }
+    }
+    let naechste = |a: u32, v: u32| -> Option<(u32, u32)> {
+        let mut a = a;
+        for _ in 0..10_000 {
+            let d = dreiecke[*rest.get(&(v, a))? as usize];
+            let j = (0..3).find(|&j| d[j] == v && d[(j + 1) % 3] == a)?;
+            let x = d[(j + 2) % 3];
+            if flaeche.contains_key(&(v, x)) {
+                return Some((v, x));
+            }
+            a = x;
+        }
+        None
+    };
+    let mut besucht: HashSet<(u32, u32)> = HashSet::with_capacity(rand.len());
+    let mut aus = Vec::new();
+    for &start in rand {
+        if besucht.contains(&start) {
+            continue;
+        }
+        let mut schleife = Vec::new();
+        let mut k = start;
+        loop {
+            if !besucht.insert(k) {
+                return None;
+            }
+            schleife.push(k.0);
+            k = naechste(k.0, k.1)?;
+            if k == start {
+                break;
+            }
+        }
+        aus.push(schleife);
+    }
+    Some(aus)
+}
+
+/// Eine Schleife, die einen Punkt mehrmals trifft, in einfache Schleifen zerlegen: Jede bekommt
+/// ihren eigenen Deckel, der sich dann flach legen lässt.
+fn an_engstellen_trennen(schleife: Vec<u32>) -> Vec<Vec<u32>> {
+    let mut aus = Vec::new();
+    let mut weg: Vec<u32> = Vec::with_capacity(schleife.len());
+    let mut stelle: HashMap<u32, usize> = HashMap::new();
+    for v in schleife {
+        if let Some(&i) = stelle.get(&v) {
+            // von i bis hier ist eine eigene Schleife; v bleibt für den Rest stehen
+            let innen: Vec<u32> = weg.drain(i + 1..).collect();
+            for x in &innen {
+                stelle.remove(x);
+            }
+            let mut s = vec![v];
+            s.extend(innen);
+            aus.push(s);
+        } else {
+            stelle.insert(v, weg.len());
+            weg.push(v);
+        }
+    }
+    aus.push(weg);
+    aus.retain(|s| s.len() >= 3);
+    aus
 }
 
 // ------------------------------------------------------------------ Deckel
@@ -1028,7 +1107,9 @@ struct Einlage {
 }
 
 /// Senkt eine Fläche um `tiefe` ins Modell. `schleifen` mit der Fläche links.
-fn einlage(punkte: &mut Vec<V>, dreiecke: &[[u32; 3]], flaeche: &[u32], schleifen: &[Vec<u32>], tiefe: f64) -> Einlage {
+///
+/// `None`, wenn ein Rand nicht nur an dieser Fläche liegt (das Modell hat dort ein Loch).
+fn einlage(punkte: &mut Vec<V>, dreiecke: &[[u32; 3]], flaeche: &[u32], schleifen: &[Vec<u32>], tiefe: f64) -> Option<Einlage> {
     // Punktnormalen nur aus der Fläche (flächengewichtet), mit Gehrung an Knicken
     let mut summe: HashMap<u32, V> = HashMap::new();
     for &t in flaeche {
@@ -1071,14 +1152,14 @@ fn einlage(punkte: &mut Vec<V>, dreiecke: &[[u32; 3]], flaeche: &[u32], schleife
     for s in schleifen {
         for i in 0..s.len() {
             let (a, b) = (s[i], s[(i + 1) % s.len()]);
-            let (a2, b2) = (unten[&a], unten[&b]);
+            let (a2, b2) = (*unten.get(&a)?, *unten.get(&b)?);
             stueck.push([b, a, a2]);
             stueck.push([b, a2, b2]);
             gegen.push([b, a2, a]);
             gegen.push([b, b2, a2]);
         }
     }
-    Einlage { stueck, gegen }
+    Some(Einlage { stueck, gegen })
 }
 
 // ------------------------------------------------------------------ Teilen
@@ -1169,6 +1250,10 @@ pub(crate) fn teil_bauen(vorlage: &Teil, name: String, punkte: &[V], dreiecke: &
     t
 }
 
+fn loch_im_weg() -> Fehler {
+    fehler("Das Modell hat an dieser Farbfläche ein Loch. Schließ es zuerst mit „Reparieren“ → „Ausbessern“, dann klappt das Teilen.")
+}
+
 /// Trennt die Farbfläche am Klickpunkt als eigenes Teil ab. Liefert das neue Modell.
 pub fn nach_farbe_teilen(m: &Modell, a: &Auftrag) -> Result<(Modell, Bericht), Fehler> {
     let teil = m.teile.get(a.teil).ok_or_else(|| fehler(format!("Teil {} gibt es nicht.", a.teil)))?;
@@ -1199,7 +1284,7 @@ pub fn nach_farbe_teilen(m: &Modell, a: &Auftrag) -> Result<(Modell, Bericht), F
     let flaeche_nr = farbgruppen(&netz, &kanten);
     let drin: Vec<bool> = flaeche_nr.iter().map(|&g| g == flaeche_nr[start]).collect();
     if drin.iter().all(|&x| x) {
-        return Err(fehler("Das ganze Teil hat diese Farbe, da gibt es nichts abzutrennen."));
+        return Err(fehler("Hier hat alles dieselbe Farbe. Färbe zuerst das Stück, das ab soll, in einer anderen Farbe, dann klick es an. Ohne Farbe geht es mit „Schneiden“."));
     }
     abtrennen(m, a, teil, &netz, &kanten, &drin, farbe, war_dicht, false)
 }
@@ -1305,6 +1390,8 @@ fn abtrennen(
     // Rest-Stücke: (Dreiecke, Farben, Einlage?)
     let mut reste: Vec<(Vec<[u32; 3]>, Vec<u8>, bool)> = Vec::new();
     let mut a_einlage = false;
+    // Beim Bereich: Farben der Dreiecke aus flachen Resten
+    let mut mitgenommen: HashMap<[u32; 3], u8> = HashMap::new();
 
     if bereich && nur_aufgemalt(vol_a, flaeche_r, deckel_flaeche(&alle, &punkte), schleifen.len()) {
         return Err(fehler(
@@ -1313,7 +1400,7 @@ fn abtrennen(
     }
     if !bereich && nur_aufgemalt(vol_a, flaeche_r, deckel_flaeche(&alle, &punkte), schleifen.len()) {
         // Flach aufgemalt: als Einlage absenken, der Rest bleibt ein Stück
-        let e = einlage(&mut punkte, &netz.dreiecke, &region, &schleifen, tiefe);
+        let e = einlage(&mut punkte, &netz.dreiecke, &region, &schleifen, tiefe).ok_or_else(loch_im_weg)?;
         stueck_a = e.stueck;
         a_einlage = true;
         bericht.einlagen += 1;
@@ -1332,6 +1419,7 @@ fn abtrennen(
         ds.extend(e.gegen);
         reste.push((ds, fs, false));
     } else {
+        let mut rest_gruppe: Vec<u32> = Vec::new();
         // Jede Restgruppe mit ihren Deckeln; flache Gruppen werden in A eingelassen
         for g in 0..rest_zahl {
             let flaeche_g: Vec<u32> = (0..netz.dreiecke.len() as u32).filter(|&t| rest_nr[t as usize] == g).collect();
@@ -1339,6 +1427,7 @@ fn abtrennen(
             let mut fs: Vec<u8> = flaeche_g.iter().map(|&t| netz.farbe[t as usize]).collect();
             let eigene: Vec<usize> = (0..schleifen.len()).filter(|&i| schleife_gruppe[i] == Some(g)).collect();
             if eigene.is_empty() {
+                rest_gruppe.push(g);
                 reste.push((ds, fs, false)); // berührt die Fläche nicht
                 continue;
             }
@@ -1351,10 +1440,21 @@ fn abtrennen(
             if debug {
                 eprintln!("  Gruppe {g}: {} Dreiecke, Fläche {fl:.1}, Volumen {vol:.1}, Deckel {:.1}, Schleifen {:?}, dicht {}", ds.len(), deckel_flaeche(&eigene, &punkte), eigene, verfeinern::offene_kanten(&mit_deckel));
             }
+            if bereich && rest_zahl > 1 && vol < MIN_DICKE * fl {
+                // Ein flacher Rest ohne Inhalt (kleiner Fleck mitten im Bereich) geht mit ab
+                for &i in &eigene {
+                    let deckel: HashSet<[u32; 3]> = deckel_dreiecke[i].iter().copied().collect();
+                    stueck_a.retain(|t| !deckel.contains(t));
+                }
+                mitgenommen.extend(ds.iter().copied().zip(fs));
+                stueck_a.extend(ds);
+                continue;
+            }
+            rest_gruppe.push(g);
             if !bereich && nur_aufgemalt(vol, fl, deckel_flaeche(&eigene, &punkte), eigene.len()) {
                 // Flacher Fleck in der Fläche: als Einlage in A
                 let gegen_schleifen: Vec<Vec<u32>> = eigene.iter().map(|&i| schleifen[i].iter().rev().copied().collect()).collect();
-                let e = einlage(&mut punkte, &netz.dreiecke, &flaeche_g, &gegen_schleifen, tiefe);
+                let e = einlage(&mut punkte, &netz.dreiecke, &flaeche_g, &gegen_schleifen, tiefe).ok_or_else(loch_im_weg)?;
                 for &i in &eigene {
                     let deckel: HashSet<[u32; 3]> = deckel_dreiecke[i].iter().copied().collect();
                     stueck_a.retain(|t| !deckel.contains(t));
@@ -1378,8 +1478,8 @@ fn abtrennen(
         if reste.len() > 1 {
             let mut unberuehrt = Vec::new();
             let mut beruehrt = Vec::new();
-            for (g, r) in reste.into_iter().enumerate() {
-                if schleife_gruppe.contains(&Some(g as u32)) { beruehrt.push(r) } else { unberuehrt.push(r) }
+            for (g, r) in rest_gruppe.into_iter().zip(reste) {
+                if schleife_gruppe.contains(&Some(g)) { beruehrt.push(r) } else { unberuehrt.push(r) }
             }
             let vol = |i: usize| verfeinern::volumen(&punkte, &beruehrt[i].0);
             if let Some(groesster) = (0..beruehrt.len()).max_by(|&i, &j| vol(i).total_cmp(&vol(j))) {
@@ -1390,12 +1490,18 @@ fn abtrennen(
             }
             reste = beruehrt;
         }
+        if reste.is_empty() {
+            return Err(fehler("Von dem Modell bliebe nichts Dickes übrig. Umrande ein kleineres Stück, das wirklich absteht."));
+        }
     }
     farben_a = vec![farbe; stueck_a.len()];
     if bereich {
         // Die Fläche behält ihre Farben, nur die Deckel bekommen die Hauptfarbe
         for (i, &t) in region.iter().enumerate() {
             farben_a[i] = netz.farbe[t as usize];
+        }
+        for (t, f) in stueck_a.iter().zip(farben_a.iter_mut()).skip(region.len()) {
+            *f = mitgenommen.get(t).copied().unwrap_or(*f);
         }
     }
     if farben_a.is_empty() {
@@ -1478,6 +1584,10 @@ fn abtrennen(
         }
     }
     bericht.stifte = stifte.len();
+    // Deckelkanten, die auf einer Kante des Netzes liegen, bekommen eigene Punkte
+    for (ds, fs, _, _) in stuecke_roh.iter_mut() {
+        verfeinern::entflechten(&mut punkte, ds, |alt| fs.push(fs[alt]));
+    }
     // Das größte Reststück behält Namen und Platz des Teils
     stuecke_roh[1..].sort_by(|x, y| verfeinern::volumen(&punkte, &y.0).total_cmp(&verfeinern::volumen(&punkte, &x.0)));
     for (ds, _, ab, _) in &stuecke_roh {

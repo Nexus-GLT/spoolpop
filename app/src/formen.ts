@@ -3165,6 +3165,20 @@ export class Formung {
           for (let q = stuecke; q > 1; q--) x = this.kanteTeilen(x, y, betroffen, 1 / q);
         }
       });
+      // Kanten draußen, die zwei Randpunkte quer verbinden: Die Füllung kann dieselbe Kante brauchen, dann
+      // hingen vier Dreiecke daran. Mit einem Punkt in der Mitte gehört sie nur noch dem Netz draußen.
+      const kanten = this.bereichRand();
+      const amRand = new Set<number>();
+      const randKanten = new Set<string>();
+      for (let i = 0; i < kanten.length; i += 3) {
+        amRand.add(kanten[i]);
+        randKanten.add(`${Math.min(kanten[i], kanten[i + 1])}_${Math.max(kanten[i], kanten[i + 1])}`);
+      }
+      for (const v of amRand) {
+        const quer = new Set<number>();
+        for (const t of this.stern[v]) if (!this.maske[t]) for (let k = 0; k < 3; k++) quer.add(this.idx[t * 3 + k]);
+        for (const u of quer) if (u > v && amRand.has(u) && !randKanten.has(`${v}_${u}`)) this.kanteTeilen(v, u, betroffen);
+      }
       if (betroffen.length) a.topologie = true;
       const neu = this.randSchleifen();
       if (typeof neu === 'string') return neu;

@@ -72,8 +72,11 @@ function glocke(u: number): number {
   return GLOCKE[i] + (GLOCKE[i + 1] - GLOCKE[i]) * (t - i);
 }
 
-const AUS = 2048;
-const schluessel = (ix: number, iy: number, iz: number) => ((ix + AUS) * 4096 + (iy + AUS)) * 4096 + (iz + AUS);
+/** Zellen je Richtung. Mit Zellen ab 0,1 mm reicht das ± 800 mm; mal 512 bleibt der Schlüssel eine genaue Zahl. */
+const BREIT = 16384;
+const AUS = BREIT / 2;
+const WEIT_MAX = 800;
+const schluessel = (ix: number, iy: number, iz: number) => ((ix + AUS) * BREIT + (iy + AUS)) * BREIT + (iz + AUS);
 
 class Gitter {
   readonly zellen = new Map<number, number[]>();
@@ -186,9 +189,9 @@ class Naehe {
   erweitert(k: number): Naehe {
     const neu = new Naehe(this.g);
     for (const key of this.zellen) {
-      const iz = (key % 4096) - AUS;
-      const iy = (Math.floor(key / 4096) % 4096) - AUS;
-      const ix = Math.floor(key / 4096 / 4096) - AUS;
+      const iz = (key % BREIT) - AUS;
+      const iy = (Math.floor(key / BREIT) % BREIT) - AUS;
+      const ix = Math.floor(key / BREIT / BREIT) - AUS;
       for (let ox = -k; ox <= k; ox++) for (let oy = -k; oy <= k; oy++) for (let oz = -k; oz <= k; oz++) neu.zellen.add(schluessel(ix + ox, iy + oy, iz + oz));
     }
     return neu;
@@ -380,6 +383,7 @@ export async function teilOptimieren(tb: TeilBemalung, w: OptimierWahl, takt: Ta
   const info: Record<string, number> = {};
   let aufrufe = 0;
   const { h0, h } = w;
+  if (tb.teil.positionen.some((x) => Math.abs(x) > WEIT_MAX)) throw new Error('Das Modell ist größer als jeder Drucker. Mach es zuerst kleiner, dann klappt das Optimieren.');
   const st = STAERKE[w.staerke];
   const R = st.lang;
   const zMax = st.schichten * h;
@@ -694,9 +698,9 @@ export async function teilOptimieren(tb: TeilBemalung, w: OptimierWahl, takt: Ta
       else eltern[wurzel(i)] = wurzel(erster);
     }
     for (const [k, z] of zellen) {
-      const iz = (k % 4096) - AUS;
-      const iy = (Math.floor(k / 4096) % 4096) - AUS;
-      const ix = Math.floor(k / 4096 / 4096) - AUS;
+      const iz = (k % BREIT) - AUS;
+      const iy = (Math.floor(k / BREIT) % BREIT) - AUS;
+      const ix = Math.floor(k / BREIT / BREIT) - AUS;
       for (let ox = -1; ox <= 1; ox++)
         for (let oy = -1; oy <= 1; oy++)
           for (let oz = -1; oz <= 1; oz++) {

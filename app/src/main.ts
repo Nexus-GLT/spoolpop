@@ -391,6 +391,15 @@ function meldung(text: string | null) {
   m.textContent = text ?? '';
   if (text) protokoll.zeile('Meldung', text);
 }
+// Eine alte Absage gehört zum alten Werkzeug: Wer ein anderes wählt, soll sie nicht weiter lesen
+document.addEventListener(
+  'click',
+  (e) => {
+    const m = $('meldung');
+    if (!m.hidden && !m.classList.contains('ok') && (e.target as HTMLElement).closest('.werkzeug')) meldung(null);
+  },
+  true,
+);
 $('meldung').addEventListener('click', (e) => {
   const m = $('meldung');
   const ziel = (e.target as HTMLElement).closest<HTMLElement>('[data-ordner]');
@@ -680,7 +689,7 @@ function anzeigen(kameraBehalten = false) {
   $('quelle').hidden = false;
   $('quelle').textContent = QUELLEN[k.quelle];
   statistikZeigen(anzeige);
-  hinweiseZeigen();
+  hinweiseZeigen(anzeige);
   $('auseinander-regler').hidden = !ansicht.mehrteilig;
   $('scan-oeffnen').hidden = scan !== null || putzen !== null || !hatScanfarben();
   $('putzen-oeffnen').hidden = scan !== null || putzen !== null || !istScan();
@@ -837,8 +846,16 @@ function objekteZeigen(a: Anzeige) {
   drehenZeigen();
 }
 
-function hinweiseZeigen() {
+function hinweiseZeigen(a?: Anzeige) {
   const hinweise = [...(modell?.kopf.hinweise ?? [])];
+  // Falsche Maßeinheit in der Datei (Zoll, Meter) oder einfach zu groß: gleich sagen, wie es weitergeht
+  if (modell && a) {
+    const [b, t] = modell.kopf.bett;
+    const lang = Math.max(a.groesse.x, a.groesse.y, a.groesse.z);
+    const wo = 'Unter „Formen“ → „Größe, Lage“ → „Größe“ kannst du es ändern.';
+    if (lang > 1.5 * Math.max(b, t)) hinweise.push(`Das Modell ist ${zahl(Math.round(lang / 10))} cm groß und passt nicht auf die Druckplatte. ${wo}`);
+    else if (lang > 0 && lang < 3) hinweise.push(`Das Modell ist nur ${lang.toFixed(1).replace('.', ',')} mm groß. ${wo}`);
+  }
   const unlesbar = bemalung.reduce((s, tb) => s + tb.unlesbar, 0);
   if (unlesbar > 0) {
     hinweise.push(
@@ -885,6 +902,7 @@ function werkzeugSatz(): string {
     case 'objekt':
       if (maler.flachLegen) return 'Jetzt die Fläche anklicken, die unten auf der Platte liegen soll.';
       if (papierkorb) return 'Jetzt jedes Stück anklicken, das weg soll. Danach „Fertig“ oder Esc.';
+      if (objektArt === 'drehen') return 'Objekt anklicken, dann hier unten drehen, kippen oder eine Fläche nach unten legen.';
       if (objektArt === 'groesse') return 'Objekt anklicken, dann an den bunten Griffen ziehen oder die Größe eintippen.';
       return 'Objekt anklicken und über die Platte ziehen, am gelben Griff darüber hoch oder runter. Strg+Klick wählt mehrere.';
     case 'messen':
@@ -933,7 +951,7 @@ function werkzeugSatz(): string {
       const b = maler.bereich;
       if (b.entwurf > 0) return b.entwurf >= 3 ? 'Weiter rund um die Stelle klicken, zum Schluss auf den ersten Punkt. Rechtsklick: letzter Punkt zurück. Raute mitten auf einer Linie ziehen: Linie wird rund.' : 'Weiter rund um die Stelle klicken. Rechtsklick: letzter Punkt zurück. Raute mitten auf einer Linie ziehen: Linie wird rund.';
       if (!b.da)
-        return 'Punkte rund um eine Stelle aufs Modell klicken, zum Schluss wieder auf den ersten. Ruht die Maus kurz auf einer Ecke (Einrasten an), merkt sich Spoolpop sie: Zu zwei gemerkten Ecken erscheint eine gestrichelte Spurlinie mit Mitte.';
+        return 'Punkte rund um eine Stelle aufs Modell klicken, zum Schluss wieder auf den ersten. Die Linie folgt von selbst den Farbgrenzen.';
       if (bereichAktion === 'fuellen')
         return b.stempelAn ? 'Auf eine heile Stelle klicken, die hierher übertragen wird. Dann „Übernehmen“.' : 'Die Stelle ist neu gefüllt. Passt die Art, dann „Übernehmen“.';
       if (bereichAktion === 'heben') return 'Regler nach rechts zieht den Bereich heraus, nach links drückt er ihn hinein.';
@@ -1875,6 +1893,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-objektart]').forEach((b) =>
     objektArt = b.dataset.objektart as Objektart;
     if (objektArt !== 'drehen') maler.flachLegen = false;
     drehenZeigen();
+    $('werkzeug-satz').textContent = werkzeugSatz();
   }),
 );
 // Größe: mm oder % eintippen, Enter (oder Feld verlassen) übernimmt
@@ -2147,7 +2166,7 @@ function schichtFarbenHtml(laengen: Map<number, number> | undefined, vorne = '')
 
 /**
  * Schichten in ihren Druckfarben zeigen: in „Ansehen“ die Schicht unter der Maus (oder die beim
- * Durchgehen gewählte, dann ist der Rest etwas dunkler), in „Trennen“ die beiden Schichten am Schnitt.
+ * Durchgehen gewählte, dann ist der Rest etwas dunkler), in „Teilen“ die beiden Schichten am Schnitt.
  */
 function schichtMarkeZeigen() {
   const w = aktivesWerkzeug();
@@ -3610,7 +3629,7 @@ function putzenZeigen() {
     return;
   }
   const teile: string[] = [];
-  if (b.kruemel) teile.push(`${b.kruemel} lose Krümel`);
+  if (b.kruemel) teile.push(`${b.kruemel} ${b.kruemel === 1 ? 'loser' : 'lose'} Krümel`);
   const loecher = b.loecher.filter((l) => !l.unten).length;
   if (loecher) teile.push(`${loecher} ${loecher === 1 ? 'Loch' : 'Löcher'}`);
   if (p.zackenZahl) teile.push(`${p.zackenZahl} ${p.zackenZahl === 1 ? 'Zacken' : 'Zacken'}`);
@@ -3626,7 +3645,7 @@ function putzenZeigen() {
   if (b.wirr) $('putzen-text').textContent += ` ${b.wirr} ${b.wirr === 1 ? 'Rand ist' : 'Ränder sind'} verzweigt und bleiben offen.`;
   kr.disabled = b.kruemel === 0;
   kr.checked = p.kruemel && !kr.disabled;
-  $('putzen-kruemel-text').textContent = b.kruemel ? `${b.kruemel} lose Krümel entfernen` : 'Keine losen Krümel';
+  $('putzen-kruemel-text').textContent = b.kruemel ? (b.kruemel === 1 ? '1 losen Krümel entfernen' : `${b.kruemel} lose Krümel entfernen`) : 'Keine losen Krümel';
   const offenUnten = b.boden_offen && !b.tisch;
   lo.disabled = loecher === 0 && !offenUnten;
   lo.checked = p.loecher && !lo.disabled;
@@ -3715,6 +3734,7 @@ function putzenLos() {
       const was: string[] = [];
       if (b.kruemel) was.push(`${b.kruemel} Krümel entfernt`);
       if (b.loecher) was.push(`${b.loecher} ${b.loecher === 1 ? 'Loch' : 'Löcher'} geschlossen`);
+      if (b.geheilt) was.push('das Netz gerichtet');
       if (b.boden) was.push(b.tisch ? 'Tisch abgeschnitten' : 'Boden plan geschnitten');
       if (zacken) was.push(`${zacken} Zacken geglättet`);
       if (b.gedreht >= 0.1) was.push(`um ${b.gedreht.toFixed(1).replace('.', ',')}° gerade gestellt`);
@@ -3751,6 +3771,7 @@ async function scanAutomatisch() {
         ok = true;
         if (b.kruemel) was.push(`${b.kruemel} Krümel entfernt`);
         if (b.loecher) was.push(`${b.loecher} ${b.loecher === 1 ? 'Loch' : 'Löcher'} geschlossen`);
+      if (b.geheilt) was.push('das Netz gerichtet');
         if (b.boden) was.push(b.tisch ? 'Tisch abgeschnitten' : 'Boden plan geschnitten');
         if (b.gedreht >= 0.1) was.push(`um ${b.gedreht.toFixed(1).replace('.', ',')}° gerade gestellt`);
       },
@@ -6345,7 +6366,7 @@ function einfachZeigen() {
     knopf(papierkorb ? (papierkorbZahl ? 'Fertig mit Löschen' : 'Doch nicht löschen') : 'Stück löschen', 'papierkorb', { sym: 'loeschen', an: papierkorb, titel: 'Danach auf jedes Stück klicken, das weg soll' });
   }
   if (aufgabe === 'trennen' && modell && !einfachWahl) {
-    // ohne Werkzeug: trotzdem Löschen anbieten (oben schon), Auslegen steht im Bereich „Trennen“
+    // ohne Werkzeug: trotzdem Löschen anbieten (oben schon), Auslegen steht im Bereich „Teilen“
   }
   unter.hidden = unter.childElementCount === 0;
 }

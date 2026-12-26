@@ -88,6 +88,15 @@ struct Gespeichert {
     programm: Option<String>,
 }
 
+/// Rechnet abseits der Oberfläche. Stürzt eine Rechnung ab, kommt eine Meldung statt gar keiner
+/// Antwort (sonst wartet die Oberfläche für immer).
+async fn rechnen<T: Send + 'static>(los: impl FnOnce() -> Result<T, farb_kern::Fehler> + Send + 'static) -> Result<T, String> {
+    match tauri::async_runtime::spawn_blocking(los).await {
+        Ok(r) => r.map_err(|e| e.to_string()),
+        Err(_) => Err("Das hat bei diesem Modell nicht geklappt. Es ist nichts verändert, du kannst einfach weitermachen.".into()),
+    }
+}
+
 /// Liest ein Modell und gibt es als Binärdaten (Format „FWM1“) an die Oberfläche.
 /// Läuft in einem eigenen Faden, damit das Fenster bei großen Dateien nicht hängt.
 #[tauri::command]
@@ -179,7 +188,7 @@ struct TeilWeg {
 #[tauri::command]
 async fn teil_loeschen(teil: usize, zustand: State<'_, Zustand>) -> Result<Response, String> {
     let (modell, _) = zustand.aktuell()?;
-    let (neu, bericht) = farb_kern::form::teil_loeschen(&modell, teil).map_err(|e| e.to_string())?;
+    let (neu, bericht) = rechnen(move || farb_kern::form::teil_loeschen(&modell, teil)).await?;
     let stand = zustand.neuer_stand(neu)?;
     let (aktiv, _) = zustand.aktuell()?;
     Ok(Response::new(antwort_mit_modell(&TeilWeg { stand, bericht }, &aktiv)?))
@@ -195,7 +204,7 @@ struct Angeordnet {
 #[tauri::command]
 async fn objekte_anordnen(platte: u32, zustand: State<'_, Zustand>) -> Result<Response, String> {
     let (modell, _) = zustand.aktuell()?;
-    let (neu, bericht) = farb_kern::auslegen::objekte_anordnen(&modell, platte).map_err(|e| e.to_string())?;
+    let (neu, bericht) = rechnen(move || farb_kern::auslegen::objekte_anordnen(&modell, platte)).await?;
     let stand = zustand.neuer_stand(neu)?;
     let (aktiv, _) = zustand.aktuell()?;
     Ok(Response::new(antwort_mit_modell(&Angeordnet { stand, bericht }, &aktiv)?))
@@ -205,7 +214,7 @@ async fn objekte_anordnen(platte: u32, zustand: State<'_, Zustand>) -> Result<Re
 #[tauri::command]
 async fn objekte_loeschen(objekte: Vec<u32>, platte: u32, zustand: State<'_, Zustand>) -> Result<Response, String> {
     let (modell, _) = zustand.aktuell()?;
-    let (neu, bericht) = farb_kern::form::objekte_loeschen(&modell, &objekte, platte).map_err(|e| e.to_string())?;
+    let (neu, bericht) = rechnen(move || farb_kern::form::objekte_loeschen(&modell, &objekte, platte)).await?;
     let stand = zustand.neuer_stand(neu)?;
     let (aktiv, _) = zustand.aktuell()?;
     Ok(Response::new(antwort_mit_modell(&TeilWeg { stand, bericht }, &aktiv)?))
@@ -221,7 +230,7 @@ struct KoerperDa {
 #[tauri::command]
 async fn koerper_hinzufuegen(auftrag: farb_kern::form::KoerperAuftrag, zustand: State<'_, Zustand>) -> Result<Response, String> {
     let (modell, _) = zustand.aktuell()?;
-    let (neu, bericht) = farb_kern::form::koerper_hinzufuegen(&modell, &auftrag).map_err(|e| e.to_string())?;
+    let (neu, bericht) = rechnen(move || farb_kern::form::koerper_hinzufuegen(&modell, &auftrag)).await?;
     let stand = zustand.neuer_stand(neu)?;
     let (aktiv, _) = zustand.aktuell()?;
     Ok(Response::new(antwort_mit_modell(&KoerperDa { stand, bericht }, &aktiv)?))
@@ -237,7 +246,7 @@ struct ObjektVerschoben {
 #[tauri::command]
 async fn objekt_verschieben(objekte: Vec<u32>, platte: u32, dx: f64, dy: f64, dz: Option<f64>, zustand: State<'_, Zustand>) -> Result<Response, String> {
     let (modell, _) = zustand.aktuell()?;
-    let (neu, bericht) = farb_kern::form::objekt_verschieben(&modell, &objekte, platte, dx, dy, dz.unwrap_or(0.0)).map_err(|e| e.to_string())?;
+    let (neu, bericht) = rechnen(move || farb_kern::form::objekt_verschieben(&modell, &objekte, platte, dx, dy, dz.unwrap_or(0.0))).await?;
     let stand = zustand.neuer_stand(neu)?;
     let (aktiv, _) = zustand.aktuell()?;
     Ok(Response::new(antwort_mit_modell(&ObjektVerschoben { stand, bericht }, &aktiv)?))
@@ -253,7 +262,7 @@ struct ObjektGedreht {
 #[tauri::command]
 async fn objekt_drehen(objekte: Vec<u32>, platte: u32, matrix: [[f64; 3]; 3], zustand: State<'_, Zustand>) -> Result<Response, String> {
     let (modell, _) = zustand.aktuell()?;
-    let (neu, bericht) = farb_kern::form::objekt_drehen(&modell, &objekte, platte, matrix).map_err(|e| e.to_string())?;
+    let (neu, bericht) = rechnen(move || farb_kern::form::objekt_drehen(&modell, &objekte, platte, matrix)).await?;
     let stand = zustand.neuer_stand(neu)?;
     let (aktiv, _) = zustand.aktuell()?;
     Ok(Response::new(antwort_mit_modell(&ObjektGedreht { stand, bericht }, &aktiv)?))
@@ -263,7 +272,7 @@ async fn objekt_drehen(objekte: Vec<u32>, platte: u32, matrix: [[f64; 3]; 3], zu
 #[tauri::command]
 async fn objekt_skalieren(objekte: Vec<u32>, platte: u32, faktor: [f64; 3], zustand: State<'_, Zustand>) -> Result<Response, String> {
     let (modell, _) = zustand.aktuell()?;
-    let (neu, bericht) = farb_kern::form::objekt_skalieren(&modell, &objekte, platte, faktor).map_err(|e| e.to_string())?;
+    let (neu, bericht) = rechnen(move || farb_kern::form::objekt_skalieren(&modell, &objekte, platte, faktor)).await?;
     let stand = zustand.neuer_stand(neu)?;
     let (aktiv, _) = zustand.aktuell()?;
     Ok(Response::new(antwort_mit_modell(&ObjektGedreht { stand, bericht }, &aktiv)?))
@@ -279,7 +288,7 @@ struct ObjektKopiert {
 #[tauri::command]
 async fn objekt_kopieren(objekte: Vec<u32>, platte: u32, zustand: State<'_, Zustand>) -> Result<Response, String> {
     let (modell, _) = zustand.aktuell()?;
-    let (neu, bericht) = farb_kern::form::objekt_kopieren(&modell, &objekte, platte).map_err(|e| e.to_string())?;
+    let (neu, bericht) = rechnen(move || farb_kern::form::objekt_kopieren(&modell, &objekte, platte)).await?;
     let stand = zustand.neuer_stand(neu)?;
     let (aktiv, _) = zustand.aktuell()?;
     Ok(Response::new(antwort_mit_modell(&ObjektKopiert { stand, bericht }, &aktiv)?))
@@ -295,7 +304,7 @@ struct ObjekteZusammengefasst {
 #[tauri::command]
 async fn objekte_zusammenfassen(objekte: Vec<u32>, platte: u32, zustand: State<'_, Zustand>) -> Result<Response, String> {
     let (modell, _) = zustand.aktuell()?;
-    let (neu, bericht) = farb_kern::form::objekte_zusammenfassen(&modell, &objekte, platte).map_err(|e| e.to_string())?;
+    let (neu, bericht) = rechnen(move || farb_kern::form::objekte_zusammenfassen(&modell, &objekte, platte)).await?;
     let stand = zustand.neuer_stand(neu)?;
     let (aktiv, _) = zustand.aktuell()?;
     Ok(Response::new(antwort_mit_modell(&ObjekteZusammengefasst { stand, bericht }, &aktiv)?))
@@ -311,7 +320,7 @@ struct ObjekteAuseinander {
 #[tauri::command]
 async fn objekte_auseinandernehmen(objekte: Vec<u32>, platte: u32, zustand: State<'_, Zustand>) -> Result<Response, String> {
     let (modell, _) = zustand.aktuell()?;
-    let (neu, bericht) = farb_kern::form::objekte_auseinandernehmen(&modell, &objekte, platte).map_err(|e| e.to_string())?;
+    let (neu, bericht) = rechnen(move || farb_kern::form::objekte_auseinandernehmen(&modell, &objekte, platte)).await?;
     let stand = zustand.neuer_stand(neu)?;
     let (aktiv, _) = zustand.aktuell()?;
     Ok(Response::new(antwort_mit_modell(&ObjekteAuseinander { stand, bericht }, &aktiv)?))
@@ -327,7 +336,7 @@ struct ObjekteVerschmolzen {
 #[tauri::command]
 async fn objekte_verschmelzen(objekte: Vec<u32>, platte: u32, zustand: State<'_, Zustand>) -> Result<Response, String> {
     let (modell, _) = zustand.aktuell()?;
-    let (neu, bericht) = farb_kern::verschmelzen::objekte_verschmelzen(&modell, &objekte, platte).map_err(|e| e.to_string())?;
+    let (neu, bericht) = rechnen(move || farb_kern::verschmelzen::objekte_verschmelzen(&modell, &objekte, platte)).await?;
     let stand = zustand.neuer_stand(neu)?;
     let (aktiv, _) = zustand.aktuell()?;
     Ok(Response::new(antwort_mit_modell(&ObjekteVerschmolzen { stand, bericht }, &aktiv)?))
