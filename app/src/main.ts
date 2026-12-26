@@ -899,6 +899,7 @@ function werkzeugSatz(): string {
     case 'objekt':
       if (maler.flachLegen) return 'Jetzt die Fläche anklicken, die unten auf der Platte liegen soll.';
       if (papierkorb) return 'Jetzt jedes Stück anklicken, das weg soll. Danach „Fertig“ oder Esc.';
+      if (objektArt === 'drehen') return 'Objekt anklicken, dann hier unten drehen, kippen oder eine Fläche nach unten legen.';
       if (objektArt === 'groesse') return 'Objekt anklicken, dann an den bunten Griffen ziehen oder die Größe eintippen.';
       return 'Objekt anklicken und über die Platte ziehen, am gelben Griff darüber hoch oder runter. Strg+Klick wählt mehrere.';
     case 'messen':
@@ -947,7 +948,7 @@ function werkzeugSatz(): string {
       const b = maler.bereich;
       if (b.entwurf > 0) return b.entwurf >= 3 ? 'Weiter rund um die Stelle klicken, zum Schluss auf den ersten Punkt. Rechtsklick: letzter Punkt zurück. Raute mitten auf einer Linie ziehen: Linie wird rund.' : 'Weiter rund um die Stelle klicken. Rechtsklick: letzter Punkt zurück. Raute mitten auf einer Linie ziehen: Linie wird rund.';
       if (!b.da)
-        return 'Punkte rund um eine Stelle aufs Modell klicken, zum Schluss wieder auf den ersten. Ruht die Maus kurz auf einer Ecke (Einrasten an), merkt sich Spoolpop sie: Zu zwei gemerkten Ecken erscheint eine gestrichelte Spurlinie mit Mitte.';
+        return 'Punkte rund um eine Stelle aufs Modell klicken, zum Schluss wieder auf den ersten. Die Linie folgt von selbst den Farbgrenzen.';
       if (bereichAktion === 'fuellen')
         return b.stempelAn ? 'Auf eine heile Stelle klicken, die hierher übertragen wird. Dann „Übernehmen“.' : 'Die Stelle ist neu gefüllt. Passt die Art, dann „Übernehmen“.';
       if (bereichAktion === 'heben') return 'Regler nach rechts zieht den Bereich heraus, nach links drückt er ihn hinein.';
@@ -1889,6 +1890,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-objektart]').forEach((b) =>
     objektArt = b.dataset.objektart as Objektart;
     if (objektArt !== 'drehen') maler.flachLegen = false;
     drehenZeigen();
+    $('werkzeug-satz').textContent = werkzeugSatz();
   }),
 );
 // Größe: mm oder % eintippen, Enter (oder Feld verlassen) übernimmt
