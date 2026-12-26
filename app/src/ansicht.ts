@@ -9,6 +9,7 @@
 // - pick: unsichtbar, mit Suchbaum (BVH) zum Treffen mit der Maus und für den Pinsel
 
 import * as THREE from 'three';
+import { imWeb } from './bruecke.ts';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
@@ -281,7 +282,8 @@ export class Ansicht {
 
   constructor(readonly behaelter: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-    this.renderer.setPixelRatio(window.devicePixelRatio);
+    // Dreifache Auflösung (iPhone) sieht man kaum, sie kostet aber mehr als das Doppelte an Rechenzeit
+    this.renderer.setPixelRatio(imWeb ? Math.min(window.devicePixelRatio, 2) : window.devicePixelRatio);
     this.renderer.localClippingEnabled = true;
     behaelter.appendChild(this.renderer.domElement);
     this.schichtShader(this.material);

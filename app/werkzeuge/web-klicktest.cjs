@@ -1,0 +1,219 @@
+// Klick-Test der Browser-Fassung auf nachgestelltem iPad und iPhone, mit echten Berührungen:
+//   npm run web:build && npx vite preview --mode web --outDir dist-web --port 4180 &
+//   node werkzeuge/web-klicktest.cjs [ipad|iphone] [Ordner für Bilder]
+// Braucht Playwright mit Chromium. Safari selbst ersetzt das nicht.
+const { chromium, devices } = require('playwright');
+const wer = process.argv[2] ?? 'ipad';
+const ordner = process.argv[3] ?? '/tmp';
+const GERAET = { ipad: 'iPad (gen 7) landscape', iphone: 'iPhone 14' }[wer];
+
+let rot = 0;
+const pruefen = (was, ok, dazu = '') => {
+  console.log(`${ok ? '✓' : '✗'} ${was}${dazu ? ` (${dazu})` : ''}`);
+  if (!ok) rot++;
+};
+const warte = (ms) => new Promise((r) => setTimeout(r, ms));
+
+(async () => {
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const { defaultBrowserType: _, ...geraet } = devices[GERAET];
+  // Ohne Anordnung fürs iPhone ist die Seite breiter als der Schirm und würde verkleinert gezeigt
+  if (wer === 'iphone') geraet.isMobile = false;
+  const c = await b.newContext({ ...geraet, deviceScaleFactor: 1, acceptDownloads: true });
+  // Der Modell-Check klappt über der Ansicht auf und läge den Fingern im Weg
+  await c.addInitScript((k) => localStorage.setItem(k, '0'), 'fw-check');
+  // Bis es eine Anordnung fürs iPhone gibt: Seitenleisten von selbst ausblenden, sonst bleibt nichts fürs Modell
+  if (wer === 'iphone')
+    await c.addInitScript(() => {
+      localStorage.setItem('fw-leiste-links', 'auto');
+      localStorage.setItem('fw-leiste-rechts', 'auto');
+    });
+  const p = await c.newPage();
+  const fehler = [];
+  p.on('console', (m) => (m.type() === 'error' || (m.type() === 'warning' && !m.text().includes('GPU stall'))) && fehler.push(m.text().slice(0, 300)));
+  p.on('pageerror', (e) => fehler.push(e.message.slice(0, 300)));
+  p.on('response', (r) => r.status() >= 400 && fehler.push(`${r.status()} ${r.url()}`));
+  p.setDefaultTimeout(15000);
+  const bild = (n) => p.screenshot({ path: `${ordner}/${wer}-${n}.png` });
+  const js = (f, a) => p.evaluate(f, a);
+  /** Fenster mit seinem Hauptknopf schließen */
+  const fensterZu = () =>
+    js(() => {
+      const k = [...document.querySelectorAll('#fenster:not([hidden]) button')].filter((b) => !b.closest('.weitergeben'));
+      (k.find((b) => b.textContent.includes('Nein, danke')) ?? k.filter((b) => b.classList.contains('p')).at(-1))?.click();
+    });
+  const cdp = await c.newCDPSession(p);
+  const finger = (type, punkte) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: punkte.map((q, id) => ({ x: q[0], y: q[1], id })) });
+  const ziehen = async (von, nach, ms = 250) => {
+    await finger('touchStart', von);
+    for (let i = 1; i <= 8; i++) {
+      await warte(ms / 8);
+      await finger('touchMove', von.map((v, k) => [v[0] + ((nach[k][0] - v[0]) * i) / 8, v[1] + ((nach[k][1] - v[1]) * i) / 8]));
+    }
+    await finger('touchEnd', []);
+    await warte(150);
+  };
+  const tippen = async (x, y, ms = 40) => {
+    await finger('touchStart', [[x, y]]);
+    await warte(ms);
+    await finger('touchEnd', []);
+    await warte(150);
+  };
+  const lage = () =>
+    js(() => {
+      const f = window.__farbWerkstatt;
+      const k = f.ansicht.kamera.position;
+      const z = f.ansicht.steuerung.target;
+      return { stand: f.verlauf.stand, abstand: k.distanceTo(z), kamera: k.toArray(), ziel: z.toArray(), werkzeug: f.maler.e.werkzeug };
+    });
+  const anders = (x, y) => Math.hypot(...x.map((v, i) => v - y[i])) > 0.5;
+
+  await p.goto(process.env.ADRESSE ?? 'http://localhost:4180/');
+  await p.waitForFunction(() => window.__farbWerkstatt);
+  await warte(1500);
+  for (let i = 0; i < 4; i++) {
+    await fensterZu();
+    await warte(500);
+  }
+  await js(() => document.getElementById('start-beispiel').click());
+  await p.waitForFunction(() => window.__farbWerkstatt.modell, null, { timeout: 20000 });
+  await warte(1500);
+  await fensterZu();
+  await js(() => document.querySelector('#meldung .zu')?.click());
+  pruefen('Beispiel geöffnet', true);
+  await bild('modell');
+
+  // Stelle auf dem Modell und daneben suchen
+  const orte = await js(() => {
+    const a = window.__farbWerkstatt.ansicht;
+    const r = a.leinwand.getBoundingClientRect();
+    const frei = (x, y) => document.elementFromPoint(x, y) === a.leinwand;
+    let auf = null;
+    let neben = null;
+    let best = Infinity;
+    for (let x = r.left + 10; x < Math.min(r.right, innerWidth) - 10; x += 12)
+      for (let y = r.top + 10; y < Math.min(r.bottom, innerHeight) - 10; y += 12) {
+        if (!frei(x, y)) continue;
+        const t = a.treffer(x, y);
+        const d = Math.hypot(x - r.left - r.width / 2, y - r.top - r.height / 2);
+        if (t && d < best) [best, auf] = [d, [x, y]];
+        if (!t && !neben && frei(x + 60, y + 20) && !a.treffer(x + 60, y + 20) && !a.treffer(x + 30, y + 10)) neben = [x, y];
+      }
+    return { auf, neben, r: [r.left, r.top, r.width, r.height] };
+  });
+  console.log('  Leinwand', orte.r.map(Math.round).join(' '), 'auf', orte.auf, 'neben', orte.neben);
+  if (!orte.auf || !orte.neben) {
+    pruefen('3D-Ansicht mit dem Finger erreichbar', false);
+    await b.close();
+    process.exit(1);
+  }
+  const [x, y] = orte.auf;
+
+  // Pinsel mit deutlich anderer Farbe
+  await js(() => {
+    window.__farbWerkstatt.maler.e.werkzeug = 'pinsel';
+    window.__farbWerkstatt.maler.e.filament = 3;
+  });
+  let vor = await lage();
+  await ziehen([[x - 15, y]], [[x + 15, y + 5]]);
+  let nach = await lage();
+  pruefen('Ein Finger malt', nach.stand > vor.stand && !anders(vor.kamera, nach.kamera), `Stand ${vor.stand} → ${nach.stand}`);
+
+  vor = nach;
+  await tippen(x, y + 12);
+  nach = await lage();
+  pruefen('Antippen malt einen Tupfen', nach.stand > vor.stand);
+  await bild('gemalt');
+
+  vor = nach;
+  await ziehen([orte.neben], [[orte.neben[0] + 60, orte.neben[1] + 20]]);
+  nach = await lage();
+  pruefen('Ein Finger neben dem Modell dreht', nach.stand === vor.stand && anders(vor.kamera, nach.kamera) && Math.abs(nach.abstand - vor.abstand) < 0.1, `Stand ${vor.stand} → ${nach.stand}, Kamera ${vor.kamera.map(Math.round)} → ${nach.kamera.map(Math.round)}, Abstand ${vor.abstand.toFixed(1)} → ${nach.abstand.toFixed(1)}`);
+
+  vor = nach;
+  await ziehen([[x - 20, y], [x + 20, y]], [[x - 40, y], [x + 40, y]]);
+  nach = await lage();
+  pruefen('Zwei Finger zoomen', nach.stand === vor.stand && Math.abs(vor.abstand / nach.abstand - 2) < 0.1, `Faktor ${(vor.abstand / nach.abstand).toFixed(2)}`);
+
+  vor = nach;
+  await ziehen([[x - 20, y], [x + 20, y]], [[x - 50, y + 30], [x - 10, y + 30]]);
+  nach = await lage();
+  pruefen('Zwei Finger schieben', nach.stand === vor.stand && anders(vor.ziel, nach.ziel) && Math.abs(nach.abstand - vor.abstand) < 0.1);
+  await ziehen([[x - 50, y + 30], [x - 10, y + 30]], [[x - 20, y], [x + 20, y]]);
+
+  vor = await lage();
+  await finger('touchStart', [[x - 20, y]]);
+  await warte(100);
+  await finger('touchMove', [[x - 5, y]]);
+  await warte(60);
+  const mitten = await lage();
+  await finger('touchStart', [[x - 5, y], [x - 50, y]]);
+  await finger('touchMove', [[x - 10, y], [x - 60, y]]);
+  await finger('touchEnd', []);
+  await warte(600);
+  const zahl = await js(() => window.__farbWerkstatt.verlauf.kannVor);
+  pruefen('Zweiter Finger kurz danach nimmt den Strich zurück', zahl === true, `Stand ${vor.stand}/${mitten.stand}`);
+
+  await js(() => document.getElementById('finger-drehen').click());
+  vor = await lage();
+  await ziehen([[x - 15, y]], [[x + 25, y + 5]]);
+  nach = await lage();
+  pruefen('Knopf „Drehen“: Finger auf dem Modell dreht', nach.stand === vor.stand && anders(vor.kamera, nach.kamera));
+  await js(() => document.getElementById('finger-drehen').click());
+
+  // Speichern: Datei kommt als Download oder zum Teilen
+  await js(() => document.getElementById('speichern').click());
+  for (let i = 0; i < 40 && !(await js(() => !!document.querySelector('.weitergeben'))); i++) {
+    await warte(500);
+    await fensterZu();
+  }
+  await bild('gespeichert');
+  const [datei] = await Promise.all([
+    p.waitForEvent('download'),
+    js(() => [...document.querySelectorAll('.weitergeben button')].find((k) => k.textContent.includes('sichern')).click()),
+  ]);
+  const pfad = `${ordner}/${wer}-${datei.suggestedFilename()}`;
+  await datei.saveAs(pfad);
+  const bytes = require('node:fs').readFileSync(pfad);
+  pruefen('Speichern gibt eine 3MF-Datei', bytes.subarray(0, 2).toString() === 'PK' && pfad.endsWith('.3mf'), `${datei.suggestedFilename()}, ${bytes.length} Bytes`);
+
+  // Wieder öffnen aus „Zuletzt geöffnet“, nach neuem Laden der Seite
+  await p.reload();
+  await p.waitForFunction(() => window.__farbWerkstatt);
+  await warte(1000);
+  await fensterZu();
+  const name = await js(() => document.querySelector('[data-zuletzt]')?.dataset.zuletzt);
+  await js((n) => window.__farbWerkstatt.oeffnen(n), name);
+  await p.waitForFunction(() => window.__farbWerkstatt.modell, null, { timeout: 20000 });
+  await warte(800);
+  const plaetze = await js(() => {
+    const m = window.__farbWerkstatt.ansicht;
+    return { name: document.title, farben: document.querySelectorAll('#slots .im-modell').length, kamera: !!m.kamera };
+  });
+  pruefen('Gespeicherte Datei wieder geöffnet, zweite Farbe ist da', plaetze.farben >= 2, `${plaetze.name}, ${plaetze.farben} Farben`);
+  await bild('wieder');
+
+  // Auto-Sicherung beim Verlassen
+  await js(() => (window.__farbWerkstatt.maler.e.werkzeug = 'pinsel'));
+  await ziehen([[x - 15, y]], [[x + 15, y + 5]]);
+  await js(() => {
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await warte(3000);
+  await p.reload();
+  await warte(3500);
+  pruefen('Nach dem Verlassen wird die Sicherung angeboten', await js(() => document.body.innerText.includes('Sicherung gefunden')));
+
+  await js(() => navigator.serviceWorker.ready);
+  await c.setOffline(true);
+  await p.reload();
+  pruefen('Startet ohne Internet', await p.waitForFunction(() => window.__farbWerkstatt).then(() => true, () => false));
+
+  pruefen('Konsole ohne Fehler', fehler.length === 0, fehler.slice(0, 5).join(' | '));
+  await b.close();
+  process.exit(rot ? 1 : 0);
+})().catch((e) => {
+  console.log('✗ Abbruch:', e.message.slice(0, 600));
+  process.exit(1);
+});

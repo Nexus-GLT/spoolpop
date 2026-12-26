@@ -4,7 +4,11 @@
 import type { TeilBemalung } from './bemalung.ts';
 import { dekodieren, type ModellDaten } from './modell.ts';
 
-export const inTauri = '__TAURI_INTERNALS__' in window;
+declare const __WEB__: boolean;
+/** Browser-Fassung für iPad und iPhone: src/web/ ersetzt Tauri, gerechnet wird mit WebAssembly */
+export const imWeb = __WEB__;
+/** Der Rechenkern ist da (im Programm oder in der Browser-Fassung), also gehen alle Werkzeuge */
+export const inTauri = imWeb || '__TAURI_INTERNALS__' in window;
 
 let abgleich: (() => Promise<void>) | null = null;
 

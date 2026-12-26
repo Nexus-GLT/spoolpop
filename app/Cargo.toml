@@ -1,5 +1,5 @@
 [workspace]
-members = ["kern", "src-tauri"]
+members = ["kern", "src-tauri", "web-kern"]
 resolver = "2"
 
 [profile.release]

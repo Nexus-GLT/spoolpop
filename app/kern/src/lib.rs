@@ -292,23 +292,45 @@ fn nach_endung_laden(pfad: &Path) -> Result<Modell, Fehler> {
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_else(|| "Modell".into());
-    match endung.as_str() {
-        "3mf" => dreimf::lesen(&grenzen::datei_lesen(pfad)?, &name),
-        "stl" => stl::lesen(&grenzen::datei_lesen(pfad)?, &name),
+    let ordner = pfad.parent().map(Path::to_path_buf).unwrap_or_default();
+    nach_endung_lesen(&endung, &name, || grenzen::datei_lesen(pfad), |n, vorrat| grenzen::verweis_lesen(&ordner, n, vorrat))
+}
+
+/// Lädt ein Modell aus dem Speicher, für die Browser-Fassung ohne Dateisystem. `neben` sind weitere
+/// Dateien, auf die das Modell verweisen darf (Farbtabelle und Bilder zu OBJ und glTF).
+pub fn laden_daten(name: &str, daten: &[u8], neben: &[(String, Vec<u8>)]) -> Result<Modell, Fehler> {
+    let endung = Path::new(name).extension().and_then(|e| e.to_str()).unwrap_or_default().to_ascii_lowercase();
+    // Beim Auswählen im Browser gehen Ordner verloren, deshalb zählt nur der Dateiname
+    let holen = |n: &str, vorrat: &grenzen::Vorrat| {
+        let gesucht = *grenzen::verweis_teile(n)?.last()?;
+        let (_, inhalt) = neben.iter().find(|(m, _)| m.eq_ignore_ascii_case(gesucht))?;
+        vorrat.holen(|max| grenzen::begrenzt_lesen(inhalt.as_slice(), inhalt.len() as u64, max))
+    };
+    nach_endung_lesen(&endung, name, || grenzen::begrenzt_lesen(daten, daten.len() as u64, grenzen::DATEI_MAX), holen)
+}
+
+fn nach_endung_lesen(
+    endung: &str,
+    name: &str,
+    datei: impl Fn() -> Result<Vec<u8>, Fehler>,
+    verweis: impl Fn(&str, &grenzen::Vorrat) -> Option<Vec<u8>>,
+) -> Result<Modell, Fehler> {
+    match endung {
+        "3mf" => dreimf::lesen(&datei()?, name),
+        "stl" => stl::lesen(&datei()?, name),
         "obj" | "glb" | "gltf" => {
-            let ordner = pfad.parent().map(Path::to_path_buf).unwrap_or_default();
             let vorrat = grenzen::Vorrat::neu();
-            let holen = |n: &str| grenzen::verweis_lesen(&ordner, n, &vorrat);
-            let daten = grenzen::datei_lesen(pfad)?;
-            let modell = match endung.as_str() {
-                "obj" => scan::obj_lesen(&daten, &name, &holen),
-                "glb" => scan::glb_lesen(&daten, &name, &holen),
-                _ => scan::gltf_lesen(&daten, None, &name, &holen),
+            let holen = |n: &str| verweis(n, &vorrat);
+            let daten = datei()?;
+            let modell = match endung {
+                "obj" => scan::obj_lesen(&daten, name, &holen),
+                "glb" => scan::glb_lesen(&daten, name, &holen),
+                _ => scan::gltf_lesen(&daten, None, name, &holen),
             };
             vorrat.pruefen()?;
             modell
         }
-        "zip" => scan::zip_lesen(&grenzen::datei_lesen(pfad)?, &name),
+        "zip" => scan::zip_lesen(&datei()?, name),
         "usdz" => Err(Fehler::NichtUnterstuetzt(
             "USDZ kann Spoolpop nicht öffnen. Bitte den Scan als GLB oder OBJ exportieren.".into(),
         )),
@@ -401,6 +423,22 @@ mod tests {
             assert!(m.bemalung_aendern(&[gut.clone(), schlecht]).is_err());
             assert_eq!(m.teile[0].filament, vec![1, 1]);
         }
+    }
+
+    #[test]
+    fn aus_dem_speicher_wie_aus_der_datei() {
+        let daten: Vec<u8> = b"mtllib a.mtl\nv 0 0 0\nv 1 0 0\nv 0 1 0\nv 0 0 1\nusemtl r\nf 1 3 2\nf 1 2 4\nf 2 3 4\nf 1 4 3\n".to_vec();
+        let mtl = b"newmtl r\nKd 1 0 0\n".to_vec();
+        let ordner = std::env::temp_dir().join(format!("spoolpop-speicher-{}", std::process::id()));
+        std::fs::create_dir_all(&ordner).unwrap();
+        std::fs::write(ordner.join("a.obj"), &daten).unwrap();
+        std::fs::write(ordner.join("a.mtl"), &mtl).unwrap();
+        let datei = laden(&ordner.join("a.obj")).unwrap();
+        let speicher = laden_daten("a.obj", &daten, &[("A.MTL".into(), mtl)]).unwrap();
+        assert_eq!(uebertragung::kodieren(&datei), uebertragung::kodieren(&speicher));
+        assert_eq!(speicher.teile[0].scanfarben.len(), 4);
+        std::fs::remove_dir_all(&ordner).unwrap();
+        assert!(laden_daten("a.txt", b"x", &[]).is_err());
     }
 
     #[test]

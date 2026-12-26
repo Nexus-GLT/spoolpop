@@ -1,0 +1,27 @@
+/* Nur in der Browser-Fassung für iPad und iPhone */
+html,
+body {
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  /* kein Doppeltipp-Zoom der ganzen Seite, Rollen in Listen bleibt */
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#leinwand canvas,
+#haupt svg {
+  touch-action: none;
+}
+
+#finger-drehen {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  z-index: 6;
+  min-width: 96px;
+  min-height: 48px;
+}

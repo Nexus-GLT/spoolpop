@@ -38,6 +38,20 @@ pub fn freier_name(ordner: &Path, stamm: &str) -> PathBuf {
     (2..).map(|n| ordner.join(format!("{stamm}-{n}.zip"))).find(|p| !p.exists()).unwrap_or(erster)
 }
 
+/// Packt Dateien in ein ZIP
+pub fn packen<Z: Write + std::io::Seek>(alle: &[(String, Vec<u8>)], ziel: Z) -> Result<Z, Fehler> {
+    let zip_fehler = |e: zip::result::ZipError| Fehler::Format(format!("ZIP: {e}"));
+    let mut zip = zip::ZipWriter::new(ziel);
+    for (name, inhalt) in alle {
+        // Bilder und 3MF sind schon gepackt
+        let gepackt = [".png", ".3mf", ".zip"].iter().any(|e| name.to_lowercase().ends_with(e));
+        let art = if gepackt { zip::CompressionMethod::Stored } else { zip::CompressionMethod::Deflated };
+        zip.start_file(name.as_str(), zip::write::SimpleFileOptions::default().compression_method(art)).map_err(zip_fehler)?;
+        zip.write_all(inhalt).map_err(Fehler::Datei)?;
+    }
+    zip.finish().map_err(zip_fehler)
+}
+
 /// Schreibt den Bericht. Was nicht klappt (z. B. ein Modell, das sich nicht speichern lässt),
 /// steht in „hinweise.txt“ im Bericht, denn gerade das kann der Fehler sein.
 pub fn schreiben(b: &Bericht<'_>, ziel: &Path) -> Result<Vec<String>, Fehler> {
@@ -77,18 +91,10 @@ pub fn schreiben(b: &Bericht<'_>, ziel: &Path) -> Result<Vec<String>, Fehler> {
         alle.push(("hinweise.txt".into(), hinweise.join("\r\n").into_bytes()));
     }
 
-    let zip_fehler = |e: zip::result::ZipError| Fehler::Format(format!("ZIP: {e}"));
     let hilf = ziel.with_extension("zip.schreiben");
     let geschrieben = (|| {
-        let mut zip = zip::ZipWriter::new(std::io::BufWriter::new(std::fs::File::create(&hilf).map_err(Fehler::Datei)?));
-        for (name, inhalt) in &alle {
-            // Bilder und 3MF sind schon gepackt
-            let gepackt = [".png", ".3mf", ".zip"].iter().any(|e| name.to_lowercase().ends_with(e));
-            let art = if gepackt { zip::CompressionMethod::Stored } else { zip::CompressionMethod::Deflated };
-            zip.start_file(name.as_str(), zip::write::SimpleFileOptions::default().compression_method(art)).map_err(zip_fehler)?;
-            zip.write_all(inhalt).map_err(Fehler::Datei)?;
-        }
-        zip.finish().map_err(zip_fehler)?.flush().map_err(Fehler::Datei)?;
+        let datei = std::io::BufWriter::new(std::fs::File::create(&hilf).map_err(Fehler::Datei)?);
+        packen(&alle, datei)?.flush().map_err(Fehler::Datei)?;
         std::fs::rename(&hilf, ziel).map_err(Fehler::Datei)
     })();
     if let Err(e) = geschrieben {

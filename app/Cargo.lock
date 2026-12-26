@@ -3536,6 +3536,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "spoolpop-web-kern"
+version = "0.9.22"
+dependencies = [
+ "farb-kern",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "stable_deref_trait"
 version = "1.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"

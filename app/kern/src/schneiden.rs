@@ -781,13 +781,13 @@ pub(crate) fn stuecke_bauen(
     let teil = &m.teile[teil_nr];
     let nochmal = if frei { "Verschieb die Punkte ein wenig und versuch es noch einmal." } else { "Schieb den Schnitt ein Stück höher oder tiefer und versuch es noch einmal." };
     // Jede Seite in zusammenhängende Stücke
-    let uhr = std::time::Instant::now();
-    let zeit = std::env::var_os("FW_ZEIT").is_some();
+    // Die Uhr läuft nur beim Messen: im Browser (WebAssembly) gibt es Instant nicht
+    let uhr = std::env::var_os("FW_ZEIT").map(|_| std::time::Instant::now());
     let mut stuecke: Vec<(u8, Brocken)> = Vec::new();
     let mut merker = vec![false; punkte.len()];
     for (k, (ds, fs, ist_deckel)) in seiten.iter().enumerate() {
         let (gr, zahl) = alle_gruppen(ds);
-        if zeit {
+        if let Some(uhr) = &uhr {
             eprintln!("  ZEIT Seite {k} gruppen {:?} ({zahl})", uhr.elapsed());
         }
         let mut brocken: Vec<Brocken> = (0..zahl)
@@ -838,7 +838,7 @@ pub(crate) fn stuecke_bauen(
             }
         }
         stuecke.extend(fertig.into_iter().map(|b| (k as u8, b)));
-        if zeit {
+        if let Some(uhr) = &uhr {
             eprintln!("  ZEIT Seite {k} fertig {:?}", uhr.elapsed());
         }
     }
@@ -854,7 +854,7 @@ pub(crate) fn stuecke_bauen(
         }
     }
 
-    if zeit {
+    if let Some(uhr) = &uhr {
         eprintln!("  ZEIT dicht {:?}", uhr.elapsed());
     }
     // Neues Modell: Stücke an die Stelle des Teils (das größte behält den Namen), dahinter die Stifte
@@ -885,12 +885,12 @@ pub(crate) fn stuecke_bauen(
         bericht.stuecke.push(Stueck { teil: teil_nr + neue_teile.len(), seite: 2, farbe: *f, volumen: verfeinern::volumen(punkte, ds), stift: true });
         neue_teile.push(t);
     }
-    if zeit {
+    if let Some(uhr) = &uhr {
         eprintln!("  ZEIT teile gebaut {:?}", uhr.elapsed());
     }
     let mut neu = m.clone();
     neu.teile.splice(teil_nr..teil_nr + 1, neue_teile);
-    if zeit {
+    if let Some(uhr) = &uhr {
         eprintln!("  ZEIT kopiert {:?}", uhr.elapsed());
     }
     Ok((neu, bericht))

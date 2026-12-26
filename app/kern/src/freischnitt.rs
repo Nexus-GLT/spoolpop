@@ -1032,11 +1032,11 @@ struct Eck {
 /// Ein Teil frei schneiden
 fn teil_schneiden(m: &Modell, teil_nr: usize, s: &Schneider) -> Result<(Modell, Bericht), Fehler> {
     let teil = m.teile.get(teil_nr).ok_or_else(|| fehler(format!("Teil {teil_nr} gibt es nicht.")))?;
-    let uhr = std::time::Instant::now();
-    let zeit = std::env::var_os("FW_ZEIT").is_some();
+    // Die Uhr läuft nur beim Messen: im Browser (WebAssembly) gibt es Instant nicht
+    let uhr = std::env::var_os("FW_ZEIT").map(|_| std::time::Instant::now());
     let mut netz: Netz = verfeinern::verfeinern(teil);
     let war_dicht = netz.offene_kanten() == 0;
-    if zeit {
+    if let Some(uhr) = &uhr {
         eprintln!("ZEIT verfeinern {:?}", uhr.elapsed());
     }
     if let Some((lo, hi)) = s.box_ {
@@ -1056,7 +1056,7 @@ fn teil_schneiden(m: &Modell, teil_nr: usize, s: &Schneider) -> Result<(Modell, 
         }
     };
 
-    if zeit {
+    if let Some(uhr) = &uhr {
         eprintln!("ZEIT teilen {:?}", uhr.elapsed());
     }
     // Werte: nur wo es zählt genau rechnen (Körper: in seinem Quader)
@@ -1115,7 +1115,7 @@ fn teil_schneiden(m: &Modell, teil_nr: usize, s: &Schneider) -> Result<(Modell, 
             Art::Konvex { .. } => "Der Körper trifft das Teil nicht.",
         }));
     }
-    if zeit {
+    if let Some(uhr) = &uhr {
         eprintln!("ZEIT werte {:?}", uhr.elapsed());
     }
     let genau = |a: V, b: V, wa: f64, wb: f64| s.nullstelle(a, b, wa, wb);
@@ -1127,7 +1127,7 @@ fn teil_schneiden(m: &Modell, teil_nr: usize, s: &Schneider) -> Result<(Modell, 
             "Der Schnitt trifft die Oberfläche des Teils nicht (liegt er ganz im Teil?)."
         }));
     }
-    if zeit {
+    if let Some(uhr) = &uhr {
         eprintln!("ZEIT zerlegen {:?}", uhr.elapsed());
     }
     let n0 = netz.punkte.len() as u32;
@@ -1606,11 +1606,11 @@ fn teil_schneiden(m: &Modell, teil_nr: usize, s: &Schneider) -> Result<(Modell, 
     if !war_dicht || offen > 0 {
         bericht.hinweise.push("Das Teil war schon vorher nicht ganz geschlossen (Löcher im Netz). Bambu Studio repariert das meist beim Slicen.".into());
     }
-    if zeit {
+    if let Some(uhr) = &uhr {
         eprintln!("ZEIT deckel {:?}", uhr.elapsed());
     }
     let r = stuecke_bauen(m, teil_nr, &punkte, &seiten, &[], |x| (s.wert(x) - versatz).abs(), war_dicht, true, bericht);
-    if zeit {
+    if let Some(uhr) = &uhr {
         eprintln!("ZEIT stuecke {:?}", uhr.elapsed());
     }
     r

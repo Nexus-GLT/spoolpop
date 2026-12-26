@@ -6,6 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "web:kern": "node werkzeuge/web-kern.mjs",
+    "web:dev": "vite --mode web",
+    "web:build": "npm run web:kern && tsc --noEmit && vite build --mode web",
     "test": "node --test tests/*.test.ts",
     "tauri": "tauri"
   },

@@ -18,6 +18,7 @@ import {
   imOrdnerZeigen,
   inBambuOeffnen,
   inTauri,
+  imWeb,
   modellLaden,
   nachfragen,
   speichern,
@@ -411,7 +412,7 @@ function gespeichertMelden(g: Gespeichert) {
   window.clearTimeout(meldungZeit);
   const was = g.programm ? `Gespeichert und mit ${escape(g.programm)} geöffnet:` : 'Gespeichert:';
   m.innerHTML = `<div class="zeile"><span>${was} <b>${escape(dateiname(g.pfad))}</b></span>
-      <button class="link" data-ordner="${escape(g.pfad)}">Im Ordner zeigen</button>
+      <button class="link" data-ordner="${escape(g.pfad)}">${imWeb ? 'Teilen oder sichern' : 'Im Ordner zeigen'}</button>
       <button class="zu" title="Schließen">×</button></div>
     ${g.hinweise.map((h) => `<p class="klein">${escape(h)}</p>`).join('')}`;
   m.classList.add('ok');
@@ -513,6 +514,8 @@ async function sichernWennNoetig() {
   }
 }
 window.setInterval(() => void sichernWennNoetig(), SICHERN_MS);
+// iPad und iPhone beenden Seiten im Hintergrund ohne Vorwarnung: beim Weggehen gleich sichern
+if (imWeb) document.addEventListener('visibilitychange', () => document.hidden && void sichernWennNoetig());
 
 /** Beim Start: gibt es eine Sicherung, fragen, ob sie geöffnet werden soll. true = geöffnet */
 async function sicherungAnbieten(): Promise<boolean> {
@@ -523,7 +526,7 @@ async function sicherungAnbieten(): Promise<boolean> {
   const w = await fenster(
     'Sicherung gefunden',
     `<p>Beim letzten Mal wurde Spoolpop beendet, ohne dass alles gespeichert war. Es gibt eine Sicherung von <b>${escape(dateiname(s.quelle))}</b> (${zeitText(s.zeit * 1000)}).</p>
-     <p class="klein">Die Sicherung entsteht alle zwei Minuten von selbst, solange etwas ungespeichert ist.</p>`,
+     <p class="klein">${imWeb ? 'Die Sicherung entsteht alle zwei Minuten und beim Verlassen von selbst' : 'Die Sicherung entsteht alle zwei Minuten von selbst'}, solange etwas ungespeichert ist.</p>`,
     [
       { text: 'Verwerfen', wert: 'weg' },
       { text: 'Sicherung öffnen', wert: 'ja', haupt: true },
@@ -4835,6 +4838,8 @@ async function speichernMit(aktion: () => Promise<Gespeichert | null>, vorher?: 
       gespeichertBei = stand;
       gesichertBei = stand;
       void sicherungLoeschen().catch(() => {});
+      // Im Browser gibt es keinen Ordner, in dem man die Datei wiederfindet
+      if (imWeb) zuletztMerken(ergebnis.pfad);
       gespeichertMelden(ergebnis);
       await titelZeigen();
     }
@@ -6863,7 +6868,7 @@ async function ueberZeigen() {
   inhalt.innerHTML = `<img class="ueber-logo" src="${hell ? LOGO_HELL : LOGO_DUNKEL}" alt="spoolpop: Färben, Reparieren und Teilen für Bambu-Mehrfarbdruck" />
     <p class="ueber-version">Version ${escape(version)}</p>
     <p>3D-Modelle einfärben, reparieren und teilen und für den Mehrfarbdruck vorbereiten.</p>
-    <p class="anbieter">Ein privates Hobbyprojekt von Christian Thonen · c@ht66.de<br>${__KI__ ? 'Kostenlos, ohne Gewähr. Spoolpop läuft auf deinem Rechner. Nur der KI-Zusatz schickt, wenn du ihn benutzt, deinen Text und Bilder an Anthropic (Claude) bzw. an das Spoolpop-KI-Relais.' : 'Kostenlos, ohne Gewähr. Spoolpop läuft komplett auf deinem Rechner und verschickt keine Daten.'}<br>Spoolpop steht in keiner Verbindung zu Bambu Lab. Bambu Lab, AMS, Bambu Studio und MakerWorld sind Marken ihrer Inhaber.</p>
+    <p class="anbieter">Ein privates Hobbyprojekt von Christian Thonen · c@ht66.de<br>${__KI__ ? 'Kostenlos, ohne Gewähr. Spoolpop läuft auf deinem Rechner. Nur der KI-Zusatz schickt, wenn du ihn benutzt, deinen Text und Bilder an Anthropic (Claude) bzw. an das Spoolpop-KI-Relais.' : 'Kostenlos, ohne Gewähr. Spoolpop läuft komplett auf deinem Rechner und verschickt keine Daten.'.replace('Rechner', imWeb ? 'Gerät' : 'Rechner')}<br>Spoolpop steht in keiner Verbindung zu Bambu Lab. Bambu Lab, AMS, Bambu Studio und MakerWorld sind Marken ihrer Inhaber.</p>
     <p class="leise">© 2026 Werkstatt-Apps · früher „Tintiq“ und „Farb-Werkstatt“</p>
     <details class="datenschutz"><summary>Datenschutz</summary><div class="textseite">Wird geladen …</div></details>
     <div class="lizenzen">
@@ -6887,7 +6892,7 @@ async function ueberZeigen() {
     const pre = alle.querySelector('pre')!;
     if (!alle.open || pre.dataset.geladen) return;
     try {
-      pre.textContent = await (await fetch(DRITTLIZENZEN)).text();
+      pre.textContent = await (await fetch(imWeb ? `.${DRITTLIZENZEN}` : DRITTLIZENZEN)).text();
       pre.dataset.geladen = '1';
     } catch {
       pre.textContent = 'Die Liste liegt im Programmordner nicht vor.';
@@ -6899,7 +6904,7 @@ async function ueberZeigen() {
     const feld = ds.querySelector<HTMLElement>('.textseite')!;
     if (!ds.open || feld.dataset.geladen) return;
     try {
-      feld.innerHTML = textseiteHtml(await (await fetch(DATENSCHUTZ)).text());
+      feld.innerHTML = textseiteHtml(await (await fetch(imWeb ? `.${DATENSCHUTZ}` : DATENSCHUTZ)).text());
       feld.dataset.geladen = '1';
     } catch {
       feld.textContent = 'Die Datenschutzerklärung liegt im Programmordner nicht vor.';
@@ -7055,7 +7060,7 @@ async function fehlerMelden() {
       <p>Schreib kurz auf, was du gemacht hast und was nicht geklappt hat.</p>
       <textarea id="bericht-text" maxlength="4000" placeholder="Zum Beispiel: Ich habe oben am Hut gemalt, dann war ein Loch da."></textarea>
       ${modell ? `<label class="wahl"><input type="checkbox" id="bericht-modell" checked /> <span>Das Modell mit einpacken. Damit lässt sich der Fehler am besten finden.${vorschau ? ' Die Vorschau wird dafür zurückgenommen, deine Markierung bleibt.' : ''}</span></label>` : ''}
-      <p class="klein">Alles landet in einer Datei auf deinem Rechner. Spoolpop verschickt nichts. Du entscheidest, wem du sie gibst.</p>`;
+      <p class="klein">Alles landet in einer Datei auf deinem ${imWeb ? 'Gerät' : 'Rechner'}. Spoolpop verschickt nichts. Du entscheidest, wem du sie gibst.</p>`;
     const fertig = fenster('Fehler melden', inhalt, [
       { text: 'Abbrechen', wert: 'nein' },
       { text: 'Bericht speichern', wert: 'ja', haupt: true },
@@ -7100,8 +7105,8 @@ async function fehlerMelden() {
     );
     if (vorherigesProtokoll) texte.push(['letztes-mal.txt', vorherigesProtokoll]);
     const pfad = await fehlerberichtSchreiben({ name, texte, bild, mit_modell: mitModell, einstellungen: druckWahl() });
-    gutMelden('Der Fehlerbericht liegt auf deinem Rechner unter Dokumente, Spoolpop, Fehlerberichte.', {
-      titel: 'Im Ordner zeigen',
+    gutMelden(imWeb ? 'Der Fehlerbericht ist fertig.' : 'Der Fehlerbericht liegt auf deinem Rechner unter Dokumente, Spoolpop, Fehlerberichte.', {
+      titel: imWeb ? 'Teilen oder sichern' : 'Im Ordner zeigen',
       los: () => void imOrdnerZeigen(pfad).catch((f) => meldung(String(f))),
     });
   } catch (e) {
@@ -7138,7 +7143,7 @@ window.addEventListener('unhandledrejection', (e) => unerwartet(e.reason));
 // ------------------------------------------------------------ Hell / Dunkel / Wie Windows
 
 type Thema = 'system' | 'hell' | 'dunkel';
-const THEMA_TEXT: Record<Thema, string> = { system: 'Wie Windows', hell: 'Hell', dunkel: 'Dunkel' };
+const THEMA_TEXT: Record<Thema, string> = { system: imWeb ? 'Wie das Gerät' : 'Wie Windows', hell: 'Hell', dunkel: 'Dunkel' };
 const THEMA_NAECHSTES: Record<Thema, Thema> = { system: 'hell', hell: 'dunkel', dunkel: 'system' };
 const dunkelWindows = window.matchMedia('(prefers-color-scheme: dark)');
 let thema: Thema = (() => {
@@ -7721,3 +7726,5 @@ Object.assign(window, {
     },
   },
 });
+
+if (imWeb) void import('./touch/start.ts').then((t) => t.touchStarten({ ansicht, maler, verlauf }));

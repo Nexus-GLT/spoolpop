@@ -5,6 +5,17 @@ Entwicklungs-Tagebuch: was in welcher Version dazukam (Deutsch). Für Nutzer sie
 
 Aufbau: Tauri 2, Rechenkern in Rust, Oberfläche in TypeScript mit three.js.
 
+## Browser-Fassung für iPad und iPhone (in Arbeit)
+
+Dieselbe Oberfläche wie im Programm, nur ohne Tauri. Der Rechenkern läuft als WebAssembly im Browser, kein Server rechnet mit.
+
+- `app/web-kern/`: Rechenkern mit denselben Befehlen wie `src-tauri/src/main.rs` (ein Test vergleicht die Listen).
+- `app/src/web/`: ersetzt die Tauri-Pakete (`vite.config.ts`, `--mode web`). Dateien liegen in der Ablage des Browsers, hinaus gehen sie nur über „Teilen“ oder „Sichern“. `offline.js` lässt die Seite ohne Internet starten.
+- `app/src/touch/`: macht aus Fingern und Stift Mausbewegungen, die Werkzeuge bleiben unverändert.
+- Im Rechenkern deshalb außerhalb von Tests kein `Instant::now()` und keine Dateizugriffe auf Rechenwegen: Beides gibt es im Browser nicht.
+- Bauen: einmal `rustup target add wasm32-unknown-unknown`, dann in `app/`: `npm run web:build`. Prüfen: `werkzeuge/web-klicktest.cjs` (Aufruf steht oben in der Datei).
+- Noch offen: Anordnung der Knöpfe fürs iPad und iPhone, Texte für Finger statt Maus, Probe in echtem Safari.
+
 ## Stand: 0.9.22
 
 - **Modelle robuster öffnen** (0.9.22): Beschädigte und übergroße Dateien bringen eine klare Meldung. Grenzen: Datei 1 GB,
