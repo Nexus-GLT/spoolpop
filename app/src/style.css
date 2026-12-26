@@ -2870,3 +2870,48 @@ body.einfach label.regler:has(#form-groesse) {
 #start-rundgang {
   margin-top: 14px;
 }
+
+/* ------------------------------------------------------------ Weniger auf einmal (Vereinfachung nach dem Härtetest) */
+.start-karten.zwei {
+  justify-content: center;
+}
+.start-unten {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+/* Der Knopf unten bleibt zu sehen, auch wenn der Inhalt länger ist als der Schirm */
+.fenster-knoepfe {
+  position: sticky;
+  bottom: -18px;
+  margin-bottom: -18px;
+  padding: 10px 0 18px;
+  background: var(--leiste);
+}
+.alle-farben {
+  display: block;
+  width: 100%;
+  margin: 10px 0 6px;
+  padding: 9px 12px;
+}
+#passend-machen {
+  width: 100%;
+  margin: 6px 0 10px;
+}
+.check.schmal {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  padding: 8px 12px;
+}
+.check.schmal[hidden] {
+  display: none;
+}
+.check.schmal b {
+  margin-right: 4px;
+}
+.check-selbst {
+  margin-top: 12px !important;
+}
