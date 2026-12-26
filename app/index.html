@@ -399,9 +399,14 @@
             <button class="chip" data-schnittweise="gerade" title="Klick aufs Modell schneidet waagerecht in dieser Höhe">Waagerecht</button>
             <button class="chip" data-schnittweise="linie" title="Mit gedrückter Maus eine Linie übers Modell ziehen, entlang der Linie wird geschnitten (auch Umschalt+Ziehen)">Entlang einer Linie</button>
             <button class="chip" data-schnittweise="engstelle" title="Klick auf ein Stück (Ohr, Kopf, Ast): geschnitten wird an der dünnsten Stelle zum Rest">Dünnste Stelle</button>
-            <button class="chip" data-schnittweise="frei" title="Punkte setzen, auch zackig: geschnitten wird gerade in Blickrichtung durchs ganze Modell. Klick auf den ersten Punkt macht eine Ausstechform.">Frei (Punkte)</button>
-            <button class="chip" data-schnittweise="koerper" title="Klick auf einen Körper (Würfel, Zylinder, Kugel, Kegel): was in ihm liegt, wird vom Rest getrennt">Mit Körper</button>
           </div>
+          <details class="mehr" data-nw id="schnitt-mehr">
+            <summary>Mehr Arten</summary>
+            <div class="knopfreihe">
+              <button class="chip" data-schnittweise="frei" title="Punkte setzen, auch zackig: geschnitten wird gerade in Blickrichtung durchs ganze Modell. Klick auf den ersten Punkt macht eine Ausstechform.">Frei (Punkte)</button>
+              <button class="chip" data-schnittweise="koerper" title="Klick auf einen Körper (Würfel, Zylinder, Kugel, Kegel): was in ihm liegt, wird vom Rest getrennt">Mit Körper</button>
+            </div>
+          </details>
           <div class="schnitt-hoehe" id="schnitt-hoehe"></div>
           <div class="spar" id="spar-vorschlag" hidden></div>
           <div class="entwurf" id="frei-schnitt" hidden>

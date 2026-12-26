@@ -931,7 +931,7 @@ function werkzeugSatz(): string {
       if (!maler.drehpunktWaehlen && !werkstattReparieren && gezeigteGruppe === 'oeffnen')
         return modell ? 'Ein anderes Modell, einen Scan oder das Übungs-Beispiel öffnen.' : 'Öffne ein Modell oder einen Scan, oder übe mit dem Beispiel-Pilz.';
       if (!maler.drehpunktWaehlen && !werkstattReparieren && gezeigteGruppe === 'drucken')
-        return 'Wenn alles passt, gibt „Bambu Studio“ das Modell an den Drucker. Vorher kannst du Farbwechsel sparen, ohne AMS drucken oder prüfen.';
+        return 'Wenn alles passt, gibt „Bambu Studio“ das Modell an den Drucker. Vorher kannst du es prüfen. Unter „Mehr“ kannst du Farbwechsel sparen oder ohne AMS drucken.';
       return maler.drehpunktWaehlen
         ? 'Jetzt die Stelle am Modell anklicken, um die sich die Ansicht drehen soll.'
         : 'Links oder mit der mittleren Taste ziehen dreht, rechts ziehen verschiebt, das Rad zoomt.';
@@ -1274,6 +1274,8 @@ function malOptionenZeigen() {
   $('stift-spiel-wert').textContent = spielText(stiftSpiel);
 
   $('schnittweisen').hidden = w !== 'schneiden';
+  $('schnitt-mehr').hidden = w !== 'schneiden';
+  if (w === 'schneiden' && (e.schnittweise === 'frei' || e.schnittweise === 'koerper')) $<HTMLDetailsElement>('schnitt-mehr').open = true;
   document.querySelectorAll<HTMLButtonElement>('[data-schnittweise]').forEach((b) => b.classList.toggle('an', b.dataset.schnittweise === e.schnittweise));
   $('schnitt-hoehe').hidden = w !== 'schneiden' || e.schnittweise !== 'gerade';
   freiOptionenZeigen();

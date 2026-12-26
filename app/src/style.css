@@ -2877,6 +2877,7 @@ body.einfach label.regler:has(#form-groesse) {
 }
 .start-unten {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
   justify-content: center;
   gap: 10px;
@@ -2914,4 +2915,13 @@ body.einfach label.regler:has(#form-groesse) {
 }
 .check-selbst {
   margin-top: 12px !important;
+}
+#fuell-arten .chip {
+  flex: 1 1 auto;
+}
+.palette-gewaehlt {
+  flex-wrap: wrap;
+}
+.palette-gewaehlt > span {
+  flex: 1 1 150px;
 }
