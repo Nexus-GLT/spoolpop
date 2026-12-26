@@ -338,7 +338,8 @@ export class Ansicht {
     this.steuerung.addEventListener('change', () => {
       if (this.parallel) this.nahFern();
       this.schnittAktualisieren();
-      this.zeichnen();
+      // Eine schnelle Maus meldet sich mehrmals je Bild; große Modelle sollen trotzdem nur einmal gezeichnet werden
+      this.spaeterZeichnen();
     });
 
     this.renderer.domElement.addEventListener('dblclick', (e) => this.drehpunktBei(e.clientX, e.clientY));

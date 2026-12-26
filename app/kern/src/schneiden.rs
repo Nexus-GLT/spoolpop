@@ -190,6 +190,111 @@ pub(crate) fn zerlegen_mit(netz: &Netz, wert: &[f64], nullstelle: Option<&dyn Fn
     Ok(z)
 }
 
+// ------------------------------------------------------------------ Überkreuzte Schnittränder
+
+/// Mehr Randpunkte füllt [`nachsichtig_fuellen`] nicht (die Rechenzeit wächst mit dem Quadrat)
+const NACHSICHTIG_MAX: usize = 4000;
+
+/// Füllt Schnittränder, die sich selbst oder einander überkreuzen. Eine saubere Zerlegung in
+/// der Ebene gibt es dann nicht. Hier zählt nur, dass jede Randkante genau einmal benutzt wird
+/// und das Stück damit dicht ist: Es werden Ohren abgeschnitten (möglichst solche, in denen
+/// kein anderer Punkt liegt), an den Überkreuzungen bleiben winzige Falten. Löcher hängen über
+/// eine doppelt benutzte Brücke am Außenrand. Alle Dreiecke laufen in Richtung ihrer Schleife.
+fn nachsichtig_fuellen(raender: &[Vec<[f64; 2]>]) -> Option<(Vec<[f64; 2]>, Vec<[usize; 3]>)> {
+    let p = raender.concat();
+    if p.len() > NACHSICHTIG_MAX {
+        return None;
+    }
+    let mut start = 0;
+    let schleifen: Vec<Vec<usize>> = raender
+        .iter()
+        .map(|r| {
+            start += r.len();
+            (start - r.len()..start).collect()
+        })
+        .collect();
+    let flaeche: Vec<f64> = raender.iter().map(|r| flaeche2(r)).collect();
+    // Jedes Loch gehört zum kleinsten entgegengesetzt laufenden Rand, der es umschließt
+    let zu: Vec<Option<usize>> = (0..raender.len())
+        .map(|h| {
+            (0..raender.len())
+                .filter(|&o| flaeche[o] * flaeche[h] < 0.0 && flaeche[o].abs() > flaeche[h].abs() && im_vieleck(&raender[o], raender[h][0]))
+                .min_by(|&x, &y| flaeche[x].abs().total_cmp(&flaeche[y].abs()))
+        })
+        .collect();
+    let tiefe = |mut l: usize| {
+        let mut k = 0;
+        while let Some(o) = zu[l] {
+            l = o;
+            k += 1;
+        }
+        k
+    };
+    let mut dreiecke = Vec::with_capacity(p.len());
+    for o in (0..raender.len()).filter(|&l| tiefe(l) % 2 == 0) {
+        let mut rand = schleifen[o].clone();
+        for h in (0..raender.len()).filter(|&h| zu[h] == Some(o)) {
+            // Kürzeste Brücke vom Rand zum Loch, hin und zurück
+            let (_, i, j) = (0..rand.len())
+                .flat_map(|i| (0..schleifen[h].len()).map(move |j| (i, j)))
+                .map(|(i, j)| {
+                    let d = sub2(p[rand[i]], p[schleifen[h][j]]);
+                    (dot2(d, d), i, j)
+                })
+                .min_by(|x, y| x.0.total_cmp(&y.0))?;
+            let mut neu = rand[..=i].to_vec();
+            neu.extend(schleifen[h][j..].iter().chain(&schleifen[h][..=j]));
+            neu.extend_from_slice(&rand[i..]);
+            rand = neu;
+        }
+        ohren_abschneiden(&p, rand, flaeche[o].signum(), &mut dreiecke);
+    }
+    (!dreiecke.is_empty()).then_some((p, dreiecke))
+}
+
+/// Zerlegt den Rand in Dreiecke. `sinn`: +1 gegen den Uhrzeigersinn, −1 im Uhrzeigersinn.
+fn ohren_abschneiden(p: &[[f64; 2]], mut rand: Vec<usize>, sinn: f64, aus: &mut Vec<[usize; 3]>) {
+    let mut kanten: HashSet<(usize, usize)> = (0..rand.len()).map(|i| (rand[i].min(rand[(i + 1) % rand.len()]), rand[i].max(rand[(i + 1) % rand.len()]))).collect();
+    let mut i = 0;
+    let mut vergeblich = 0;
+    while rand.len() > 3 {
+        let n = rand.len();
+        i %= n;
+        let t = [rand[(i + n - 1) % n], rand[i], rand[(i + 1) % n]];
+        let kante = |t: &[usize; 3]| (t[0].min(t[2]), t[0].max(t[2]));
+        let gross = |t: &[usize; 3]| orient(p[t[0]], p[t[1]], p[t[2]]) * sinn;
+        // Die neue Kante darf es noch nicht geben, sonst hingen dort vier Flächen aneinander
+        let frei = |t: &[usize; 3], kanten: &HashSet<(usize, usize)>| t[0] != t[2] && !kanten.contains(&kante(t));
+        let ohr = gross(&t) > 0.0
+            && frei(&t, &kanten)
+            && !rand.iter().any(|&k| !t.contains(&k) && (0..3).all(|j| orient(p[t[j]], p[t[(j + 1) % 3]], p[k]) * sinn >= 0.0));
+        let weg = if ohr {
+            i
+        } else {
+            vergeblich += 1;
+            i += 1;
+            if vergeblich <= n {
+                continue;
+            }
+            // Kein sauberes Ohr mehr: das am wenigsten umgeklappte, im Zweifel das kleinste
+            let ecke = |k: usize| [rand[(k + n - 1) % n], rand[k], rand[(k + 1) % n]];
+            let wert = |k: usize| {
+                let g = gross(&ecke(k));
+                (!frei(&ecke(k), &kanten), g < 0.0, g.abs())
+            };
+            (0..n).min_by(|&x, &y| wert(x).partial_cmp(&wert(y)).unwrap_or(std::cmp::Ordering::Equal)).unwrap_or(0)
+        };
+        let t = [rand[(weg + n - 1) % n], rand[weg], rand[(weg + 1) % n]];
+        kanten.insert(kante(&t));
+        aus.push(t);
+        rand.remove(weg);
+        vergeblich = 0;
+    }
+    if let [a, b, c] = rand[..] {
+        aus.push([a, b, c]);
+    }
+}
+
 // ------------------------------------------------------------------ Schleifen wählen
 
 /// Vorzeichenbehaftete Fläche eines Vielecks (gegen den Uhrzeigersinn positiv).
@@ -426,9 +531,11 @@ fn grundname(name: &str) -> &str {
 ///
 /// Klappt der Schnitt genau dort nicht sauber (die Ebene streift z. B. eine Spitze oder
 /// Kante gerade so), wird er um Bruchteile eines Millimeters verschoben noch einmal
-/// versucht. Für den Druck macht das keinen Unterschied.
+/// versucht. Für den Druck macht das keinen Unterschied. Überschneidet sich die Oberfläche
+/// dort überall selbst (verrauschte oder ineinandergesteckte Netze), schließt ein letzter
+/// Versuch die Schnittfläche nachsichtig, siehe [`nachsichtig_fuellen`].
 pub fn an_ebene_schneiden(m: &Modell, a: &Auftrag) -> Result<(Modell, Bericht), Fehler> {
-    let erster = an_ebene_genau(m, a);
+    let erster = an_ebene_genau(m, a, false);
     let nochmal = match &erster {
         Err(Fehler::NichtUnterstuetzt(t)) => ["nicht dicht", "kein Volumen", "ließ sich nicht schließen", "verzweigt"].iter().any(|w| t.contains(w)),
         _ => false,
@@ -442,7 +549,7 @@ pub fn an_ebene_schneiden(m: &Modell, a: &Auftrag) -> Result<(Modell, Bericht), 
         eprintln!("Schnitt Teil {} bei {:?} n {:?}: {}", a.teil, a.punkt, a.normale, erster.as_ref().err().map(|e| e.to_string()).unwrap_or_default());
     }
     for d in [0.05, -0.05, 0.12, -0.12, 0.25, -0.25] {
-        match an_ebene_genau(m, &Auftrag { punkt: add(a.punkt, mul(n, d)), ..*a }) {
+        match an_ebene_genau(m, &Auftrag { punkt: add(a.punkt, mul(n, d)), ..*a }, false) {
             Ok(x) => {
                 if debug {
                     eprintln!("  klappt um {d} mm verschoben");
@@ -453,11 +560,12 @@ pub fn an_ebene_schneiden(m: &Modell, a: &Auftrag) -> Result<(Modell, Bericht), 
             Err(_) => {}
         }
     }
-    erster
+    [0.0, 0.05, -0.05, 0.12, -0.12, 0.25, -0.25].iter().find_map(|&d| an_ebene_genau(m, &Auftrag { punkt: add(a.punkt, mul(n, d)), ..*a }, true).ok()).map_or(erster, Ok)
 }
 
-/// Ein Schnittversuch genau an der Ebene
-fn an_ebene_genau(m: &Modell, a: &Auftrag) -> Result<(Modell, Bericht), Fehler> {
+/// Ein Schnittversuch genau an der Ebene. `nachsichtig`: Schnittränder, die sich überkreuzen,
+/// trotzdem schließen (ohne Stifte)
+fn an_ebene_genau(m: &Modell, a: &Auftrag, nachsichtig: bool) -> Result<(Modell, Bericht), Fehler> {
     let teil = m.teile.get(a.teil).ok_or_else(|| fehler(format!("Teil {} gibt es nicht.", a.teil)))?;
     if laenge(a.normale) < 1e-9 || a.normale.iter().chain(&a.punkt).any(|x| !x.is_finite()) {
         return Err(fehler("Die Schnittebene ist ungültig."));
@@ -606,7 +714,7 @@ fn an_ebene_genau(m: &Modell, a: &Auftrag) -> Result<(Modell, Bericht), Fehler> 
         materialtiefe(&punkte, &unten_netz, m3, n, mul(n, -1.0), loch_radius) >= noetig && materialtiefe(&punkte, &oben_netz, m3, n, n, loch_radius) >= noetig
     };
     let mut ohne_stift = 0;
-    if a.stifte {
+    if a.stifte && !nachsichtig {
         for fl in flaechen.iter_mut() {
             // Hohlraum-Schale (nach innen gekehrt): kein Material in der Fläche
             if flaeche2(&q[fl.schleifen[0]]) > 0.0 {
@@ -653,7 +761,8 @@ fn an_ebene_genau(m: &Modell, a: &Auftrag) -> Result<(Modell, Bericht), Fehler> 
                     .collect()
             })
             .collect();
-        let (p2, ds2) = match triangulieren_alle(&raender, &kreise, None) {
+        let versuch = if nachsichtig { nachsichtig_fuellen(&raender) } else { triangulieren_alle(&raender, &kreise, None) };
+        let (p2, ds2) = match versuch {
             Some(x) => x,
             None if !kreise.is_empty() => {
                 // ohne Stifte noch einmal
@@ -682,7 +791,8 @@ fn an_ebene_genau(m: &Modell, a: &Auftrag) -> Result<(Modell, Bericht), Fehler> 
         let umlauf = flaeche2(&q[aussen]) > 0.0;
         for t in &ds2 {
             let g = [global[t[0]], global[t[1]], global[t[2]]];
-            let g = if (orient(p2[t[0]], p2[t[1]], p2[t[2]]) > 0.0) == umlauf { umgedreht(g) } else { g };
+            // Nachsichtig gefüllt laufen alle Dreiecke wie ihre Schleife, auch die kleinen umgeklappten
+            let g = if nachsichtig || (orient(p2[t[0]], p2[t[1]], p2[t[2]]) > 0.0) == umlauf { umgedreht(g) } else { g };
             let sp = [(p2[t[0]][0] + p2[t[1]][0] + p2[t[2]][0]) / 3.0, (p2[t[0]][1] + p2[t[1]][1] + p2[t[2]][1]) / 3.0];
             if kreise.iter().any(|kr| im_vieleck(kr, sp)) {
                 continue; // wird das Loch
@@ -753,19 +863,23 @@ fn an_ebene_genau(m: &Modell, a: &Auftrag) -> Result<(Modell, Bericht), Fehler> 
     if !war_dicht || offen > 0 {
         bericht.hinweise.push("Das Teil war schon vorher nicht ganz geschlossen (Löcher im Netz). Bambu Studio repariert das meist beim Slicen.".into());
     }
+    if nachsichtig {
+        bericht.hinweise.push("Die Oberfläche überschneidet sich am Schnitt selbst. Die Schnittfläche ist geschlossen, hat aber kleine Falten und keine Stifte, dort bitte kleben.".into());
+    }
     match ohne_stift {
         0 => {}
         1 => bericht.hinweise.push("An einer Schnittfläche passt kein Stift hinein (zu dünn oder zu schmal), dort bitte kleben.".into()),
         k => bericht.hinweise.push(format!("An {k} Schnittflächen passt kein Stift hinein (zu dünn oder zu schmal), dort bitte kleben.")),
     }
 
-    stuecke_bauen(m, a.teil, &punkte, &seiten, &stift_teile, |x| dot(sub(x, c), n).abs(), war_dicht, false, bericht)
+    stuecke_bauen(m, a.teil, &punkte, &seiten, &stift_teile, |x| dot(sub(x, c), n).abs(), war_dicht, false, nachsichtig, bericht)
 }
 
 /// Jede Seite in zusammenhängende Stücke zerlegen und das Teil durch sie ersetzen (das größte
 /// behält den Namen, dahinter die Stifte). `abstand(p)`: wie weit p von der Schnittfläche weg
 /// ist (mm); was weniger als [`MIN_STUECK`] hinausragt, fällt weg. `frei`: Freier Schnitt
-/// (andere Hinweise bei Fehlern).
+/// (andere Hinweise bei Fehlern). `nachsichtig`: umgestülpte Splitter (Volumen unter 0) bleiben
+/// beim größten Stück ihrer Seite, statt den Schnitt scheitern zu lassen.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn stuecke_bauen(
     m: &Modell,
@@ -776,6 +890,7 @@ pub(crate) fn stuecke_bauen(
     abstand: impl Fn(V) -> f64,
     war_dicht: bool,
     frei: bool,
+    nachsichtig: bool,
     mut bericht: Bericht,
 ) -> Result<(Modell, Bericht), Fehler> {
     let teil = &m.teile[teil_nr];
@@ -836,6 +951,16 @@ pub(crate) fn stuecke_bauen(
                 }
                 None => fertig.push(b),
             }
+        }
+        if nachsichtig {
+            if let Some((g, rest)) = fertig.split_first_mut() {
+                for b in rest.iter_mut().filter(|b| b.volumen <= 0.0) {
+                    g.dreiecke.append(&mut b.dreiecke);
+                    g.farben.append(&mut b.farben);
+                    g.volumen += b.volumen;
+                }
+            }
+            fertig.retain(|b| !b.dreiecke.is_empty());
         }
         stuecke.extend(fertig.into_iter().map(|b| (k as u8, b)));
         if zeit {
@@ -968,6 +1093,62 @@ mod tests {
             t.filament.push(1);
             t.bemalung.push(None);
         }
+    }
+
+    /// Jede Randkante gehört zu genau einem Dreieck, jede innere Kante zu zweien (gegenläufig)
+    fn deckel_pruefen(raender: &[Vec<[f64; 2]>]) {
+        let (_, ds) = nachsichtig_fuellen(raender).unwrap();
+        let mut kanten: HashMap<(usize, usize), i32> = HashMap::new();
+        for t in &ds {
+            for j in 0..3 {
+                *kanten.entry((t[j], t[(j + 1) % 3])).or_default() += 1;
+            }
+        }
+        let mut start = 0;
+        for r in raender {
+            for i in 0..r.len() {
+                let k = (start + i, start + (i + 1) % r.len());
+                assert_eq!(kanten.remove(&k), Some(1), "Randkante {k:?}");
+            }
+            start += r.len();
+        }
+        for (&(a, b), &n) in &kanten {
+            assert_eq!((n, kanten.get(&(b, a)).copied()), (1, Some(1)), "innere Kante {a}-{b}");
+        }
+    }
+
+    #[test]
+    fn ueberkreuzte_raender_werden_dicht_geschlossen() {
+        // Schleife, die sich zweimal kreuzt, und eine mit Loch, das über den Rand hinausragt
+        let acht = vec![[0.0, 0.0], [4.0, 0.0], [4.0, 3.0], [1.0, -1.0], [6.0, -1.0], [6.0, 5.0], [0.0, 5.0]];
+        assert!(triangulieren_alle(std::slice::from_ref(&acht), &[], None).is_none());
+        deckel_pruefen(&[acht]);
+        let aussen = vec![[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 10.0]];
+        let loch = vec![[5.0, 5.0], [5.0, 8.0], [12.0, 8.0], [12.0, 5.0]];
+        assert!(triangulieren_alle(&[aussen.clone(), loch.clone()], &[], None).is_none());
+        deckel_pruefen(&[aussen, loch]);
+    }
+
+    #[test]
+    fn verdrehte_saeule_laesst_sich_trotzdem_schneiden() {
+        // Säule, deren Grundriss sich selbst überkreuzt: überall überschneidet sich die Wand
+        let g = [[0.0f32, 0.0], [20.0, 0.0], [20.0, 15.0], [5.0, -5.0], [30.0, -5.0], [30.0, 25.0], [0.0, 25.0]];
+        let n = g.len() as u32;
+        let mut t = quader([1.0, 1.0, 1.0]);
+        t.positionen = [0.0f32, 20.0].iter().flat_map(|&z| g.iter().map(move |q| [q[0], q[1], z])).collect();
+        t.dreiecke = (0..n).flat_map(|i| [[i, (i + 1) % n, n + (i + 1) % n], [i, n + (i + 1) % n, n + i]]).collect();
+        t.dreiecke.extend((1..n - 1).flat_map(|i| [[0, i + 1, i], [n, n + i, n + i + 1]]));
+        t.filament = vec![1; t.dreiecke.len()];
+        t.bemalung = Vec::new();
+        let ganz = volumen(&t);
+        let (neu, b) = an_ebene_schneiden(&modell(t), &auftrag([0.0, 0.0, 8.0], [0.0, 0.0, 1.0], true)).unwrap();
+        assert_eq!(neu.teile.len(), 2);
+        assert!(b.hinweise.iter().any(|h| h.contains("überschneidet sich")), "{:?}", b.hinweise);
+        for x in &neu.teile {
+            assert_eq!(verfeinern::offene_kanten(&x.dreiecke), 0);
+        }
+        let summe: f64 = neu.teile.iter().map(volumen).sum();
+        assert!((summe - ganz).abs() < 0.01 * ganz, "{summe} statt {ganz}");
     }
 
     #[test]

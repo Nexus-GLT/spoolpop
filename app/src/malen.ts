@@ -13,6 +13,7 @@ import type { Ansicht, Bildpunkt, Griff, Netzeintrag, Treffer, Zeigerart } from 
 import { AUSSEN, INNEN, RAND, blatt, blattBei, langeSeiten, malen, malenNurFarbe, type Ecke, type Pinsel } from './baum.ts';
 import type { Betroffen, TeilBemalung, Verlauf } from './bemalung.ts';
 import { SCHNITT_FARBE, type Schnittvorschlag } from './entwurf.ts';
+import { schnittStart } from './schnittstart.ts';
 import { bereichFaerben, Fueller, imBereich, type Bereich } from './fuellen.ts';
 import { Formwerkzeug } from './formwerkzeug.ts';
 import { Bereichwerkzeug } from './bereichwerkzeug.ts';
@@ -842,10 +843,11 @@ export class Maler {
         if (this.e.schnittweise === 'engstelle') {
           this.dienste.engstelle(t);
         } else {
+          const { min, max } = this.ansicht.teilBox(t.e);
           this.dienste.schnittVorschlagen({
             art: 'waagerecht',
             teile: [t.e],
-            punkt: new THREE.Vector3(t.punkt.x, t.punkt.y, this.schnittHoehe(t.punkt.z)),
+            punkt: new THREE.Vector3(t.punkt.x, t.punkt.y, this.schnittHoehe(schnittStart(t.punkt.z, min.z, max.z))),
             normale: new THREE.Vector3(0, 0, 1),
           });
         }
