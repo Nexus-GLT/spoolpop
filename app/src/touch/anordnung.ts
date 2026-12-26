@@ -213,6 +213,8 @@ export function anordnen(finger: Finger) {
     if (z.closest('#werkzeug-reihe [data-werkzeug], #einfach-wahlen [data-wahl], .immer-da [data-werkzeug]:not([data-werkzeug="ansicht"])')) {
       // Ein Hinweis von vorhin läge jetzt über dem Modell
       document.querySelector<HTMLElement>('#meldung.ok:not([hidden]) .zu')?.click();
+      // Auch nach „Fertig“ soll das Ergebnis frei zu sehen sein. Unter „⋯“ gibt es den Check weiter.
+      document.querySelector<HTMLElement>('#check:not([hidden], .schmal) .zu')?.click();
       stufe(true);
       aufklappen(true);
       // Hier muss man zuerst etwas aussuchen

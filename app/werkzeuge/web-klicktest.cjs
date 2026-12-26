@@ -18,8 +18,6 @@ const warte = (ms) => new Promise((r) => setTimeout(r, ms));
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const { defaultBrowserType: _, ...geraet } = devices[GERAET];
   const c = await b.newContext({ ...geraet, deviceScaleFactor: 1, acceptDownloads: true });
-  // Der Modell-Check klappt über der Ansicht auf und läge den Fingern im Weg
-  await c.addInitScript((k) => localStorage.setItem(k, '0'), 'fw-check');
   const p = await c.newPage();
   const fehler = [];
   p.on('console', (m) => (m.type() === 'error' || (m.type() === 'warning' && !m.text().includes('GPU stall'))) && fehler.push(m.text().slice(0, 300)));
@@ -44,6 +42,11 @@ const warte = (ms) => new Promise((r) => setTimeout(r, ms));
       const r = k.getBoundingClientRect();
       return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('button') === k && r.bottom <= innerHeight ? 'ja' : `Knopf bei ${Math.round(r.bottom)} von ${innerHeight}`;
     });
+  /** Den Modell-Check wegtippen, wenn er über der Ansicht liegt */
+  const checkZu = async () => {
+    await warte(300);
+    if (await js(() => !!document.querySelector('#check:not([hidden])')?.checkVisibility())) await js(() => document.querySelector('#check .zu').click());
+  };
   const cdp = await c.newCDPSession(p);
   const finger = (type, punkte) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: punkte.map((q, id) => ({ x: q[0], y: q[1], id })) });
   const ziehen = async (von, nach, ms = 250) => {
@@ -90,6 +93,7 @@ const warte = (ms) => new Promise((r) => setTimeout(r, ms));
 
   // Aufgabe, Farbe und Blatt wie ein Mensch antippen
   const schmal = (await js(() => document.body.dataset.form)) !== 'breit';
+  if (!schmal) await checkZu();
   await p.tap('[data-gruppe="faerben"]');
   /** Funktion aussuchen: auf kleinen Schirmen sind danach alle Menüs weg */
   const funktion = async (gruppe, wahl) => {
@@ -104,6 +108,7 @@ const warte = (ms) => new Promise((r) => setTimeout(r, ms));
   const modellAnteil = () => js(() => (document.getElementById('haupt').offsetWidth * document.getElementById('haupt').offsetHeight) / (innerWidth * innerHeight));
   if (schmal) {
     await funktion('faerben', '#werkzeug-reihe [data-werkzeug="pinsel"]');
+    pruefen('Der Modell-Check liegt beim Arbeiten nicht über dem Modell', await js(() => !document.getElementById('check').checkVisibility()));
     const anteil = await modellAnteil();
     pruefen('Funktion gewählt: Menüs weg, das Modell hat den Platz', anteil > 0.55 && (await js(() => !document.querySelector('.leiste').checkVisibility() && !document.querySelector('.optionen').checkVisibility())), `${Math.round(anteil * 100)} % der Seite`);
     await p.tap('#arbeit-farbe');
@@ -269,6 +274,7 @@ const warte = (ms) => new Promise((r) => setTimeout(r, ms));
   await bild('wieder');
 
   // Auto-Sicherung beim Verlassen
+  await checkZu();
   await funktion('faerben', '#werkzeug-reihe [data-werkzeug="pinsel"]');
   await ziehen([[x - 15, y]], [[x + 15, y + 5]]);
   await js(() => {
