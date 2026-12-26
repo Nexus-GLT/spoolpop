@@ -2903,15 +2903,13 @@ body.einfach label.regler:has(#form-groesse) {
 .check.schmal {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 5px;
   width: auto;
-  padding: 8px 12px;
+  max-width: calc(100% - 140px);
+  padding: 8px 6px 8px 12px;
 }
 .check.schmal[hidden] {
   display: none;
-}
-.check.schmal b {
-  margin-right: 4px;
 }
 .check-selbst {
   margin-top: 12px !important;
@@ -2927,4 +2925,10 @@ body.einfach label.regler:has(#form-groesse) {
 }
 .palette-kreis.gewaehlt {
   margin: 0;
+}
+.start-unten .knopf {
+  margin: 0;
+}
+.palette-gewaehlt[hidden] {
+  display: none;
 }

@@ -801,18 +801,26 @@ function slotsZeigen(a: Anzeige) {
     });
     html.push('</div></details>');
   });
-  // Gewählte Farbe mit Bestellnummer; kommt sie im Modell vor: überall gegen eine andere tauschen
+  $('slots').innerHTML = `${html.join('')}<div class="palette-gewaehlt"></div>`;
+  letzteFlaeche = a.flaeche;
+  gewaehlteFarbeZeigen();
+}
+
+let letzteFlaeche: number[] = [];
+
+/** Gewählte Farbe mit Bestellnummer; kommt sie im Modell vor: überall gegen eine andere tauschen */
+function gewaehlteFarbeZeigen() {
+  const zeile = $('slots').querySelector<HTMLElement>('.palette-gewaehlt');
+  if (!zeile || !modell) return;
   const g = maler.e.filament;
-  const gf = filamente[g - 1];
-  if (gf) {
-    const e = eintragVon(gf.name, gf.farbe);
-    const fuellung = e ? kreisFuellung(e.farbe) : gf.farbe;
-    const tauschen = (a.flaeche[g - 1] ?? 0) > 0;
-    html.push(`<div class="palette-gewaehlt"><i style="background:${fuellung}"></i><span>${escape(farbText(gf))}</span>
-      ${tauschen ? `<button class="chip" data-aendern="${g}" title="Diese Farbe im ganzen Modell gegen eine andere tauschen"><span></span>Überall tauschen</button>` : ''}</div>`);
-  }
-  $('slots').innerHTML = html.join('');
-  $('slots').querySelectorAll('[data-aendern]').forEach((k) => symbolSetzen(k, 'faerben', 14));
+  const f = modell.kopf.filamente[g - 1];
+  zeile.hidden = !f;
+  if (!f) return;
+  const e = eintragVon(f.name, f.farbe);
+  const tauschen = (letzteFlaeche[g - 1] ?? 0) > 0;
+  zeile.innerHTML = `<i style="background:${e ? kreisFuellung(e.farbe) : f.farbe}"></i><span>${escape(farbText(f))}</span>
+    ${tauschen ? `<button class="chip" data-aendern="${g}" title="Diese Farbe im ganzen Modell gegen eine andere tauschen"><span></span>Überall tauschen</button>` : ''}`;
+  zeile.querySelectorAll('[data-aendern]').forEach((k) => symbolSetzen(k, 'faerben', 14));
 }
 
 /** So viele Farben kann ein Modell haben (Plätze im Rechenkern) */
@@ -1315,6 +1323,7 @@ function malOptionenZeigen() {
   $('drehpunkt-waehlen').classList.toggle('an', maler.drehpunktWaehlen);
 
   document.querySelectorAll<HTMLElement>('.palette-kreis').forEach((s) => s.classList.toggle('gewaehlt', !!s.dataset.f && Number(s.dataset.f) === e.filament));
+  gewaehlteFarbeZeigen();
   bereichOptionenZeigen();
   koerperOptionenZeigen();
   biegenOptionenZeigen();
