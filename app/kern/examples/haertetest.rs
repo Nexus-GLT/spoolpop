@@ -7,7 +7,7 @@
 //!     ANFANG nr schritt        … damit man bei einem Abbruch von außen sieht, wo es hing
 //!     nr <TAB> form <TAB> fehler <TAB> schritt <TAB> ergebnis <TAB> ms <TAB> text
 //! ergebnis: ok, nein (verständliche Absage), FALSCH (Ergebnis kaputt), ABSTURZ.
-//! Mit `ordner` werden die Modelle dort zusätzlich als STL abgelegt.
+//! Mit `ordner` werden die Modelle nur dort abgelegt (STL und Daten für die Oberfläche), nicht geprüft.
 //! `werkzeuge/haertetest/kern.sh` startet mehrere davon nebeneinander und zählt aus.
 
 use std::collections::HashMap;
@@ -742,6 +742,12 @@ fn ein_modell(nr: u64, ordner: Option<&Path>, tmp: &Path) {
     let mitte = [0, 1, 2].map(|k| (lo[k] + hi[k]) / 2.);
     let groesse = laenge(sub(hi, lo));
     let nein = |e: Fehler| Aus::Nein(e.to_string());
+
+    // Für den Härtetest der Oberfläche (oberflaeche.ts): genau die Daten, die sie vom Kern bekommt
+    if let Some(o) = ordner {
+        std::fs::write(o.join(format!("{nr:05}-{art}-{fehler}.daten")), uebertragung::kodieren(&m)).unwrap();
+        return;
+    }
 
     l.schritt("anzeigen", || Aus::Ok(format!("{} Bytes", uebertragung::kodieren(&m).len())));
 

@@ -11,7 +11,7 @@
 use std::collections::HashMap;
 
 use crate::teilen::{add, alle_gruppen, dot, einheit, kreuz, laenge, mul, sub, ungerichtet, V};
-use crate::verfeinern::{offene_kanten, volumen};
+use crate::verfeinern::{entflechten, offene_kanten, volumen};
 use crate::Teil;
 
 /// Was gerichtet wurde (Zahl der Stellen)
@@ -27,6 +27,8 @@ pub struct Geheilt {
     pub kanten: usize,
     /// Umgedrehte Dreiecke
     pub verdreht: usize,
+    /// Kanten, an denen sich mehrere Körper berührten (bekommen je eigene Punkte)
+    pub beruehrt: usize,
 }
 
 impl Geheilt {
@@ -100,6 +102,13 @@ pub fn heilen(t: &Teil, bemalt_auch: bool) -> Option<(Teil, Geheilt)> {
         fahnen_weg(&mut n, &mut g);
         kanten_teilen(&mut n, &mut g);
         richtung_angleichen(&mut n, &mut g);
+        let Netz { p, d, her, ganz } = &mut n;
+        entflechten(p, d, |alt| {
+            her.push(her[alt]);
+            ganz[alt] = false;
+            ganz.push(false);
+            g.beruehrt += 1;
+        });
     }
     nach_aussen(&mut n, &mut g);
     if !g.etwas() || n.d.is_empty() {
