@@ -81,6 +81,7 @@
           <button class="werkzeug" data-aktion="pruefen" title="Modell prüfen: sucht Löcher, Zacken, Krümel, dünne Wände und Stücke in der Luft" disabled><span></span><small>Prüfen</small></button>
           <button class="werkzeug" data-aktion="bambu" title="An Bambu Studio geben: speichert in Dokumente\Spoolpop und öffnet die Datei in Bambu Studio" disabled><span></span><small>Bambu Studio</small></button>
           <button class="werkzeug" data-werkzeug="schichtreparatur" title="Schichten reparieren: die Stelle mit dem Fehler anmalen, dann eine Schicht packen und dahin ziehen, wo sie hingehört. Die Schichten dazwischen gehen mit" disabled><span></span><small>Reparieren</small></button>
+          <button class="werkzeug mehr-knopf" id="werkzeug-mehr" aria-expanded="false" title="Weitere Werkzeuge für diese Aufgabe zeigen"><span></span><small>Mehr</small></button>
         </div>
         <div class="satz" id="werkzeug-satz"></div>
       </div>
@@ -382,17 +383,30 @@
           </div>
         </div>
         <div id="opt-fuellen">
-          <div class="schalter" data-nw><label><input type="checkbox" id="kanten" /> An Kanten anhalten</label></div>
-          <label class="regler" data-nw id="winkel-regler"><span>Knick ab</span><input type="range" id="winkel" min="5" max="90" step="5" /><b id="winkel-wert"></b></label>
+          <div class="knopfreihe" data-nw id="fuell-arten">
+            <button class="chip" data-fuellweite="kante" title="Die Farbe hält am nächsten Knick an, zum Beispiel zwischen Hut und Stiel">Bis zur Kante</button>
+            <button class="chip" data-fuellweite="farbe" title="Färbt alles um, was zusammenhängt und schon dieselbe Farbe hat">Gleiche Farbe</button>
+            <button class="chip" data-fuellweite="teil" title="Das ganze Teil bekommt eine einzige Farbe, auch wenn es schon bunt ist">Ganzes Teil</button>
+          </div>
+          <div class="schalter" data-nw id="kanten-zeile"><label><input type="checkbox" id="kanten" /> An Kanten anhalten</label></div>
+          <details class="mehr" data-nw id="fuellen-mehr">
+            <summary>Mehr Einstellungen</summary>
+            <label class="regler" id="winkel-regler" title="Kleiner: hält schon an sanften Knicken an. Größer: läuft über mehr Knicke hinweg."><span>Knick ab</span><input type="range" id="winkel" min="5" max="90" step="5" /><b id="winkel-wert"></b></label>
+          </details>
         </div>
         <div id="opt-teilen">
           <div class="knopfreihe" data-nw id="schnittweisen">
             <button class="chip" data-schnittweise="gerade" title="Klick aufs Modell schneidet waagerecht in dieser Höhe">Waagerecht</button>
             <button class="chip" data-schnittweise="linie" title="Mit gedrückter Maus eine Linie übers Modell ziehen, entlang der Linie wird geschnitten (auch Umschalt+Ziehen)">Entlang einer Linie</button>
             <button class="chip" data-schnittweise="engstelle" title="Klick auf ein Stück (Ohr, Kopf, Ast): geschnitten wird an der dünnsten Stelle zum Rest">Dünnste Stelle</button>
-            <button class="chip" data-schnittweise="frei" title="Punkte setzen, auch zackig: geschnitten wird gerade in Blickrichtung durchs ganze Modell. Klick auf den ersten Punkt macht eine Ausstechform.">Frei (Punkte)</button>
-            <button class="chip" data-schnittweise="koerper" title="Klick auf einen Körper (Würfel, Zylinder, Kugel, Kegel): was in ihm liegt, wird vom Rest getrennt">Mit Körper</button>
           </div>
+          <details class="mehr" data-nw id="schnitt-mehr">
+            <summary>Mehr Arten</summary>
+            <div class="knopfreihe">
+              <button class="chip" data-schnittweise="frei" title="Punkte setzen, auch zackig: geschnitten wird gerade in Blickrichtung durchs ganze Modell. Klick auf den ersten Punkt macht eine Ausstechform.">Frei (Punkte)</button>
+              <button class="chip" data-schnittweise="koerper" title="Klick auf einen Körper (Würfel, Zylinder, Kugel, Kegel): was in ihm liegt, wird vom Rest getrennt">Mit Körper</button>
+            </div>
+          </details>
           <div class="schnitt-hoehe" id="schnitt-hoehe"></div>
           <div class="spar" id="spar-vorschlag" hidden></div>
           <div class="entwurf" id="frei-schnitt" hidden>
@@ -625,13 +639,15 @@
         <div class="start-einfach">
           <div class="start-logo"><img class="nur-hell" src="/src/marke/spoolpop-logo.svg" alt="spoolpop: Färben, Reparieren und Teilen für Bambu-Mehrfarbdruck" /><img class="nur-dunkel" src="/src/marke/spoolpop-logo-weiss.svg" alt="spoolpop: Färben, Reparieren und Teilen für Bambu-Mehrfarbdruck" /></div>
           <h2>Was möchtest du machen?</h2>
-          <div class="start-karten">
+          <div class="start-karten zwei">
+            <button class="start-wahl" id="start-beispiel"><span data-symbol="beispiel"></span><b>Beispiel ausprobieren</b><small>Ein Pilz zum Üben, kaputt machen kannst du nichts</small></button>
             <button class="start-wahl" id="start-modell"><span data-symbol="oeffnen"></span><b>Modell öffnen</b><small>Eine fertige Figur, zum Beispiel von MakerWorld (3MF oder STL)</small></button>
-            <button class="start-wahl" id="start-scan"><span data-symbol="scan"></span><b>Scan einlesen</b><small>Einen 3D-Scan vom Handy (GLB, OBJ oder ZIP)</small></button>
-            <button class="start-wahl" id="start-beispiel"><span data-symbol="beispiel"></span><b>Beispiel ausprobieren</b><small>Ein Pilz mit ein paar Fehlern zum Üben</small></button>
           </div>
           <p class="klein">Du kannst eine Datei auch einfach hierher ziehen.</p>
-          <button class="knopf klein" id="start-rundgang" title="Spoolpop führt dich in gut einer Minute durch das Programm">Zum ersten Mal hier? Rundgang ansehen</button>
+          <div class="start-unten">
+            <button class="knopf klein" id="start-rundgang" title="Spoolpop führt dich in gut einer Minute durch das Programm">Rundgang ansehen</button>
+            <button class="knopf klein" id="start-scan" title="Einen 3D-Scan vom Handy öffnen (GLB, OBJ oder ZIP), danach räumt Spoolpop ihn auf">Scan vom Handy einlesen</button>
+          </div>
         </div>
         <div class="start-karte" hidden>
           <img class="start-symbol" src="/src/marke/spoolpop-icon.svg" alt="" />

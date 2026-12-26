@@ -2867,6 +2867,65 @@ body.einfach label.regler:has(#form-groesse) {
 }
 
 /* Rundgang (0.9.12) */
-#start-rundgang {
-  margin-top: 14px;
+
+/* ------------------------------------------------------------ Weniger auf einmal (Vereinfachung nach dem Härtetest) */
+.start-karten.zwei {
+  justify-content: center;
+}
+.start-unten {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+/* Der Knopf unten bleibt zu sehen, auch wenn der Inhalt länger ist als der Schirm */
+.fenster-knoepfe {
+  position: sticky;
+  bottom: -18px;
+  margin-bottom: -18px;
+  padding: 10px 0 18px;
+  background: var(--leiste);
+}
+.alle-farben {
+  display: block;
+  width: 100%;
+  margin: 10px 0 6px;
+  padding: 9px 12px;
+}
+#passend-machen {
+  width: 100%;
+  margin: 6px 0 10px;
+}
+.check.schmal {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: auto;
+  max-width: calc(100% - 140px);
+  padding: 8px 6px 8px 12px;
+}
+.check.schmal[hidden] {
+  display: none;
+}
+.check-selbst {
+  margin-top: 12px !important;
+}
+#fuell-arten .chip {
+  flex: 1 1 auto;
+}
+.palette-gewaehlt {
+  flex-wrap: wrap;
+}
+.palette-gewaehlt > span {
+  flex: 1 1 150px;
+}
+.palette-kreis.gewaehlt {
+  margin: 0;
+}
+.start-unten .knopf {
+  margin: 0;
+}
+.palette-gewaehlt[hidden] {
+  display: none;
 }

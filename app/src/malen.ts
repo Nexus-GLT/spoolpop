@@ -22,6 +22,7 @@ import { Freischnittwerkzeug } from './freischnittwerkzeug.ts';
 import { formPinsel, schraegForm, streifenForm, type Form } from './ringformen.ts';
 import { einrasten as randEinrasten, randLinie, randNachziehen, type Randpunkt } from './randgerade.ts';
 
+export type Fuellweite = 'kante' | 'farbe' | 'teil';
 export type Werkzeug = 'ansicht' | 'pinsel' | 'ring' | 'fuellen' | 'pipette' | 'teilen' | 'schneiden' | 'formen' | 'bereich' | 'koerper' | 'biegen' | 'randgerade';
 export type Pinselform = 'kreis' | 'quadrat' | 'kugel' | 'dreieck';
 /** Schneiden: gerade (waagerecht oder Linie), an der Engstelle, frei mit Punkten oder mit einem Körper als Form */
@@ -53,7 +54,9 @@ export interface MalEinstellungen {
   /** Füllen und Ring: an Knicken anhalten */
   kanten: boolean;
   /** Füllen: Knickwinkel in Grad */
-  winkel: number;
+/** Wie weit „Fläche füllen“ geht: bis zum nächsten Knick, bis zur nächsten Farbe oder über das ganze Teil */
+  fuellArt: Fuellweite;
+    winkel: number;
   /** links und rechts gleichzeitig malen */
   symmetrie: boolean;
   schnittweise: Schnittweise;
@@ -141,8 +144,9 @@ export class Maler {
     streifenLaenge: 8,
     randWelle: 8,
     nurFlaeche: true,
+    fuellArt: 'kante',
     kanten: false,
-    winkel: 30,
+    winkel: 25,
     symmetrie: false,
     schnittweise: 'gerade',
     umkehren: false,
@@ -904,7 +908,7 @@ export class Maler {
     if (this.e.werkzeug === 'ring') {
       this.e.schichten = THREE.MathUtils.clamp(this.e.schichten + (hoch ? 1 : -1), 1, 10);
     } else if (this.e.werkzeug === 'fuellen') {
-      this.e.kanten = true;
+      this.e.fuellArt = 'kante';
       this.e.winkel = THREE.MathUtils.clamp(this.e.winkel + (hoch ? 5 : -5), 5, 90);
     } else if (this.e.werkzeug === 'formen') {
       if (this.form.aktiv) return;
@@ -1520,16 +1524,18 @@ export class Maler {
 
   private bereichBei(t: Treffer): Bereich {
     const fu = this.fuellerFuer(t.e.tb);
-    return fu.bereich(t.d, schwerpunkt(t), this.e.kanten ? THREE.MathUtils.degToRad(this.e.winkel) : null);
+    if (this.e.fuellArt === 'teil') return fu.ganzesTeil();
+    return fu.bereich(t.d, schwerpunkt(t), this.e.fuellArt === 'kante' ? THREE.MathUtils.degToRad(this.e.winkel) : null);
   }
 
   private fuellVorschau(t: Treffer, radieren: boolean) {
     const fu = this.fuellerFuer(t.e.tb);
     const punkt = schwerpunkt(t);
     const ziel = radieren ? t.e.tb.grund : this.e.filament;
-    const schluessel = `${ziel}|${this.e.kanten}|${this.e.winkel}`;
-    if (this.vorschau && this.vorschau.schluessel === schluessel && imBereich(this.vorschau.b, fu, t.d, punkt)) return;
-    const b = fu.bereich(t.d, punkt, this.e.kanten ? THREE.MathUtils.degToRad(this.e.winkel) : null);
+    const schluessel = `${ziel}|${this.e.fuellArt}|${this.e.winkel}`;
+    const alt = this.vorschau?.schluessel === schluessel ? this.vorschau.b : null;
+    if (alt && (this.e.fuellArt === 'teil' ? alt.tb === t.e.tb : imBereich(alt, fu, t.d, punkt))) return;
+    const b = this.bereichBei(t);
     this.vorschau = { b, schluessel };
     const farbe = new THREE.Color(this.dienste.farbe(ziel)).lerp(new THREE.Color(0xffffff), 0.3);
     const erlaubt = (d: number) => this.bereich.erlaubt(t.e.tb, d);

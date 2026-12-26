@@ -202,6 +202,8 @@ export class Buehne {
       const gk = g ? this.sichtbar(`[data-gruppe="${g}"]`) : null;
       if (gk) await this.klickeKnopf(gk, 700);
       q = this.quelle;
+      const mehr = document.getElementById('werkzeug-mehr');
+      if (q && q.offsetParent === null && mehr?.offsetParent && mehr.getAttribute('aria-expanded') === 'false') await this.klickeKnopf(mehr, 600);
     }
     if (!q || q.offsetParent === null || (!immer && q.classList.contains('an'))) return;
     await this.klickeKnopf(q, 700);

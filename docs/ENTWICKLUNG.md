@@ -16,6 +16,26 @@ Dieselbe Oberfläche wie im Programm, nur ohne Tauri. Der Rechenkern läuft als 
 - Bauen: einmal `rustup target add wasm32-unknown-unknown`, dann in `app/`: `npm run web:build`. Prüfen: `werkzeuge/web-klicktest.cjs` (Aufruf steht oben in der Datei).
 - Noch offen: Probe in echtem Safari, große Modelle auf dem iPhone, Stimme der Vorführungen (Sätze über die Maus bleiben stumm und stehen nur da).
 
+## Härtetest (ab 26.12.2026, noch ohne Versionsnummer)
+
+- **Kaputte Modelle:** `python3 werkzeuge/haertetest/kern.py` (im Ordner `app`) erzeugt 480 schwierige Modelle und schickt
+  sie durch alle Werkzeuge des Rechenkerns, `oberflaeche.py` durch die Werkzeuge der Oberfläche. Geprüft wird nach jedem
+  Schritt: Netz geschlossen, keine Kante doppelt, alle Zahlen gültig, „Zurück“ stellt den alten Stand her. Erster Lauf
+  411 Fehler, danach 0. Mit `[von]` lassen sich neue, noch nie benutzte Modelle nehmen.
+- **Heilen beim Öffnen** (`kern/src/heilen.rs`): doppelte und verdrehte Dreiecke, offene Nähte und Berührkanten.
+- **Bedienung:** alte Absagen verschwinden beim Werkzeugwechsel, Hinweis bei Modellen, die nicht auf die Platte passen
+  oder winzig sind. Stürzt eine Rechnung ab, kommt eine Meldung (`rechnen` in `src-tauri/src/main.rs`).
+
+## Weniger auf einmal (26.12.2026, noch ohne Versionsnummer)
+
+- **Füllen** hat drei Weiten: „Bis zur Kante“ (Knick ab 25°, Voreinstellung), „Gleiche Farbe“ (Voreinstellung bei
+  mehrfarbigen Modellen) und „Ganzes Teil“ (`Fuellweite` in `src/malen.ts`, `ganzesTeil` in `src/fuellen.ts`).
+- **Ein Startbild** mit zwei Karten. Nach dem Drucker fragt Spoolpop erst beim ersten Speichern oder Drucken.
+- **Farben:** zuerst die im Modell und zwölf beliebte, die ganze Palette hinter „Alle Farben zeigen“.
+- **Modell-Check** als eine Zeile mit „Reparieren“ und „Ansehen“ (`schmaleZeile` in `src/modellcheck.ts`).
+- **Seltene Werkzeuge** stehen je Aufgabe hinter „Mehr“ (`UNTER_MEHR` in `src/main.ts`), freie Schnitte unter „Mehr Arten“.
+- **„Passend machen“** verkleinert zu große Modelle auf die Platte, winzige wachsen auf 5 cm.
+
 ## Stand: 0.9.22
 
 - **Modelle robuster öffnen** (0.9.22): Beschädigte und übergroße Dateien bringen eine klare Meldung. Grenzen: Datei 1 GB,

@@ -229,6 +229,11 @@ pub(crate) fn entflechten(punkte: &mut Vec<[f64; 3]>, dreiecke: &mut Vec<[u32; 3
                 if angefasst.contains(&t) || angefasst.contains(&s) || t == s {
                     continue; // nächster Durchgang
                 }
+                // Rücken an Rücken: Geteilt hingen beide gleich wieder an einer gemeinsamen Kante
+                let gegenueber = |x: u32| dreiecke[x as usize].into_iter().find(|&e| e != a && e != b);
+                if gegenueber(t) == gegenueber(s) {
+                    continue;
+                }
                 angefasst.extend([t, s]);
                 let m = punkte.len() as u32;
                 punkte.push([0, 1, 2].map(|k| (pa[k] + pb[k]) / 2.0));
