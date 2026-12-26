@@ -66,6 +66,7 @@ import {
   fehlerberichtSchreiben,
 } from './bruecke.ts';
 import { berichtName, berichtText } from './protokoll.ts';
+import { abgebrochenBei, oeffnetGerade } from './web/groesse.ts';
 import { Entwurf, SCHNITT_FARBE, type SchnittArt, type Schnittebene, type Schnittvorschlag } from './entwurf.ts';
 import { formKodieren, type Aenderung, type Formart } from './formen.ts';
 import { flaechenVermessenNachUndNach, grenzenFuer, type Insel, inselnSuchen, inselnZuschlagen } from './inseln.ts';
@@ -455,6 +456,7 @@ async function oeffnen(pfad: string, sicherung = false): Promise<boolean> {
   if (!(await aenderungenVerwerfen())) return false;
   meldung(null);
   laden(true, `Lade ${dateiname(pfad)} …`);
+  if (imWeb) oeffnetGerade(dateiname(pfad));
   try {
     const t0 = performance.now();
     const daten = dekodieren(await modellLaden(pfad));
@@ -491,7 +493,24 @@ async function oeffnen(pfad: string, sicherung = false): Promise<boolean> {
     return false;
   } finally {
     laden(false);
+    // Erst nach dem ersten Bild: dabei braucht die Seite am meisten Speicher
+    if (imWeb) window.setTimeout(() => oeffnetGerade(null), 1500);
   }
+}
+// Selbst geschlossen oder neu geladen ist kein Abbruch
+if (imWeb) window.addEventListener('pagehide', () => oeffnetGerade(null));
+
+/** Browser-Fassung: Wurde die Seite beim letzten Öffnen beendet, sagen, woran es wohl lag */
+async function abbruchErklaeren() {
+  const name = imWeb ? abgebrochenBei() : null;
+  if (!name) return;
+  while (fensterFertig) await new Promise((r) => setTimeout(r, 300));
+  await fenster(
+    'Das Modell war wohl zu groß',
+    `<p>Beim Öffnen von <b>${escape(name)}</b> wurde die Seite beendet. Meist reicht dann der Speicher auf diesem Gerät nicht.</p>
+     <p class="klein">Das hilft: andere Tabs und Apps schließen und noch einmal öffnen, das Modell vorher verkleinern (weniger Dreiecke) oder es am Computer öffnen.</p>`,
+    [{ text: 'Verstanden', wert: 'ja', haupt: true }],
+  );
 }
 
 // ------------------------------------------------------------ Auto-Sicherung
@@ -6973,6 +6992,7 @@ beimSchliessen(async () => {
 
 // Erst den Drucker an den Rechenkern, dann die Startdatei laden (Platte und Startfarben je Drucker)
 void druckerBereit.then(async () => {
+  await abbruchErklaeren();
   if (await sicherungAnbieten()) return;
   const pfad = await startdatei();
   if (pfad) await oeffnen(pfad);

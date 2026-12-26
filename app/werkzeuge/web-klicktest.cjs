@@ -257,6 +257,28 @@ const warte = (ms) => new Promise((r) => setTimeout(r, ms));
   const bytes = require('node:fs').readFileSync(pfad);
   pruefen('Speichern gibt eine 3MF-Datei', bytes.subarray(0, 2).toString() === 'PK' && pfad.endsWith('.3mf'), `${datei.suggestedFilename()}, ${bytes.length} Bytes`);
 
+  // Ein Finger ruht auf einem Knopf, ein zweiter dreht (neben dem Modell): Hebt der erste zuerst ab, darf nichts stolpern
+  await js(() => document.querySelector('.weitergeben button:not(.p)')?.click());
+  await js(() => document.querySelector('#meldung .zu')?.click());
+  await checkZu();
+  if (schmal && (await js(() => document.body.dataset.stufe)) === 'arbeit') await p.tap('#arbeit-fertig');
+  const knopf = await p.locator('.leiste [data-gruppe="faerben"]').boundingBox();
+  const fehlerVorher = fehler.length;
+  const [rx, ry] = await js(() => {
+    const r = document.querySelector('#haupt canvas').getBoundingClientRect();
+    return [r.x + 25, r.y + r.height * 0.6];
+  });
+  const ruht = [knopf.x + knopf.width / 2, knopf.y + knopf.height / 2];
+  const kameraVorher = (await lage()).kamera;
+  await finger('touchStart', [ruht, [rx, ry]]);
+  for (let i = 1; i <= 6; i++) {
+    await warte(40);
+    await finger('touchMove', [ruht, [rx + i * 12, ry]]);
+  }
+  await finger('touchEnd', []);
+  await warte(300);
+  pruefen('Ein ruhender Finger auf einem Knopf stört das Drehen nicht', fehler.length === fehlerVorher && anders((await lage()).kamera, kameraVorher), fehler.slice(fehlerVorher).join(' | '));
+
   // Wieder öffnen aus „Zuletzt geöffnet“, nach neuem Laden der Seite
   await p.reload();
   await p.waitForFunction(() => window.__farbWerkstatt);
@@ -285,6 +307,36 @@ const warte = (ms) => new Promise((r) => setTimeout(r, ms));
   await p.reload();
   await warte(3500);
   pruefen('Nach dem Verlassen wird die Sicherung angeboten', await js(() => document.body.innerText.includes('Sicherung gefunden')));
+
+  // Ist die Seite beim Öffnen eines riesigen Modells gestorben, steht beim nächsten Start der Grund da
+  const druecken = (text) => js((t) => [...document.querySelectorAll('#fenster button, .fenster-huelle button')].find((k) => k.checkVisibility() && k.textContent.trim() === t)?.click(), text);
+  await p.addInitScript(() => sessionStorage.getItem('riese') || (sessionStorage.setItem('riese', '1'), localStorage.setItem('fw-oeffnet', 'Riese <b>.3mf')));
+  await p.reload();
+  await warte(3000);
+  pruefen('Nach einem Abbruch beim Öffnen steht der Grund da', await js(() => document.body.innerText.includes('Beim Öffnen von Riese <b>.3mf')));
+  await bild('abbruch');
+  await druecken('Verstanden');
+  await warte(500);
+  pruefen('Danach kommt die Sicherung dran', await js(() => document.body.innerText.includes('Sicherung gefunden')));
+  await druecken('Verwerfen');
+  await warte(500);
+
+  // Verzeichnis eines ZIPs, das 240 MB Modell ankündigt
+  const kopf = Buffer.alloc(46 + 9 + 22);
+  kopf.writeUInt32LE(0x02014b50, 0);
+  kopf.writeUInt32LE(240e6, 24);
+  kopf.writeUInt16LE(9, 28);
+  kopf.write('3D/a.model'.slice(1), 46);
+  kopf.writeUInt32LE(0x06054b50, 55);
+  kopf.writeUInt32LE(55, 55 + 12);
+  const [wahl] = await Promise.all([p.waitForEvent('filechooser'), js(() => document.querySelector('#start-modell').click())]);
+  await wahl.setFiles({ name: 'gross.3mf', mimeType: 'model/3mf', buffer: kopf });
+  await warte(600);
+  pruefen('Vor einem riesigen Modell wird gefragt', await js(() => document.body.innerText.includes('etwa 3,2 Millionen Dreiecke')));
+  await bild('riesig');
+  await druecken('Abbrechen');
+  await warte(400);
+  pruefen('Abbrechen lässt alles, wie es war', await js(() => !document.querySelector('.fenster-huelle:not([hidden])') && document.querySelector('#meldung').hidden && document.querySelector('#laden').hidden));
 
   await js(() => navigator.serviceWorker.ready);
   await c.setOffline(true);

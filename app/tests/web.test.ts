@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { hauptdatei } from '../src/web/auswahl.ts';
 import { zuViel, SICHERUNG } from '../src/web/ablage.ts';
+import { dreieckeSchaetzen, einwand } from '../src/web/groesse.ts';
 import TEXTE from '../src/vorfuehrung-texte.json' with { type: 'json' };
 import { formFuer } from '../src/touch/anordnung.ts';
 import { umschreiben } from '../src/touch/worte.ts';
@@ -63,4 +65,26 @@ test('Texte: in den Vorführungen bleibt nichts von der Maus übrig, und zweimal
     assert.ok(!/Maus|[Kk]lick|Rädchen|Strg/.test(t), t);
     assert.equal(umschreiben(t), t);
   }
+});
+
+test('Große Modelle: Dreiecke schätzen, ohne die Datei zu lesen', async () => {
+  const stl = new Uint8Array(84 + 3 * 50);
+  new DataView(stl.buffer).setUint32(80, 3, true);
+  assert.equal(await dreieckeSchaetzen(new Blob([stl]), 'a.STL'), 3);
+  assert.equal(await dreieckeSchaetzen(new Blob(['solid ' + ' '.repeat(2494)]), 'a.stl'), 10);
+  // 12 Dreiecke und ein Zylinder: die Größenordnung muss stimmen
+  const echt = readFileSync(new URL('../kern/tests/daten/wuerfel_zylinder_bemalt.3mf', import.meta.url));
+  const n = await dreieckeSchaetzen(new Blob([echt]), 'a.3mf');
+  assert.ok(n! > 100 && n! < 10000, String(n));
+  for (const kaputt of ['', 'PK', echt.subarray(0, 5000), echt.subarray(5000)]) {
+    await dreieckeSchaetzen(new Blob([kaputt]), 'a.3mf');
+  }
+  assert.equal(await dreieckeSchaetzen(new Blob(['x']), 'a.obj'), null);
+});
+
+test('Große Modelle: fragen, bei mehr als 1 GB ablehnen', () => {
+  assert.equal(einwand(2_000_000, 1e8), null);
+  assert.equal(einwand(null, 1e8), null);
+  assert.match(einwand(3_140_000, 1e8)!.frage, /etwa 3,1 Millionen/);
+  assert.equal(einwand(null, 2e9)!.geht, false);
 });

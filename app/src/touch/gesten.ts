@@ -65,6 +65,15 @@ export class Gesten {
         }
       };
     }
+    // Die Steuerung hört beim Drehen auf der ganzen Seite mit. Hebt dabei ein anderer Finger ab, der auf
+    // einem Knopf lag, stolpert sie über ihn. Sie bekommt nur, was sie selbst angefangen hat.
+    const s = ansicht.steuerung as unknown as { _pointers: number[] } & Record<'_onPointerMove' | '_onPointerUp', (e: PointerEvent) => void>;
+    for (const name of ['_onPointerMove', '_onPointerUp'] as const) {
+      const weiter = s[name];
+      s[name] = (e) => {
+        if (s._pointers.includes(e.pointerId)) weiter(e);
+      };
+    }
     const fang = { capture: true } as const;
     const ab = (typ: 'pointerdown' | 'pointermove' | 'pointerup' | 'pointercancel', tun: (e: PointerEvent) => void) =>
       rahmen.addEventListener(
