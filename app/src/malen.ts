@@ -1383,7 +1383,7 @@ export class Maler {
     this.verlauf.beginnen();
     const betroffen: Betroffen = new Map();
     const f = (tb: TeilBemalung) => (radieren ? tb.grund : this.e.filament);
-    const genau = Math.min(h0, h) / 4;
+    const genau = Math.max(Math.min(h0, h) / 4, feinste(this.teileDesObjekts(letzter.e.objektNr)));
     if (this.e.nurFlaeche) {
       // Fläche je Klickpunkt (beim Streifen liegt der erste Klick oft zwischen zwei Streifen)
       for (const t of this.e.ringArt === 'schraeg' ? [letzter] : [letzter, ...this.streifenTreffer(letzter, punkte, g)]) {
@@ -1482,7 +1482,7 @@ export class Maler {
   /** Band zwischen z0 und z1 auf den Teilen färben (genau auf den Schichtgrenzen geteilt) */
   private bandMalen(teile: Netzeintrag[], z0: number, z1: number, farbeFuer: (tb: TeilBemalung) => number, betroffen: Betroffen, nur?: Bereich) {
     const [h0, h] = this.dienste.schichten();
-    const genau = Math.min(h0, h) / 4;
+    const genau = Math.max(Math.min(h0, h) / 4, feinste(teile));
     for (const e of teile) {
       const tb = e.tb;
       const f = farbeFuer(tb);
@@ -1609,6 +1609,24 @@ export class Maler {
 }
 
 // ------------------------------------------------------------ Hilfen
+
+/**
+ * Feiner als so (mm) wird ein Farbrand an diesen Teilen nicht geteilt. Bis 40 cm greift das nicht; ein Modell
+ * von mehreren Metern (falsche Maßeinheit in der Datei) braucht sonst so viele Dreiecke, dass der Speicher ausgeht.
+ */
+function feinste(teile: readonly Netzeintrag[]): number {
+  let g = 0;
+  for (const e of teile) {
+    const P = e.tb.teil.positionen;
+    const [lo, hi] = [[Infinity, Infinity, Infinity], [-Infinity, -Infinity, -Infinity]];
+    for (let i = 0; i < P.length; i++) {
+      if (P[i] < lo[i % 3]) lo[i % 3] = P[i];
+      if (P[i] > hi[i % 3]) hi[i % 3] = P[i];
+    }
+    g = Math.max(g, hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
+  }
+  return g > 400 ? g / 8000 : 0;
+}
 
 /** Fast waagerechte oder senkrechte Linien rasten genau ein (bis 3°) */
 function einrasten(von: Bildpunkt, bis: Bildpunkt): Bildpunkt {

@@ -1284,7 +1284,7 @@ pub fn nach_farbe_teilen(m: &Modell, a: &Auftrag) -> Result<(Modell, Bericht), F
     let flaeche_nr = farbgruppen(&netz, &kanten);
     let drin: Vec<bool> = flaeche_nr.iter().map(|&g| g == flaeche_nr[start]).collect();
     if drin.iter().all(|&x| x) {
-        return Err(fehler("Das ganze Teil hat diese Farbe, da gibt es nichts abzutrennen."));
+        return Err(fehler("Hier hat alles dieselbe Farbe. Färbe zuerst das Stück, das ab soll, in einer anderen Farbe, dann klick es an. Ohne Farbe geht es mit „Schneiden“."));
     }
     abtrennen(m, a, teil, &netz, &kanten, &drin, farbe, war_dicht, false)
 }

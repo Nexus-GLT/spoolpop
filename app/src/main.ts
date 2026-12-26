@@ -390,6 +390,15 @@ function meldung(text: string | null) {
   m.textContent = text ?? '';
   if (text) protokoll.zeile('Meldung', text);
 }
+// Eine alte Absage gehört zum alten Werkzeug: Wer ein anderes wählt, soll sie nicht weiter lesen
+document.addEventListener(
+  'click',
+  (e) => {
+    const m = $('meldung');
+    if (!m.hidden && !m.classList.contains('ok') && (e.target as HTMLElement).closest('.werkzeug')) meldung(null);
+  },
+  true,
+);
 $('meldung').addEventListener('click', (e) => {
   const m = $('meldung');
   const ziel = (e.target as HTMLElement).closest<HTMLElement>('[data-ordner]');
@@ -677,7 +686,7 @@ function anzeigen(kameraBehalten = false) {
   $('quelle').hidden = false;
   $('quelle').textContent = QUELLEN[k.quelle];
   statistikZeigen(anzeige);
-  hinweiseZeigen();
+  hinweiseZeigen(anzeige);
   $('auseinander-regler').hidden = !ansicht.mehrteilig;
   $('scan-oeffnen').hidden = scan !== null || putzen !== null || !hatScanfarben();
   $('putzen-oeffnen').hidden = scan !== null || putzen !== null || !istScan();
@@ -834,8 +843,16 @@ function objekteZeigen(a: Anzeige) {
   drehenZeigen();
 }
 
-function hinweiseZeigen() {
+function hinweiseZeigen(a?: Anzeige) {
   const hinweise = [...(modell?.kopf.hinweise ?? [])];
+  // Falsche Maßeinheit in der Datei (Zoll, Meter) oder einfach zu groß: gleich sagen, wie es weitergeht
+  if (modell && a) {
+    const [b, t] = modell.kopf.bett;
+    const lang = Math.max(a.groesse.x, a.groesse.y, a.groesse.z);
+    const wo = 'Unter „Formen“ → „Größe, Lage“ → „Größe“ kannst du es ändern.';
+    if (lang > 1.5 * Math.max(b, t)) hinweise.push(`Das Modell ist ${zahl(Math.round(lang / 10))} cm groß und passt nicht auf die Druckplatte. ${wo}`);
+    else if (lang > 0 && lang < 3) hinweise.push(`Das Modell ist nur ${lang.toFixed(1).replace('.', ',')} mm groß. ${wo}`);
+  }
   const unlesbar = bemalung.reduce((s, tb) => s + tb.unlesbar, 0);
   if (unlesbar > 0) {
     hinweise.push(
@@ -3607,7 +3624,7 @@ function putzenZeigen() {
     return;
   }
   const teile: string[] = [];
-  if (b.kruemel) teile.push(`${b.kruemel} lose Krümel`);
+  if (b.kruemel) teile.push(`${b.kruemel} ${b.kruemel === 1 ? 'loser' : 'lose'} Krümel`);
   const loecher = b.loecher.filter((l) => !l.unten).length;
   if (loecher) teile.push(`${loecher} ${loecher === 1 ? 'Loch' : 'Löcher'}`);
   if (p.zackenZahl) teile.push(`${p.zackenZahl} ${p.zackenZahl === 1 ? 'Zacken' : 'Zacken'}`);
@@ -3623,7 +3640,7 @@ function putzenZeigen() {
   if (b.wirr) $('putzen-text').textContent += ` ${b.wirr} ${b.wirr === 1 ? 'Rand ist' : 'Ränder sind'} verzweigt und bleiben offen.`;
   kr.disabled = b.kruemel === 0;
   kr.checked = p.kruemel && !kr.disabled;
-  $('putzen-kruemel-text').textContent = b.kruemel ? `${b.kruemel} lose Krümel entfernen` : 'Keine losen Krümel';
+  $('putzen-kruemel-text').textContent = b.kruemel ? (b.kruemel === 1 ? '1 losen Krümel entfernen' : `${b.kruemel} lose Krümel entfernen`) : 'Keine losen Krümel';
   const offenUnten = b.boden_offen && !b.tisch;
   lo.disabled = loecher === 0 && !offenUnten;
   lo.checked = p.loecher && !lo.disabled;
@@ -3712,6 +3729,7 @@ function putzenLos() {
       const was: string[] = [];
       if (b.kruemel) was.push(`${b.kruemel} Krümel entfernt`);
       if (b.loecher) was.push(`${b.loecher} ${b.loecher === 1 ? 'Loch' : 'Löcher'} geschlossen`);
+      if (b.geheilt) was.push('das Netz gerichtet');
       if (b.boden) was.push(b.tisch ? 'Tisch abgeschnitten' : 'Boden plan geschnitten');
       if (zacken) was.push(`${zacken} Zacken geglättet`);
       if (b.gedreht >= 0.1) was.push(`um ${b.gedreht.toFixed(1).replace('.', ',')}° gerade gestellt`);
@@ -3748,6 +3766,7 @@ async function scanAutomatisch() {
         ok = true;
         if (b.kruemel) was.push(`${b.kruemel} Krümel entfernt`);
         if (b.loecher) was.push(`${b.loecher} ${b.loecher === 1 ? 'Loch' : 'Löcher'} geschlossen`);
+      if (b.geheilt) was.push('das Netz gerichtet');
         if (b.boden) was.push(b.tisch ? 'Tisch abgeschnitten' : 'Boden plan geschnitten');
         if (b.gedreht >= 0.1) was.push(`um ${b.gedreht.toFixed(1).replace('.', ',')}° gerade gestellt`);
       },
