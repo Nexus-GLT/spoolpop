@@ -23,7 +23,8 @@ Aufbau: Tauri 2, Rechenkern in Rust, Oberfläche in TypeScript mit three.js.
   dicht (`nachsichtig_fuellen` in `kern/src/schneiden.rs`), ohne Stifte und mit einem Hinweis.
 - **Klick auf die Oberseite** beginnt den waagerechten Schnitt in der Mitte des Teils (`src/schnittstart.ts`), vorher traf
   die Ebene dort nichts.
-- **Drehen:** höchstens einmal je Bild zeichnen, auch wenn die Maus sich öfter meldet.
+- **Drehen großer Modelle:** höchstens einmal je Bild zeichnen, auch wenn die Maus sich öfter meldet, und fein bemalte
+  Stellen in höchstens etwa 1.500 Gruppen zeichnen (`stueckGroesse` in `src/ansicht.ts`), vorher waren es bis zu 12.000.
 - **Seitenleisten:** Unter Windows nehmen Rollbalken Platz weg, dadurch waren Knöpfe abgeschnitten. Jetzt schmale
   Rollbalken und umbrechende Knopfreihen.
 

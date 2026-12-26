@@ -4,7 +4,7 @@
 // Je Teil gibt es drei Netze:
 // - basis: alle Dreiecke einfarbig (fein unterteilte in ihrer Hauptfarbe, etwas nach hinten
 //   versetzt, damit an T-Stößen der Teildreiecke keine Löcher durchscheinen)
-// - stücke: die Teildreiecke der fein unterteilten Dreiecke, in Gruppen zu STUECK Dreiecken,
+// - stücke: die Teildreiecke der fein unterteilten Dreiecke, in Gruppen fester Größe,
 //   davor gezeichnet; beim Malen werden nur die betroffenen Gruppen neu gebaut
 // - pick: unsichtbar, mit Suchbaum (BVH) zum Treffen mit der Maus und für den Pinsel
 
@@ -41,8 +41,14 @@ THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
 THREE.BufferGeometry.prototype.disposeBoundsTree = disposeBoundsTree;
 THREE.Mesh.prototype.raycast = acceleratedRaycast;
 
-/** Dreiecke je Gruppe der fein unterteilten Anzeige */
-const STUECK = 256;
+/**
+ * Dreiecke je Gruppe der fein unterteilten Anzeige. Kleine Gruppen sind beim Malen schnell neu
+ * gebaut, jede kostet aber beim Zeichnen Zeit (12.000 Gruppen: 42 ms je Bild). Große Modelle
+ * bekommen deshalb größere Gruppen, höchstens etwa GRUPPEN_MAX.
+ */
+const STUECK_MIN = 256;
+const GRUPPEN_MAX = 1500;
+const stueckGroesse = (dreiecke: number) => Math.max(STUECK_MIN, Math.ceil(dreiecke / GRUPPEN_MAX));
 const GRAU = new THREE.Color(0xc8c8c8);
 
 export type Blickrichtung = 'iso' | 'vorne' | 'hinten' | 'oben' | 'links' | 'rechts';
@@ -72,6 +78,8 @@ export interface Netzeintrag {
   bvh: MeshBVH;
   /** Fläche je Dreieck in mm² */
   flaeche: Float32Array;
+  /** Dreiecke je Gruppe in `stuecke` */
+  stueck: number;
   /** Gruppe → Netz mit den Teildreiecken */
   stuecke: Map<number, THREE.Mesh>;
   /** Formen: das Teil zeigt die Puffer dieser Formung (mit Platz für neue Dreiecke) */
@@ -522,6 +530,7 @@ export class Ansicht {
       const pick = new THREE.Mesh(pickGeo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
       pick.visible = false;
 
+      const stueck = stueckGroesse(tb.dreiecke);
       const e: Netzeintrag = {
         tb,
         objektNr: teil.kopf.objekt_nr,
@@ -529,6 +538,7 @@ export class Ansicht {
         pick,
         bvh: pickGeo.boundsTree as MeshBVH,
         flaeche,
+        stueck,
         stuecke: new Map(),
         form: null,
         formPuffer: 0,
@@ -541,7 +551,7 @@ export class Ansicht {
       this.modellGruppe.add(basis, pick);
       this.netze.push(e);
       const gruppen = new Set<number>();
-      for (const d of tb.baeume.keys()) gruppen.add(Math.floor(d / STUECK));
+      for (const d of tb.baeume.keys()) gruppen.add(Math.floor(d / stueck));
       for (const g of gruppen) this.stueckBauen(e, g);
     }
 
@@ -939,7 +949,7 @@ export class Ansicht {
         c[o + k * 3 + 1] = farbe.g;
         c[o + k * 3 + 2] = farbe.b;
       }
-      gruppen.add(Math.floor(d / STUECK));
+      gruppen.add(Math.floor(d / e.stueck));
     }
     if (max < 0) return;
     col.addUpdateRange(min * 9, (max - min + 1) * 9);
@@ -963,9 +973,9 @@ export class Ansicht {
     const nrm: number[] = [];
     const col: number[] = [];
     const fil: number[] = [];
-    const ende = Math.min((g + 1) * STUECK, tb.dreiecke);
+    const ende = Math.min((g + 1) * e.stueck, tb.dreiecke);
     const reihenfolge = tb.gespiegelt ? [0, 2, 1] : [0, 1, 2];
-    for (let d = g * STUECK; d < ende; d++) {
+    for (let d = g * e.stueck; d < ende; d++) {
       const k = tb.baeume.get(d);
       if (!k) continue;
       const ecken = tb.ecken(d);
@@ -1034,7 +1044,7 @@ export class Ansicht {
       col.needsUpdate = true;
     }
     const gruppen = new Set<number>();
-    for (const d of v.teile.keys()) gruppen.add(Math.floor(d / STUECK));
+    for (const d of v.teile.keys()) gruppen.add(Math.floor(d / v.e.stueck));
     for (const g of gruppen) this.stueckBauen(v.e, g, an ? v : undefined);
   }
 
@@ -1065,7 +1075,7 @@ export class Ansicht {
     }
     e.stuecke.clear();
     const gruppen = new Set<number>();
-    for (const d of e.tb.baeume.keys()) gruppen.add(Math.floor(d / STUECK));
+    for (const d of e.tb.baeume.keys()) gruppen.add(Math.floor(d / e.stueck));
     for (const g of gruppen) this.stueckBauen(e, g);
     this.spaeterZeichnen();
   }
@@ -1175,7 +1185,7 @@ export class Ansicht {
       e.flaeche[d] = f.fa[d];
       if (d < min) min = d;
       if (d > max) max = d;
-      const g = Math.floor(d / STUECK);
+      const g = Math.floor(d / e.stueck);
       if (e.stuecke.has(g) || e.tb.baeume.has(d)) gruppen.add(g);
     }
     if (max >= 0) {

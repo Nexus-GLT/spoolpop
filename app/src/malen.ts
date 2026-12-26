@@ -847,7 +847,7 @@ export class Maler {
           this.dienste.schnittVorschlagen({
             art: 'waagerecht',
             teile: [t.e],
-            punkt: new THREE.Vector3(t.punkt.x, t.punkt.y, this.schnittHoehe(schnittStart(t.punkt.z, min.z, max.z))),
+            punkt: new THREE.Vector3(t.punkt.x, t.punkt.y, schnittStart(this.schnittHoehe(t.punkt.z), min.z, max.z)),
             normale: new THREE.Vector3(0, 0, 1),
           });
         }

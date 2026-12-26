@@ -1,7 +1,7 @@
 // Wo ein waagerechter Schnitt nach dem Klick auf das Teil beginnt
 
-/** Näher als so viele mm an Ober- oder Unterseite bliebe beim Schneiden nur ein Hauch übrig */
-const RAND_ABSTAND = 0.3;
+/** Näher als so viele mm an Ober- oder Unterseite bliebe beim Schneiden nur ein Hauch übrig (oder eine Spitze) */
+const RAND_ABSTAND = 1;
 
 /**
  * Höhe, in der ein waagerechter Schnitt nach dem Klick beginnt. Wer oben auf das Teil klickt,
