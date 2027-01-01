@@ -6,6 +6,7 @@ import type { TeilDaten } from '../src/modell.ts';
 import { TeilBemalung } from '../src/bemalung.ts';
 import { Fueller, bereichFaerben } from '../src/fuellen.ts';
 import { PALETTE } from '../src/palette.ts';
+import { schnittStart } from '../src/schnittstart.ts';
 
 const lesen = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
@@ -52,4 +53,14 @@ test('Die zwölf beliebten Farben gibt es in der Palette', () => {
   const codes = [...main.slice(main.indexOf('const BELIEBT')).split(';')[0].matchAll(/'(\d+)'/g)].map((m) => m[1]);
   assert.equal(codes.length, 12);
   for (const c of codes) assert.ok(PALETTE[0].farben.some((f) => f.code === c), c);
+});
+
+test('Schneiden: Klick auf Ober- oder Unterseite beginnt in der Mitte, sonst auf Klickhöhe', () => {
+  assert.equal(schnittStart(40, 0, 40), 20);
+  assert.equal(schnittStart(39.8, 0, 40), 20);
+  assert.equal(schnittStart(0.1, 0, 40), 20);
+  assert.equal(schnittStart(12, 0, 40), 12);
+  // Dünne Platte: Der Rand darf nicht das ganze Teil ausmachen
+  assert.equal(schnittStart(0.2, 0, 0.5), 0.2);
+  assert.equal(schnittStart(-5, -5, 5), 0);
 });

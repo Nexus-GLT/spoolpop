@@ -1609,7 +1609,7 @@ fn teil_schneiden(m: &Modell, teil_nr: usize, s: &Schneider) -> Result<(Modell, 
     if let Some(uhr) = &uhr {
         eprintln!("ZEIT deckel {:?}", uhr.elapsed());
     }
-    let r = stuecke_bauen(m, teil_nr, &punkte, &seiten, &[], |x| (s.wert(x) - versatz).abs(), war_dicht, true, bericht);
+    let r = stuecke_bauen(m, teil_nr, &punkte, &seiten, &[], |x| (s.wert(x) - versatz).abs(), war_dicht, true, false, bericht);
     if let Some(uhr) = &uhr {
         eprintln!("ZEIT stuecke {:?}", uhr.elapsed());
     }

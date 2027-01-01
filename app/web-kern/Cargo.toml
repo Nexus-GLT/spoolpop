@@ -1,6 +1,6 @@
 [package]
 name = "spoolpop-web-kern"
-version = "0.9.22"
+version = "0.9.23"
 edition = "2021"
 publish = false
 license = "MIT"

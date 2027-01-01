@@ -17,7 +17,7 @@ Dieselbe Oberfläche wie im Programm, nur ohne Tauri. Der Rechenkern läuft als 
 - Große Modelle: Der Speicher des Rechenkerns wächst nur, er schrumpft nie. Deshalb zählt die Spitze. 3MF-Netze liest `kern/src/netztext.rs` direkt aus dem Text (der XML-Leser bekommt nur das Gerippe), geschrieben werden sie stückweise. Bei 2 Mio. Dreiecken braucht die Seite im nachgestellten iPhone rund 1,1 GB. Ab 2,5 Mio. wird vorher gefragt (`src/web/groesse.ts`). Beendet das Gerät die Seite beim Öffnen, steht beim nächsten Start der Grund da.
 - Noch offen: Probe in echtem Safari, große Modelle auf dem iPhone, Stimme der Vorführungen (Sätze über die Maus bleiben stumm und stehen nur da).
 
-## Härtetest (ab 26.12.2026, noch ohne Versionsnummer)
+## Härtetest (ab 26.12.2026, in 0.9.23)
 
 - **Kaputte Modelle:** `python3 werkzeuge/haertetest/kern.py` (im Ordner `app`) erzeugt 480 schwierige Modelle und schickt
   sie durch alle Werkzeuge des Rechenkerns, `oberflaeche.py` durch die Werkzeuge der Oberfläche. Geprüft wird nach jedem
@@ -27,7 +27,28 @@ Dieselbe Oberfläche wie im Programm, nur ohne Tauri. Der Rechenkern läuft als 
 - **Bedienung:** alte Absagen verschwinden beim Werkzeugwechsel, Hinweis bei Modellen, die nicht auf die Platte passen
   oder winzig sind. Stürzt eine Rechnung ab, kommt eine Meldung (`rechnen` in `src-tauri/src/main.rs`).
 
-## Weniger auf einmal (26.12.2026, noch ohne Versionsnummer)
+## Farben auf mehreren Platten (01.01.2027, in 0.9.23)
+
+- **Fund von Christian:** Wer auf einer Platte eine neue Farbe wählte, färbte Objekte auf anderen Platten um. Die Suche nach
+  einem freien Filamentplatz sah nur die sichtbare Platte (`ansicht.statistik()`), Plätze gelten aber für die ganze Datei.
+- Jetzt entscheidet `app/src/plaetze.ts` über freie Plätze und zählt alle Platten und fein gemalte Stellen. Auch beim
+  Färben von Scans bleiben die Farben anderer Teile stehen. Wer einen Platz neu belegt, soll immer dort fragen.
+- „Überall tauschen“ tauscht weiter im ganzen Modell und sagt jetzt dazu, wenn das andere Platten mit betrifft.
+
+## Unter echtem Windows durchgespielt (26.12.2026, in 0.9.23)
+
+- **Testwerkzeug** `app/werkzeuge/windowstest`: bedient die gebaute `spoolpop.exe` automatisch, ohne Installation. Erster
+  Lauf: Aufgaben, 480 Modelle, 30 Vorführungen und 42 Zufallsläufe ohne Absturz und ohne Hänger.
+- **Schneiden beschädigter Modelle:** Überkreuzt sich der Schnittrand, schließt ein letzter Versuch die Fläche trotzdem
+  dicht (`nachsichtig_fuellen` in `kern/src/schneiden.rs`), ohne Stifte und mit einem Hinweis.
+- **Klick auf die Oberseite** beginnt den waagerechten Schnitt in der Mitte des Teils (`src/schnittstart.ts`), vorher traf
+  die Ebene dort nichts.
+- **Drehen großer Modelle:** höchstens einmal je Bild zeichnen, auch wenn die Maus sich öfter meldet, und fein bemalte
+  Stellen in höchstens etwa 1.500 Gruppen zeichnen (`stueckGroesse` in `src/ansicht.ts`), vorher waren es bis zu 12.000.
+- **Seitenleisten:** Unter Windows nehmen Rollbalken Platz weg, dadurch waren Knöpfe abgeschnitten. Jetzt schmale
+  Rollbalken und umbrechende Knopfreihen.
+
+## Weniger auf einmal (26.12.2026, in 0.9.23)
 
 - **Füllen** hat drei Weiten: „Bis zur Kante“ (Knick ab 25°, Voreinstellung), „Gleiche Farbe“ (Voreinstellung bei
   mehrfarbigen Modellen) und „Ganzes Teil“ (`Fuellweite` in `src/malen.ts`, `ganzesTeil` in `src/fuellen.ts`).
@@ -37,7 +58,7 @@ Dieselbe Oberfläche wie im Programm, nur ohne Tauri. Der Rechenkern läuft als 
 - **Seltene Werkzeuge** stehen je Aufgabe hinter „Mehr“ (`UNTER_MEHR` in `src/main.ts`), freie Schnitte unter „Mehr Arten“.
 - **„Passend machen“** verkleinert zu große Modelle auf die Platte, winzige wachsen auf 5 cm.
 
-## Stand: 0.9.22
+## Stand: 0.9.23
 
 - **Modelle robuster öffnen** (0.9.22): Beschädigte und übergroße Dateien bringen eine klare Meldung. Grenzen: Datei 1 GB,
   20 Mio. Dreiecke (3MF etwa 11 Mio.), 1.000 Druckplatten, 100.000 Einzelteile (`kern/src/grenzen.rs`). Texturen und

@@ -98,7 +98,11 @@ export class Entwurf {
       .applyAxisAngle(this.achsen[1], this.drehen * grad)
       .normalize();
     const p = this.drehpunkt.clone().addScaledVector(n, this.schieben);
-    if (this.v.art === 'waagerecht' && !this.gekippt) p.z = this.einrasten(p.z);
+    if (this.v.art === 'waagerecht' && !this.gekippt) {
+      // Bei hauchdünnen Teilen läge die nächste Schichtgrenze schon außerhalb
+      const z = this.einrasten(p.z);
+      if (z > this.box.min.z && z < this.box.max.z) p.z = z;
+    }
     return { punkt: p, normale: n };
   }
 

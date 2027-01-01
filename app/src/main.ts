@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Ansicht, type Anzeige, type Treffer } from './ansicht.ts';
 import { Vorfuehrung, zeigbar, zeigTitel } from './vorfuehrung.ts';
 import { type Stand, TeilBemalung, Verlauf } from './bemalung.ts';
+import { belegtePlaetze, FARBEN_MAX, freiePlaetze } from './plaetze.ts';
 import {
   abgleichSetzen,
   bemalungUebergeben,
@@ -845,24 +846,32 @@ function gewaehlteFarbeZeigen() {
   zeile.querySelectorAll('[data-aendern]').forEach((k) => symbolSetzen(k, 'faerben', 14));
 }
 
-/** So viele Farben kann ein Modell haben (Plätze im Rechenkern) */
-const FARBEN_MAX = 16;
+/** Plätze für die Farben eines Scans: frei von allem, was der Scan nicht ohnehin neu färbt */
+function scanPlaetze(anzahl: number): number[] {
+  return freiePlaetze(bemalung.filter((tb) => !tb.teil.scanfarben), anzahl) ?? Array.from({ length: anzahl }, (_, i) => i + 1);
+}
+
+/** Zusatz, wenn eine dieser Farben auch auf einer Platte liegt, die gerade nicht zu sehen ist */
+function auchAnderePlatten(plaetze: number[]): boolean {
+  const woanders = belegtePlaetze(bemalung.filter((tb) => tb.teil.kopf.platte !== platteNr));
+  return plaetze.some((p) => woanders.has(p));
+}
 
 /** Farbe aus der Palette zum Malen wählen: schon im Modell → wählen, sonst einen freien Platz damit belegen */
 async function farbeAusPalette(art: Filamentart, f: { name: string; farbe: string }) {
   if (!modell || beschaeftigt) return;
   const liste = modell.kopf.filamente;
-  const flaeche = ansicht.statistik().flaeche;
+  // Alle Platten zählen: die Statistik der Ansicht kennt nur die sichtbare
+  const belegt = belegtePlaetze(bemalung);
   const passend = liste.map((_, i) => i).filter((i) => liste[i].name === art.name && liste[i].farbe.toLowerCase() === f.farbe.toLowerCase());
-  const da = passend.find((i) => (flaeche[i] ?? 0) > 0) ?? passend[0];
+  const da = passend.find((i) => belegt.has(i + 1)) ?? passend[0];
   if (da !== undefined) {
     filamentWaehlen(da + 1);
     return;
   }
-  // Frei ist ein Platz, den nichts im Modell benutzt
-  let platz = liste.findIndex((_, i) => !((flaeche[i] ?? 0) > 0)) + 1;
-  if (platz === 0) platz = liste.length + 1;
-  if (platz > FARBEN_MAX) {
+  // Frei ist ein Platz, den nichts im Modell benutzt, auch nicht auf einer anderen Platte
+  const platz = freiePlaetze(bemalung, 1)?.[0];
+  if (!platz) {
     meldung(`Mehr als ${FARBEN_MAX} Farben gehen nicht. Erst eine Farbe im Modell gegen eine andere tauschen.`);
     return;
   }
@@ -3900,15 +3909,16 @@ async function scanAutomatisch() {
     const palette = aehnlichste(v.farben);
     if (v.farben.length && palette.length === v.farben.length) {
       let ok = false;
+      const plaetze = scanPlaetze(palette.length);
       await modellAendern(
         'Verteile die Farben …',
         () =>
           scanfarbenAnwenden({
             anzahl,
             flecken: FLECKEN[scanWahl.flecken],
-            slots: palette.map((_, i) => i + 1),
+            slots: plaetze,
             angleichen: false,
-            filamente: palette.map((z, i) => ({ platz: i + 1, farbe: z.farbe.farbe, name: z.art.name, typ: z.art.typ })),
+            filamente: palette.map((z, i) => ({ platz: plaetze[i], farbe: z.farbe.farbe, name: z.art.name, typ: z.art.typ })),
           }),
         (b) => {
           ok = true;
@@ -4114,12 +4124,13 @@ function scanUebernehmen() {
   const s = scan;
   if (!s?.vorschau || beschaeftigt) return;
   const palette = scanPalette() && s.palette.length === s.vorschau.farben.length;
+  const plaetze = scanPlaetze(s.palette.length);
   const auftrag = {
     anzahl: s.anzahl,
     flecken: FLECKEN[s.flecken],
-    slots: palette ? s.palette.map((_, i) => i + 1) : s.slots,
+    slots: palette ? plaetze : s.slots,
     angleichen: scanAngleichen(),
-    filamente: palette ? s.palette.map((p, i) => ({ platz: i + 1, farbe: p.farbe.farbe, name: p.art.name, typ: p.art.typ })) : [],
+    filamente: palette ? s.palette.map((p, i) => ({ platz: plaetze[i], farbe: p.farbe.farbe, name: p.art.name, typ: p.art.typ })) : [],
   };
   scanSchliessen();
   void modellAendern(
@@ -5077,7 +5088,7 @@ async function ampelVorDruck(): Promise<boolean> {
           (p) =>
             `<div class="ampel-zeile"><i class="${p.licht}" role="img" aria-label="${wort[p.licht]}">${zeichen[p.licht]}</i><span><b>${escape(p.titel)}</b>${escape(p.text)}</span>${p.tun ? `<button class="knopf klein" data-fenster="${escape(p.tun.wert)}">${escape(p.tun.text)}</button>` : ''}</div>`,
         )
-        .join('')}</div>${offen.length ? '<div class="satz">Ein Knopf rechts hilft dir beim Beheben. Danach klickst du noch einmal auf Drucken.</div>' : ''}`,
+        .join('')}</div>${offen.length ? '<div class="satz">Ein Knopf rechts hilft dir beim Beheben. Danach klickst du den Knopf zum Drucken noch einmal.</div>' : ''}`,
       [
         { text: 'Abbrechen', wert: 'nein' },
         { text: offen.length ? 'Trotzdem drucken' : 'Drucken', wert: 'drucken', haupt: !offen.length },
@@ -5192,6 +5203,7 @@ async function paletteOeffnen(platz: number) {
   let art: Filamentart = (jetzt && artVon(jetzt.name, jetzt.farbe)) || PALETTE[0];
   let farbe = art.farben.find((f) => jetzt && f.farbe.toLowerCase() === jetzt.farbe.toLowerCase()) ?? null;
   const vorher = jetzt ? farbText(jetzt) : 'diese Farbe';
+  const woanders = auchAnderePlatten([platz]) ? ' Das gilt auch auf den anderen Platten.' : '';
   const inhalt = document.createElement('div');
   inhalt.className = 'palette';
   const zeigen = () => {
@@ -5203,7 +5215,7 @@ async function paletteOeffnen(platz: number) {
             `<button class="palette-farbe ${f === farbe ? 'an' : ''}" data-farbe="${i}" title="${escape(f.name)} · Nr. ${f.code}"><i style="background:${kreisFuellung(f)}"></i><small>${escape(f.name)}</small></button>`,
         )
         .join('')}</div>
-      <div class="satz">${farbe ? `Überall, wo jetzt ${escape(vorher)} ist, wird es <b>${escape(art.kurz)} ${escape(farbe.name)}</b>.` : 'Die neue Farbe anklicken.'}</div>`;
+      <div class="satz">${farbe ? `Überall, wo jetzt ${escape(vorher)} ist, wird es <b>${escape(art.kurz)} ${escape(farbe.name)}</b>.${woanders}` : 'Die neue Farbe anklicken.'}</div>`;
   };
   inhalt.addEventListener('click', (e) => {
     const t = e.target as HTMLElement;
@@ -7722,7 +7734,8 @@ async function kiEinrichten() {
           ),
           '',
         );
-        return `Filamente getauscht, die Bemalung ist geblieben: ${vor.filamente.map((f) => `Platz ${f.platz} ${f.farbname}`).join(', ')}.`;
+        const woanders = auchAnderePlatten(vor.filamente.map((f) => f.platz)) ? ' Achtung: Diese Plätze sind auch auf anderen Platten in Gebrauch, dort haben sich die Farben mit geändert.' : '';
+        return `Filamente getauscht, die Bemalung ist geblieben: ${vor.filamente.map((f) => `Platz ${f.platz} ${f.farbname}`).join(', ')}.${woanders}`;
       }
       const g = gruppen;
       if (!g) throw new Error('Erst farbgruppen_zeigen aufrufen.');
@@ -7741,7 +7754,7 @@ async function kiEinrichten() {
       const f = fotofarben.naechstesFilament(hex);
       return ohneFehler(
         modellAendern('Lege das Filament ein …', () => filamenteSetzen([{ platz, farbe: f.farbe.farbe, name: f.art.name, typ: f.art.typ }]).then((r) => ({ ...r, bericht: null })), () => {}, true),
-        `Platz ${platz}: ${f.art.kurz} ${f.farbe.name} (${f.farbe.code}).`,
+        `Platz ${platz}: ${f.art.kurz} ${f.farbe.name} (${f.farbe.code}).${auchAnderePlatten([platz]) ? ' Gilt auch auf den anderen Platten.' : ''}`,
       );
     },
     async koerperBauen(name, liste, verschmelzen) {

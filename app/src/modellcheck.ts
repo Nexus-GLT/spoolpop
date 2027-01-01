@@ -293,7 +293,7 @@ export class ModellCheck {
         ? 'Prüfen'
         : summe
           ? `Prüfen: ${summe} ${summe === 1 ? 'Stelle' : 'Stellen'}`
-          : 'Prüfen: alles gut';
+          : 'Prüfen: Modell heil';
     this.karte.hidden = !this.offen;
     if (!this.offen) {
       this.karte.replaceChildren();
