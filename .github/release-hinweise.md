@@ -1,5 +1,14 @@
 **Beta / Vorabversion** – zum Ausprobieren, ohne Gewähr. / *Beta pre-release – for testing, no warranty.*
 
+### Neu in 0.9.23
+
+- **Farben auf mehreren Platten:** Eine neue Farbe auf einer Platte hat in 0.9.22 Objekte auf anderen Platten umgefärbt. Das ist behoben. Bitte aktualisieren.
+- **Weniger auf einmal:** ein Startbild mit zwei Karten, zuerst nur die beliebtesten Farben, weniger Werkzeuge je Aufgabe.
+- **Füllen:** hält jetzt an Kanten. Auf Wunsch füllt es gleiche Farben oder das ganze Teil.
+- **Beschädigte Modelle:** werden beim Öffnen geheilt, Schneiden und Reparieren klappen viel öfter.
+- **„Passend machen“:** hilft, wenn ein Modell zu groß für die Platte oder winzig ist.
+- **Große Modelle:** lassen sich deutlich flüssiger drehen.
+
 ### Neu in 0.9.22
 
 - **Modelle robuster öffnen:** Beschädigte und übergroße Dateien bringen jetzt eine klare Meldung. Bitte aktualisieren.
@@ -23,6 +32,10 @@
 
 Spoolpop läuft komplett auf deinem Rechner und baut keine Verbindung ins Internet auf. Siehe [Datenschutz](../../blob/main/DATENSCHUTZ.md).
 Fehler gefunden? Bitte [hier melden](../../issues/new/choose).
+
+### What's new in 0.9.23
+
+Fixes a bug in 0.9.22 where choosing a new color on one plate recolored objects on other plates. Please update. Also: a simpler start screen and color list, fill that stops at edges, automatic healing of damaged models, a "make it fit" hint for models that are too large or tiny, and smoother rotation of large models.
 
 ### What's new in 0.9.22
 

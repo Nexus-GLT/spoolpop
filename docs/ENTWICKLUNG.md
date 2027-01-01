@@ -5,7 +5,7 @@ Entwicklungs-Tagebuch: was in welcher Version dazukam (Deutsch). Für Nutzer sie
 
 Aufbau: Tauri 2, Rechenkern in Rust, Oberfläche in TypeScript mit three.js.
 
-## Härtetest (ab 26.12.2026, noch ohne Versionsnummer)
+## Härtetest (ab 26.12.2026, in 0.9.23)
 
 - **Kaputte Modelle:** `python3 werkzeuge/haertetest/kern.py` (im Ordner `app`) erzeugt 480 schwierige Modelle und schickt
   sie durch alle Werkzeuge des Rechenkerns, `oberflaeche.py` durch die Werkzeuge der Oberfläche. Geprüft wird nach jedem
@@ -15,7 +15,15 @@ Aufbau: Tauri 2, Rechenkern in Rust, Oberfläche in TypeScript mit three.js.
 - **Bedienung:** alte Absagen verschwinden beim Werkzeugwechsel, Hinweis bei Modellen, die nicht auf die Platte passen
   oder winzig sind. Stürzt eine Rechnung ab, kommt eine Meldung (`rechnen` in `src-tauri/src/main.rs`).
 
-## Unter echtem Windows durchgespielt (26.12.2026, noch ohne Versionsnummer)
+## Farben auf mehreren Platten (01.01.2027, in 0.9.23)
+
+- **Fund von Christian:** Wer auf einer Platte eine neue Farbe wählte, färbte Objekte auf anderen Platten um. Die Suche nach
+  einem freien Filamentplatz sah nur die sichtbare Platte (`ansicht.statistik()`), Plätze gelten aber für die ganze Datei.
+- Jetzt entscheidet `app/src/plaetze.ts` über freie Plätze und zählt alle Platten und fein gemalte Stellen. Auch beim
+  Färben von Scans bleiben die Farben anderer Teile stehen. Wer einen Platz neu belegt, soll immer dort fragen.
+- „Überall tauschen“ tauscht weiter im ganzen Modell und sagt jetzt dazu, wenn das andere Platten mit betrifft.
+
+## Unter echtem Windows durchgespielt (26.12.2026, in 0.9.23)
 
 - **Testwerkzeug** `app/werkzeuge/windowstest`: bedient die gebaute `spoolpop.exe` automatisch, ohne Installation. Erster
   Lauf: Aufgaben, 480 Modelle, 30 Vorführungen und 42 Zufallsläufe ohne Absturz und ohne Hänger.
@@ -28,7 +36,7 @@ Aufbau: Tauri 2, Rechenkern in Rust, Oberfläche in TypeScript mit three.js.
 - **Seitenleisten:** Unter Windows nehmen Rollbalken Platz weg, dadurch waren Knöpfe abgeschnitten. Jetzt schmale
   Rollbalken und umbrechende Knopfreihen.
 
-## Weniger auf einmal (26.12.2026, noch ohne Versionsnummer)
+## Weniger auf einmal (26.12.2026, in 0.9.23)
 
 - **Füllen** hat drei Weiten: „Bis zur Kante“ (Knick ab 25°, Voreinstellung), „Gleiche Farbe“ (Voreinstellung bei
   mehrfarbigen Modellen) und „Ganzes Teil“ (`Fuellweite` in `src/malen.ts`, `ganzesTeil` in `src/fuellen.ts`).
@@ -38,7 +46,7 @@ Aufbau: Tauri 2, Rechenkern in Rust, Oberfläche in TypeScript mit three.js.
 - **Seltene Werkzeuge** stehen je Aufgabe hinter „Mehr“ (`UNTER_MEHR` in `src/main.ts`), freie Schnitte unter „Mehr Arten“.
 - **„Passend machen“** verkleinert zu große Modelle auf die Platte, winzige wachsen auf 5 cm.
 
-## Stand: 0.9.22
+## Stand: 0.9.23
 
 - **Modelle robuster öffnen** (0.9.22): Beschädigte und übergroße Dateien bringen eine klare Meldung. Grenzen: Datei 1 GB,
   20 Mio. Dreiecke (3MF etwa 11 Mio.), 1.000 Druckplatten, 100.000 Einzelteile (`kern/src/grenzen.rs`). Texturen und
