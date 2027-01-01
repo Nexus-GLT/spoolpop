@@ -15,6 +15,14 @@ Aufbau: Tauri 2, Rechenkern in Rust, Oberfläche in TypeScript mit three.js.
 - **Bedienung:** alte Absagen verschwinden beim Werkzeugwechsel, Hinweis bei Modellen, die nicht auf die Platte passen
   oder winzig sind. Stürzt eine Rechnung ab, kommt eine Meldung (`rechnen` in `src-tauri/src/main.rs`).
 
+## Farben auf mehreren Platten (01.01.2027)
+
+- **Fund von Christian:** Wer auf einer Platte eine neue Farbe wählte, färbte Objekte auf anderen Platten um. Die Suche nach
+  einem freien Filamentplatz sah nur die sichtbare Platte (`ansicht.statistik()`), Plätze gelten aber für die ganze Datei.
+- Jetzt entscheidet `app/src/plaetze.ts` über freie Plätze und zählt alle Platten und fein gemalte Stellen. Auch beim
+  Färben von Scans bleiben die Farben anderer Teile stehen. Wer einen Platz neu belegt, soll immer dort fragen.
+- „Überall tauschen“ tauscht weiter im ganzen Modell und sagt jetzt dazu, wenn das andere Platten mit betrifft.
+
 ## Unter echtem Windows durchgespielt (26.12.2026, noch ohne Versionsnummer)
 
 - **Testwerkzeug** `app/werkzeuge/windowstest`: bedient die gebaute `spoolpop.exe` automatisch, ohne Installation. Erster
